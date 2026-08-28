@@ -23,10 +23,20 @@ import { rewriteSabrHost } from '../proxy';
 export const SABR_NO_MEDIA = 'SABR response carried no media';
 
 /**
- * Marks a response with no media on a stream whose STREAM_PROTECTION_STATUS is above 1:
- * YouTube's attestation gate, which no retry gets past. See ../README.md.
+ * Marker for YouTube cutting a video off partway through.
+ *
+ * `STREAM_PROTECTION_STATUS` is 1 for videos that play to the end and 2 from the very
+ * first response for videos that stop; once YouTube stops serving, the response carries
+ * policies and no media, and a client that reads the whole stream is told 3.
+ *
+ * The gate is BotGuard attestation, and what passes it is a token minted in an environment
+ * BotGuard trusts. A **real** signed-out Chrome plays these videos in full; a
+ * puppeteer-driven Chrome stops at 41s and ViewTube at 63.6s, so automation is detected
+ * regardless of whether a token is sent. Neither a jsdom-minted token nor one lifted from
+ * an automated browser lifts it, and a completely fresh session resumes to the same second,
+ * so this is not something the player can retry around. See SABR_PLAN.md.
  */
-export const SABR_ATTESTATION_REQUIRED = 'YouTube requires attestation for this video';
+export const SABR_ATTESTATION_REQUIRED = 'YouTube stopped serving this video';
 
 /**
  * youtubei.js names audio representations `itag[-audioTrackId][-drc][-vb]`, but
