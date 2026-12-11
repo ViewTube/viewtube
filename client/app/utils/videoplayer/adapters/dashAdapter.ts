@@ -243,8 +243,13 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
       // quality lock are one operation rather than an unlock followed by a re-lock.
       if (!hasContent) return;
 
+      // "Auto" can be clicked before any representation is marked active, when the menu
+      // has no track id to pass; the track playing is the one to unlock.
+      const targetTrackId = trackId ?? player.getVideoTrack()?.id;
+      if (!targetTrackId) return;
+
       player.setVideoTrack({
-        trackId,
+        trackId: targetTrackId,
         switchingMode: 'seamless',
         lockedRepresentations: representationId ? [representationId] : null
       });
