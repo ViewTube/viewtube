@@ -9,7 +9,7 @@ import {
   type EngineAudioTrack,
   type EngineVideoRepresentation
 } from '../mappers';
-import type { AdapterContext, PlayerAdapter, PlayerSource } from '../types';
+import type { AdapterContext, PlayerAdapter, PlayerSource, SabrFormatLike } from '../types';
 import { SABR_ATTESTATION_REQUIRED, SABR_NO_MEDIA } from './sabrPlayerAdapter';
 
 /**
@@ -109,13 +109,37 @@ export const createSabrAdapter = async (
   /** Set by destroy(); a load still in flight at that point is abandoned, not failed. */
   let destroyed = false;
 
-  // Without this the SABR path ignores the user's max-quality setting entirely; every
-  // other adapter honours it. Shaka applies the cap to ABR and to manual selection alike.
-  const maxHeight = parseInt(ctx.maximumQuality?.replace('p', '') ?? '', 10);
+  /**
+   * The viewer's max-quality setting as Shaka restrictions, which apply to ABR and to
+   * manual selection alike — without them the SABR path would ignore the setting.
+   *
+   * Expressed as the largest frame among the formats whose tier is within the cap, not as
+   * `maxHeight: cap`: a portrait video's height is its long side, so a 1080x1920 video is
+   * 1080p, and capping its height at 1080 would drop it — or, with a low cap, drop every
+   * variant, which Shaka treats as fatal (RESTRICTIONS_CANNOT_BE_MET).
+   */
+  const qualityRestrictions = (formats: SabrFormatLike[]) => {
+    const unrestricted = { maxWidth: Infinity, maxHeight: Infinity };
+    const cap = parseInt(ctx.maximumQuality?.replace('p', '') ?? '', 10);
+    if (!Number.isFinite(cap)) return unrestricted;
+
+    const videoFormats = formats.filter(format => format.width && format.height);
+    if (videoFormats.length === 0) return unrestricted;
+
+    const tierOf = (format: SabrFormatLike) => normalizeHeight(format.width, format.height);
+    const smallestTier = Math.min(...videoFormats.map(tierOf));
+
+    // A cap below everything the video offers means its smallest tier, not no video.
+    const allowed = videoFormats.filter(format => tierOf(format) <= Math.max(cap, smallestTier));
+
+    return {
+      maxWidth: Math.max(...allowed.map(format => format.width)),
+      maxHeight: Math.max(...allowed.map(format => format.height))
+    };
+  };
 
   player.configure({
     abr: { enabled: true },
-    ...(Number.isFinite(maxHeight) ? { restrictions: { maxHeight } } : {}),
     streaming: {
       // `NEXT_REQUEST_POLICY` asks for 15s of readahead and the server serves a bounded
       // amount beyond it, so a large goal just produces requests it declines. 30s is a
@@ -382,6 +406,7 @@ export const createSabrAdapter = async (
       }
 
       applySource(source);
+      player.configure({ restrictions: qualityRestrictions(source.sabr.formats) });
 
       try {
         await player.load(source.manifest, startTime || undefined);

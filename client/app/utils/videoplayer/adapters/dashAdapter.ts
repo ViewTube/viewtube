@@ -1,4 +1,5 @@
 import type { IAvailableAudioTrack, IAvailableVideoTrack } from 'rx-player/types';
+import { normalizeHeight } from '../format';
 import {
   mapLanguageList,
   mapVideoTracks,
@@ -95,8 +96,13 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
     const currentTrack = player.getVideoTrack();
     if (!currentTrack) return;
 
+    // By tier rather than raw height, so a portrait video's long side does not count
+    // against the cap — the same rule the SABR path and the quality labels use.
     const allowed = currentTrack.representations
-      .filter(representation => representation.height <= maxHeight)
+      .filter(
+        representation =>
+          normalizeHeight(representation.width ?? 0, representation.height ?? 0) <= maxHeight
+      )
       .map(representation => representation.id);
 
     if (allowed.length > 0) player.lockVideoRepresentations(allowed);
