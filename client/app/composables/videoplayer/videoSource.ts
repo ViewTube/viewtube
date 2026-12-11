@@ -29,17 +29,24 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
   // Hoisted: calling this inside the computed would build a new computed each evaluation.
   const { videoPlaybackProxy } = useProxyUrls();
 
-  // The manifest rewrite targets the proxy *origin* — googlevideoRegex matches the host
-  // only, so the segment URL's own /videoplayback path survives. That is a different
-  // string from useProxyUrls().videoPlaybackProxy, which is the full path and is what
-  // the SABR endpoint rewrite will need.
-  const proxyOrigin = computed(() => {
+  const configuredProxy = computed(() => {
     const configured = config.public.videoplaybackProxy;
-    if (typeof configured === 'string' && configured.length > 0) {
-      return configured;
-    }
-    return `${window.location.origin}/api`;
+    return typeof configured === 'string' && configured.length > 0 ? configured : null;
   });
+
+  // The manifest rewrite targets the proxy *origin* — googlevideoRegex matches the host
+  // only, so the segment URL's own /videoplayback path survives.
+  const proxyOrigin = computed(() => configuredProxy.value ?? `${window.location.origin}/api`);
+
+  // SABR posts to the full videoplayback path instead. An operator-configured proxy
+  // (NUXT_PUBLIC_VIDEOPLAYBACK_PROXY) carries this traffic too, as it carries the legacy
+  // manifest's segment requests — SABR is where almost all playback goes now, so ignoring
+  // it here would quietly move that bandwidth back onto the main instance.
+  const sabrEndpoint = computed(() =>
+    configuredProxy.value
+      ? `${configuredProxy.value.replace(/\/+$/, '')}/videoplayback`
+      : videoPlaybackProxy
+  );
 
   const source = computed<PlayerSource>(() => {
     // isHlsSupportedNatively and proxyOrigin both touch browser globals, and embed/[id].vue
@@ -58,7 +65,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     // SABR is the only VOD path YouTube still serves; the legacy manifest below is a
     // fallback for responses that somehow carry one.
     if (currentVideo.sabr) {
-      return buildSabrSource(currentVideo.sabr, videoPlaybackProxy);
+      return buildSabrSource(currentVideo.sabr, sabrEndpoint.value);
     }
 
     if (currentVideo.dashManifest) {
@@ -88,7 +95,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     const refreshed = await getVideoInfo(id);
     if (!refreshed?.sabr) return null;
 
-    return buildSabrSource(refreshed.sabr, videoPlaybackProxy);
+    return buildSabrSource(refreshed.sabr, sabrEndpoint.value);
   };
 
   return { source, refreshSource };
