@@ -15,6 +15,7 @@ export const useMediaSession = ({
   videoState,
   play,
   pause,
+  stop,
   setTime,
   onNextTrack
 }: MediaSessionProps) => {
@@ -75,10 +76,15 @@ export const useMediaSession = ({
     watch(
       () => videoState.currentTime,
       () => {
+        // setPositionState throws if position exceeds duration, and seekMax can trail
+        // currentTime (0 before a duration is known, behind the playhead on live).
+        const duration = videoState.seekMax;
+        if (!(duration > 0)) return;
+
         navigator.mediaSession.setPositionState({
-          duration: videoState.duration,
-          playbackRate: videoState.speed,
-          position: videoState.currentTime
+          duration,
+          playbackRate: videoState.speed > 0 ? videoState.speed : 1,
+          position: Math.min(Math.max(videoState.currentTime, 0), duration)
         });
       }
     );

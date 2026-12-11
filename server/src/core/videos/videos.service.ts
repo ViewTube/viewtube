@@ -14,14 +14,28 @@ import { innertubeClient } from 'server/common/innertube/innertube';
 import { vtFetch } from 'server/common/vtFetch';
 import { DislikeDto } from 'server/core/videos/dto/dislike.dto';
 import { toVTVideoInfoDto } from 'server/mapper/converter/video-info/vt-video-info.converter';
+import { VTSabrDto } from 'server/mapper/dto/vt-sabr.dto';
 import { VTVideoInfoDto } from 'server/mapper/dto/vt-video-info.dto';
 import sharp from 'sharp';
 import type { Innertube } from 'youtubei.js';
 import { Common } from '../common';
 import { SponsorBlockSegmentsDto } from './dto/sponsorblock/sponsorblock-segments.dto';
 import { VideoBasicInfoDto } from './dto/video-basic-info.dto';
+import { buildSabrBlock } from './sabr.builder';
 import { VideoBasicInfo } from './schemas/video-basic-info.schema';
-import { isVideoGone, videoNotFound, videoUpstreamFailed } from './video-errors';
+import { isVideoGone, videoNotFound, videoNotPlayable, videoUpstreamFailed } from './video-errors';
+
+/**
+ * youtubei.js returns an empty `basic_info` instead of throwing when there is no video data.
+ * Upcoming premieres have details but no stream, so the id decides, not the status.
+ */
+const assertPlayable = (videoInfo: {
+  basic_info?: { id?: string };
+  playability_status?: { status?: string; reason?: string };
+}) => {
+  if (videoInfo.basic_info?.id) return;
+  videoNotPlayable(videoInfo.playability_status?.status, videoInfo.playability_status?.reason);
+};
 
 @Injectable()
 export class VideosService {
@@ -42,20 +56,26 @@ export class VideosService {
       throw new ForbiddenException('This video has been blocked for copyright reasons.');
     }
 
+    let videoInfo: Awaited<ReturnType<Innertube['getBasicInfo']>>;
+
+    // Outside the try, so assertPlayable's error isn't reported as a manifest failure.
     try {
       const client = await innertubeClient();
-      const videoInfo = await client.getBasicInfo(id);
+      videoInfo = await client.getBasicInfo(id);
+    } catch (error) {
+      if (isVideoGone(error)) videoNotFound();
+      videoUpstreamFailed('information', error);
+    }
 
-      let dashManifest: string | null = null;
+    assertPlayable(videoInfo);
 
-      dashManifest = await videoInfo.toDash({
+    try {
+      return await videoInfo.toDash({
         url_transformer: (url: URL) => {
           url.searchParams.append('__host', url.host);
           return url;
         }
       });
-
-      return dashManifest;
     } catch (error) {
       if (isVideoGone(error)) videoNotFound();
       videoUpstreamFailed('dash manifest', error);
@@ -69,34 +89,47 @@ export class VideosService {
     }
 
     let videoInfo: Awaited<ReturnType<Innertube['getInfo']>>;
+    let client: Innertube;
 
     try {
-      const client = await innertubeClient();
+      client = await innertubeClient();
       videoInfo = await client.getInfo(id);
     } catch (error) {
       if (isVideoGone(error)) videoNotFound();
       videoUpstreamFailed('information', error);
     }
 
-    let dashManifest: string | null = null;
+    assertPlayable(videoInfo);
 
+    let dashManifest: string | null = null;
+    let sabr: VTSabrDto | null = null;
+
+    // Live has neither a manifest nor usable formats, so it never gets a SABR block.
     if (!videoInfo.basic_info.is_live) {
       try {
-        dashManifest = await videoInfo.toDash({
-          url_transformer: (url: URL) => {
-            url.searchParams.append('__host', url.host);
-            return url;
-          }
-        });
+        sabr = await buildSabrBlock(videoInfo, client);
       } catch {
-        // Ignore silently
+        // Fall through to the legacy DASH path below.
+      }
+
+      if (!sabr) {
+        try {
+          dashManifest = await videoInfo.toDash({
+            url_transformer: (url: URL) => {
+              url.searchParams.append('__host', url.host);
+              return url;
+            }
+          });
+        } catch {
+          // Ignore silently
+        }
       }
     }
 
     let video: VTVideoInfoDto;
 
     try {
-      video = toVTVideoInfoDto(videoInfo as unknown, { dashManifest });
+      video = toVTVideoInfoDto(videoInfo as unknown, { dashManifest, sabr });
     } catch (error) {
       videoUpstreamFailed('information', error);
     }

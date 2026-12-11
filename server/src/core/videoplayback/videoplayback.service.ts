@@ -31,8 +31,9 @@ export class VideoplaybackService {
       }
 
       const rawHeaders = request.raw.headers;
-      const headers = {
-        range: rawHeaders.range,
+      const isSabrRequest = request.raw.method === 'POST';
+
+      const headers: Record<string, string> = {
         'accept-language': rawHeaders['accept-language'],
         'accept-encoding': rawHeaders['accept-encoding'],
         'user-agent': rawHeaders['user-agent'],
@@ -40,19 +41,34 @@ export class VideoplaybackService {
         referer: 'https://www.youtube.com/'
       };
 
+      // SABR carries its byte range in the body; a Range header too gets a 206 the UMP
+      // parser can't read.
+      if (!isSabrRequest) {
+        headers.range = rawHeaders.range;
+      } else {
+        headers['content-type'] = 'application/x-protobuf';
+      }
+
       const fetchResponse = await vtFetch(newUrl.toString(), {
         method: request.raw.method,
         headers,
+        body: isSabrRequest ? (request.body as Buffer) : undefined,
         useProxy: true
       });
 
-      reply.headers({
-        'content-length': fetchResponse.headers['content-length'],
-        'content-type': fetchResponse.headers['content-type'],
-        'content-disposition': fetchResponse.headers['content-disposition'],
-        'accept-ranges': fetchResponse.headers['accept-ranges'],
-        'content-range': fetchResponse.headers['content-range']
-      });
+      // SABR responses have no content-length; forwarding the missing header would make
+      // Fastify send an empty one, which browsers reject.
+      const forwarded = [
+        'content-length',
+        'content-type',
+        'content-disposition',
+        'accept-ranges',
+        'content-range'
+      ];
+      for (const header of forwarded) {
+        const value = fetchResponse.headers[header];
+        if (value !== undefined) reply.header(header, value);
+      }
 
       if (fetchResponse.headers['location']) {
         const newLocation = new URL(fetchResponse.headers['location'].toString());

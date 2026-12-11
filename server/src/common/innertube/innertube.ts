@@ -1,9 +1,18 @@
+import vm from 'node:vm';
 import path from 'path';
 import type { Types } from 'youtubei.js';
-import { Innertube, Log, UniversalCache } from 'youtubei.js';
+import { Innertube, Log, Platform, UniversalCache } from 'youtubei.js';
 import { innertubeFetch } from './innertubeFetch';
 
 Log.setLevel(Log.Level.ERROR);
+
+/**
+ * youtubei.js has no JS evaluator; without one, deciphered URLs keep a scrambled `n` and get
+ * a 403. `vm` keeps YouTube's script out of this module's scope, and `data.output` is a
+ * function body, hence the IIFE.
+ */
+Platform.shim.eval = async (data: Types.BuildScriptResult) =>
+  vm.runInNewContext(`(function(){${data.output}})()`, Object.create(null), { timeout: 5000 });
 
 let cacheDirectory = './cache';
 if (process.env.VIEWTUBE_DATA_DIRECTORY) {
@@ -14,9 +23,6 @@ const innertubeOptions: Types.InnerTubeConfig = {
   cache: new UniversalCache(true, cacheDirectory),
   fetch: innertubeFetch as unknown as typeof fetch,
   enable_session_cache: false,
-  po_token:
-    'MnT2oOZls03H7faYrUDz5445MMN0Lofx_qyQ6gmd05cTQnpv9Yw3oiJDQ2dmbr4oVC4S6s3-hT8FoHcePU4CTWmWEW3Ndw82ALLyfklkPI4_W6LTLD2t8uMApgldWjqnECzMjUs9WrpZwKgP0YTrb53T63walQ==',
-  visitor_data: 'CgtNR0pqRHVDYVI2Zyjk8pq5BjIKCgJDSBIEGgAgUw%3D%3D',
   lang: 'en'
 };
 

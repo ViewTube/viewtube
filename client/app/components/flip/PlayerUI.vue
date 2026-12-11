@@ -34,7 +34,10 @@ const cursor = computed(() => uiState.cursor.value);
     @pointerup="uiState.onPointerUp"
   >
     <slot />
-    <Spinner v-if="videoState.video.buffering" class="flip-spinner" />
+    <Spinner
+      v-if="videoState.video.buffering && !videoState.video.error?.fatal"
+      class="flip-spinner"
+    />
     <transition v-show="!hidden" name="flip-fade">
       <FlipControls
         v-if="uiState.visible.value"
@@ -51,6 +54,7 @@ const cursor = computed(() => uiState.cursor.value);
       :ui-state="uiState"
     />
     <FlipPoster :video-state="videoState" :ui-state="uiState" :video :embed />
+    <FlipPlayerErrorOverlay v-if="videoState.video.error?.fatal" :error="videoState.video.error" />
     <Teleport :to="uiState.fullscreen.value ? '#flip-player-ui' : 'body'">
       <transition name="flip-settings-transition">
         <FlipSettings

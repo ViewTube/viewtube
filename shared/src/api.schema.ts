@@ -467,7 +467,8 @@ export interface paths {
         };
         get: operations["VideoplaybackController_getVideoplayback"];
         put?: never;
-        post?: never;
+        /** SABR segment requests: a protobuf body in, a UMP stream back. */
+        post: operations["VideoplaybackController_postVideoplayback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1232,6 +1233,50 @@ export interface components {
             hasAudio: boolean;
             hasVideo: boolean;
         };
+        VTSabrFormatDto: {
+            itag: number;
+            lastModified: string;
+            bitrate: number;
+            approxDurationMs: number;
+            xtags?: string;
+            width?: number;
+            height?: number;
+            contentLength?: number;
+            audioTrackId?: string;
+            mimeType?: string;
+            isDrc?: boolean;
+            isVb?: boolean;
+            quality?: string;
+            qualityLabel?: string;
+            averageBitrate?: number;
+            audioQuality?: string;
+            language?: string;
+            isDubbed?: boolean;
+            isAutoDubbed?: boolean;
+            isDescriptive?: boolean;
+            isSecondary?: boolean;
+            isOriginal?: boolean;
+        };
+        VTSabrClientInfoDto: {
+            /** @description Numeric innertube client id, e.g. 1 for WEB. */
+            clientName: number;
+            clientVersion: string;
+            osName: string;
+            osVersion: string;
+            deviceMake?: string;
+            deviceModel?: string;
+        };
+        VTSabrDto: {
+            /** @description Deciphered SABR endpoint; the client points its host at the videoplayback proxy. */
+            streamingUrl: string;
+            /** @description DASH manifest with `sabr://` BaseURLs. */
+            dashManifest: string;
+            /** @description base64 `video_playback_ustreamer_config` from the player response. */
+            ustreamerConfig: string;
+            poToken?: string;
+            formats: components["schemas"]["VTSabrFormatDto"][];
+            clientInfo: components["schemas"]["VTSabrClientInfoDto"];
+        };
         VTVideoInfoDto: {
             id: string;
             title: string;
@@ -1282,6 +1327,7 @@ export interface components {
             commentCount: number;
             legacyFormats: components["schemas"]["VTLegacyFormatDto"][];
             dashManifest?: string;
+            sabr?: components["schemas"]["VTSabrDto"];
             hlsManifestUrl?: string;
             dashManifestUrl?: string;
         };
@@ -2245,6 +2291,23 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VideoplaybackController_postVideoplayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

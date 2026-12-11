@@ -17,13 +17,13 @@ const videoElementRef = ref<HTMLVideoElement | null>(null);
 const videoObj = toRef(props, 'video');
 const startTime = toRef(props, 'startTime');
 
-const { source, type } = useVideoSource(videoObj);
+const { source, refreshSource } = useVideoSource(videoObj);
 
 const videoState = useVideoState({
   videoElementRef,
   source,
+  refreshSource,
   video: props.video,
-  sourceType: type,
   videoEnded: () => emit('videoEnded'),
   startTime,
   autoplay: props.autoplay,

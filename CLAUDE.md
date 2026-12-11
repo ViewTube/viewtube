@@ -133,8 +133,15 @@ imports. The split to know: `composables/api/*` are SSR-safe data-fetching compo
 continuations and mutations.
 
 The video player lives in `components/watch/`, with its state decomposed into single-concern
-composables under `composables/videoplayer/` and three interchangeable playback backends in
-`utils/videoplayer/adapters/` (native, hls.js, rx-player) selected at runtime by device support.
+composables under `composables/videoplayer/` and interchangeable playback backends in
+`utils/videoplayer/adapters/`, chosen in `videoSource.ts` from what the DTO carries rather than by
+device support. **SABR (Shaka) is the VOD path** — YouTube stopped putting segment URLs in
+`adaptive_formats`, so the server ships a `sabr` block and the client turns each segment into a
+protobuf POST through `/api/videoplayback`. `dashAdapter` (rx-player) is the fallback when a video
+has a plain manifest; `hlsAdapter` / `nativeAdapter` are live-only and currently unreachable,
+because YouTube serves no live manifest to any client. How SABR playback works, and why some videos
+stop after about a minute (YouTube's attestation gate, not an adapter bug), is in
+[client/app/utils/videoplayer/README.md](client/app/utils/videoplayer/README.md).
 
 Cross-page state lives in Pinia stores in `app/store/`; several persist via
 `pinia-plugin-persistedstate` cookies, which `useVtFetch` forwards on SSR requests.
@@ -174,6 +181,11 @@ The steps span three workspaces, so the whole path in one place:
 
 - Commit subjects adhere to the [conventional commits specification](https://www.conventionalcommits.org/).
   In the past, commit emojis were used.
+- Commit messages are the subject plus, at most, one short and plain sentence. Anything that needs
+  more explanation goes into a README next to the code it explains.
+- Comment freely while developing, but before opening a PR cut comments down to the ones that
+  explain code that is not self-explanatory. No history ("this used to…", "previously we…"), and
+  nothing that restates what a variable's or function's name already says.
 - PRs target `development`; tags `v*` build the stable image.
 - `CHANGELOG.md` feeds the GitHub release job (`moisout/changelog-create-release`), but per-PR
   entries have lapsed — nothing since 0.17.0 (#2940), while `package.json` is already 0.17.1. Don't

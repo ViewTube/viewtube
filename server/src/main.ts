@@ -37,6 +37,16 @@ const bootstrap = async () => {
   });
   global.nestApp = app;
 
+  // SABR posts protobuf bodies to /api/videoplayback. Nest registers routes on the root
+  // instance, so this parser applies app-wide.
+  const fastify = app.getHttpAdapter().getInstance();
+  fastify.addContentTypeParser(
+    'application/x-protobuf',
+    { parseAs: 'buffer' },
+    (_request: unknown, payload: Buffer, done: (err: Error | null, body?: Buffer) => void) =>
+      done(null, payload)
+  );
+
   const configService = app.get(ConfigService);
   const adminService = app.get(AdminService);
   const serverSettings = await adminService.getServerSettings();
