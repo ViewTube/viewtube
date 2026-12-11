@@ -65,6 +65,16 @@ const manifestFormatId = (format: SabrFormat & { isVb?: boolean }): string => {
   return !format.width && format.isVb ? `${base}-vb` : base;
 };
 
+/**
+ * The adapter whose handler is currently registered for http/https.
+ *
+ * Shaka's scheme registry is global and `unregisterScheme` removes whatever is registered,
+ * not just the caller's handler. When two loads overlap, the superseded adapter is disposed
+ * after its replacement has registered; unregistering unconditionally there would strip the
+ * live player's handler and fail every later segment request with UNSUPPORTED_SCHEME.
+ */
+let schemeOwner: symbol | null = null;
+
 export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   /**
    * @param proxyEndpoint - Absolute `/api/videoplayback` URL. Every SABR request is forced
@@ -82,6 +92,8 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   private requestFilter?: shaka.extern.RequestFilter;
   private responseFilter?: shaka.extern.ResponseFilter;
   private lastActiveVariant?: shaka.extern.Track;
+  /** Identifies this instance as the http/https handler's owner; see `schemeOwner`. */
+  private readonly schemeToken = Symbol('sabr-scheme');
 
   initialize(
     player: shaka.Player,
@@ -103,6 +115,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
         shaka.net.NetworkingEngine.PluginPriority.PREFERRED
       );
     }
+    schemeOwner = this.schemeToken;
   }
 
   getPlayerTime(): number {
@@ -250,8 +263,11 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
       networkingEngine.unregisterResponseFilter(this.responseFilter);
     }
 
-    shaka.net.NetworkingEngine.unregisterScheme('http');
-    shaka.net.NetworkingEngine.unregisterScheme('https');
+    if (schemeOwner === this.schemeToken) {
+      shaka.net.NetworkingEngine.unregisterScheme('http');
+      shaka.net.NetworkingEngine.unregisterScheme('https');
+      schemeOwner = null;
+    }
 
     this.player = null;
   }
@@ -604,7 +620,7 @@ const headersToObject = (headers: Headers): Record<string, string> => {
   return result;
 };
 
-const recoverableError = (message: string, info?: Record<string, any>) =>
+const recoverableError = (message: string, info?: unknown) =>
   new shaka.util.Error(
     shaka.util.Error.Severity.RECOVERABLE,
     shaka.util.Error.Category.NETWORK,
