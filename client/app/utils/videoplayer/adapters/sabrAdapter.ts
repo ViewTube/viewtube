@@ -12,14 +12,6 @@ import {
 import type { AdapterContext, PlayerAdapter, PlayerSource, SabrFormatLike } from '../types';
 import { SABR_ATTESTATION_REQUIRED, SABR_NO_MEDIA } from './sabrPlayerAdapter';
 
-/**
- * Plays VOD through YouTube's SABR protocol.
- *
- * Shaka drives segment timing from a DASH manifest whose BaseURLs are `sabr://`
- * pseudo-URLs; googlevideo's streaming adapter intercepts those and turns each one into a
- * protobuf POST, which our server proxies. Shaka is confined to this file — the rest of
- * ViewTube only sees the PlayerAdapter interface.
- */
 type SabrPlayerSource = Extract<PlayerSource, { kind: 'sabr' }>;
 
 type ShakaErrorDetail = {
@@ -28,7 +20,7 @@ type ShakaErrorDetail = {
   data?: unknown[];
 };
 
-/** Shaka's compiled build reports errors as bare numbers; turn them into something a viewer can act on. */
+/** Shaka's compiled build reports bare error codes; translate them for the viewer. */
 const describeShakaError = (detail?: ShakaErrorDetail): string => {
   const httpStatus = findHttpStatus(detail);
 
@@ -50,14 +42,9 @@ const describeShakaError = (detail?: ShakaErrorDetail): string => {
   return `The video could not be played (player error ${detail?.code ?? 'unknown'}).`;
 };
 
-/** `recoverableError` in sabrPlayerAdapter puts its message first in the error's data. */
 const isNoMedia = (detail?: ShakaErrorDetail): boolean => carriesMarker(detail, SABR_NO_MEDIA);
 
-/**
- * Shaka gives up on a segment by raising a *new* fatal error that carries the last
- * recoverable one inside its data, so the marker is not always at the top level by the
- * time the viewer's error is raised.
- */
+/** Searches nested errors: a fatal error carries the last recoverable one in its data. */
 const carriesMarker = (
   detail: ShakaErrorDetail | undefined,
   marker: string,
@@ -78,7 +65,6 @@ const carriesMarker = (
   return false;
 };
 
-/** The useful status is nested inside the error's data, sometimes another error deep. */
 const findHttpStatus = (detail?: ShakaErrorDetail, depth = 0): number | undefined => {
   if (!detail || depth > 3) return undefined;
 
@@ -92,6 +78,7 @@ const findHttpStatus = (detail?: ShakaErrorDetail, depth = 0): number | undefine
   return undefined;
 };
 
+/** Plays VOD over SABR with Shaka and googlevideo; see ../README.md. */
 export const createSabrAdapter = async (
   ctx: AdapterContext,
   initialSource: PlayerSource
@@ -106,17 +93,11 @@ export const createSabrAdapter = async (
   const player = new shaka.Player();
   await player.attach(ctx.videoElementRef.value);
 
-  /** Set by destroy(); a load still in flight at that point is abandoned, not failed. */
   let destroyed = false;
 
   /**
-   * The viewer's max-quality setting as Shaka restrictions, which apply to ABR and to
-   * manual selection alike — without them the SABR path would ignore the setting.
-   *
-   * Expressed as the largest frame among the formats whose tier is within the cap, not as
-   * `maxHeight: cap`: a portrait video's height is its long side, so a 1080x1920 video is
-   * 1080p, and capping its height at 1080 would drop it — or, with a low cap, drop every
-   * variant, which Shaka treats as fatal (RESTRICTIONS_CANNOT_BE_MET).
+   * The max-quality cap as Shaka restrictions: the largest frame among formats within the
+   * capped tiers. A plain maxHeight cap would over-restrict portrait video.
    */
   const qualityRestrictions = (formats: SabrFormatLike[]) => {
     const unrestricted = { maxWidth: Infinity, maxHeight: Infinity };
@@ -129,7 +110,7 @@ export const createSabrAdapter = async (
     const tierOf = (format: SabrFormatLike) => normalizeHeight(format.width, format.height);
     const smallestTier = Math.min(...videoFormats.map(tierOf));
 
-    // A cap below everything the video offers means its smallest tier, not no video.
+    // A cap below every tier falls back to the smallest one.
     const allowed = videoFormats.filter(format => tierOf(format) <= Math.max(cap, smallestTier));
 
     return {
@@ -141,23 +122,18 @@ export const createSabrAdapter = async (
   player.configure({
     abr: { enabled: true },
     streaming: {
-      // `NEXT_REQUEST_POLICY` asks for 15s of readahead and the server serves a bounded
-      // amount beyond it, so a large goal just produces requests it declines. 30s is a
-      // compromise between that and rebuffering. It is *not* what stops protected videos
-      // around the one-minute mark — that is the attestation gate, see
-      // SABR_ATTESTATION_REQUIRED.
+      // The server only serves a bounded amount ahead (NEXT_REQUEST_POLICY asks for 15s),
+      // so a larger goal just produces declined requests.
       bufferingGoal: 30,
       rebufferingGoal: 2
     },
     manifest: {
-      // Thumbnail tracks are large in these manifests and ViewTube renders its own
-      // preview strip from the DTO instead.
+      // Thumbnail tracks are large, and the seekbar preview comes from the DTO.
       disableThumbnails: true
     }
   });
 
-  // Already rewritten to our proxy by videoSource; strip the query to get the bare
-  // endpoint the player adapter needs for redirected requests.
+  // videoSource already pointed it at the proxy; the bare endpoint re-routes redirects.
   const proxyEndpoint = (() => {
     const url = new URL(initialSource.sabr.streamingUrl, window.location.origin);
     return `${url.origin}${url.pathname}`;
@@ -168,12 +144,7 @@ export const createSabrAdapter = async (
     clientInfo: initialSource.sabr.clientInfo
   });
 
-  // No onMintPoToken. Not because the token is never checked — on videos YouTube marks
-  // with `STREAM_PROTECTION_STATUS` 2 it is, and playback stops about a minute in — but
-  // because no token we can produce satisfies that check: googlevideo's own downloader hits
-  // the same wall with a BotGuard token, bound to the session or to the video, as with
-  // none (see the attestation entry in TODO.md). Adding BotGuard to the client would cost
-  // a lot and change nothing until that is solved.
+  // No onMintPoToken: no token tried so far gets past the attestation gate (../README.md).
 
   const applySource = (source: SabrPlayerSource) => {
     sabr.setStreamingURL(source.sabr.streamingUrl);
@@ -188,20 +159,15 @@ export const createSabrAdapter = async (
       const refreshed = await ctx.refreshSource();
       if (refreshed?.kind === 'sabr') applySource(refreshed);
     } catch {
-      // Leave the current session in place; the retry either succeeds anyway or surfaces
-      // as a normal playback error.
+      // Keep the current session; if the retry fails, it surfaces as a playback error.
     }
   };
 
-  // The streaming URL and ustreamer config expire on their own clock (~6h), and YouTube
-  // signals that by asking for a reload rather than by failing. googlevideo awaits this
-  // callback and then retries the same segment request, so swapping the session in place
-  // keeps playback going — reloading Shaka here would rebuffer and lose the position.
+  // The streaming URL and ustreamer config expire after ~6h and YouTube asks for a reload.
+  // googlevideo retries the segment after this callback, so the session is swapped in place.
   sabr.onReloadPlayerResponse(reloadSession);
 
-  // Only YouTube can trigger a real reload, and it does so after hours of playback, so
-  // this path has no other way to be exercised. The seam is compiled out of production
-  // builds; call `window.__vtSabrReload()` from a dev build's console to drive it.
+  // Dev builds only: call window.__vtSabrReload() to exercise a session reload.
   if (import.meta.dev) {
     (window as Window & { __vtSabrReload?: () => Promise<void> }).__vtSabrReload = reloadSession;
   }
@@ -220,13 +186,8 @@ export const createSabrAdapter = async (
   });
 
   /**
-   * The full variant list as the manifest declared it, captured once per load.
-   *
-   * `player.getVariantTracks()` omits variants Shaka has temporarily disabled after a
-   * failed segment, so reading it live made the quality menu lose an entry every time
-   * SABR answered a request with no media, and regain it 30 seconds later. The ladder a
-   * video offers does not change while it plays, so it is read once and only the `active`
-   * flags are refreshed afterwards.
+   * The manifest's full variant list, read once per load: getVariantTracks() later omits
+   * variants Shaka has temporarily disabled.
    */
   let ladder: shaka.extern.Track[] = [];
 
@@ -236,12 +197,8 @@ export const createSabrAdapter = async (
     )}/${variant.hdr ?? ''}`;
 
   /**
-   * One entry per resolution tier rather than per codec.
-   *
-   * YouTube ships the same resolution in avc1, vp09 and av01, and a separate codec
-   * profile per resolution on top of that — twelve strings for a 4K video. With SABR the
-   * server decides what it actually sends, so the codec is not a meaningful choice for
-   * the viewer; the tier with the highest bitrate stands for the tier.
+   * One entry per resolution tier, not per codec: the SABR server picks the codec. The
+   * highest-bitrate variant stands for its tier.
    */
   const videoTiers = (): EngineVideoRepresentation[] => {
     const byTier = new Map<string, shaka.extern.Track>();
@@ -300,11 +257,8 @@ export const createSabrAdapter = async (
   };
 
   /**
-   * A Shaka variant is an (audio, video) pair, so selecting one by its video side alone
-   * would drag along whatever audio happens to come first and reset the viewer's language.
-   * Prefer the pairing that keeps the current audio, and treat the tier — not the exact
-   * representation — as what was asked for, so a momentarily disabled variant still
-   * resolves to the resolution the viewer picked.
+   * Variants pair audio with video, so prefer the one that keeps the current audio, and
+   * match by tier so a temporarily disabled variant still resolves to the picked resolution.
    */
   const findVideoVariant = (representationId: string) => {
     const playable = player.getVariantTracks();
@@ -332,8 +286,7 @@ export const createSabrAdapter = async (
     const active = player.getVariantTracks().find(variant => variant.active);
     const tiers = videoTiers();
 
-    // The variant playing is one codec of a tier while the menu lists the tier, so the
-    // highlight has to land on the tier's stand-in rather than on an id nothing lists.
+    // The menu lists tiers, so the highlight goes to the playing variant's tier.
     const activeTier = active
       ? tiers.find(
           tier =>
@@ -359,15 +312,9 @@ export const createSabrAdapter = async (
   player.addEventListener('error', event => {
     const detail = (event as unknown as { detail?: ShakaErrorDetail }).detail;
 
-    // Shaka keeps retrying recoverable errors on its own; only a critical one means
-    // playback has actually stopped.
+    // Shaka retries recoverable errors itself.
     const fatal = detail?.severity !== 1;
 
-    // Every one of these used to raise a toast, including the ones Shaka recovers from
-    // without the viewer ever noticing — dozens of "the video stream could not be loaded"
-    // over a minute of playback that was, from the outside, working. A response with no
-    // media in it is not even a failure: the SABR server decides how far ahead it will
-    // serve, and refusing to serve more is how it says "you have enough for now".
     if (!fatal) {
       if (import.meta.dev && !isNoMedia(detail)) {
         console.debug('[sabr] recovered from', detail?.code, detail?.data);
@@ -375,9 +322,7 @@ export const createSabrAdapter = async (
       return;
     }
 
-    // Only the first one is worth showing. Once playback has stopped Shaka keeps
-    // re-picking variants and failing again, and the error overlay is already up — the
-    // follow-ups only pile toasts on top of a message the viewer has already read.
+    // Toast only the first fatal error; Shaka keeps failing on other variants afterwards.
     const alreadyReported = !!ctx.state.error?.fatal;
 
     const message = describeShakaError(detail);
@@ -413,13 +358,10 @@ export const createSabrAdapter = async (
       } catch (error) {
         const detail = error as ShakaErrorDetail;
 
-        // destroy() or a newer load() interrupts this one — leaving the page mid-load does
-        // exactly that. Reporting it would post a playback-error toast onto whatever the
-        // viewer navigated to, or raise the overlay over the load that replaced this one.
+        // Interrupted by destroy() or a newer load(), e.g. when leaving the page mid-load.
         if (destroyed || detail?.code === shaka.util.Error.Code.LOAD_INTERRUPTED) throw error;
 
-        // player.load() rejects rather than firing an 'error' event, so the overlay only
-        // appears if the rejection is translated here.
+        // load() rejects instead of firing an 'error' event.
         const message = describeShakaError(detail);
         ctx.state.error = { code: `shaka-${detail?.code ?? 'load'}`, message, fatal: true };
         ctx.state.buffering = false;
@@ -428,8 +370,6 @@ export const createSabrAdapter = async (
       }
       if (destroyed) return;
 
-      // Read before playback can disable anything: this is the only point at which
-      // getVariantTracks() is guaranteed to be the manifest's full ladder.
       ladder = player.getVariantTracks();
 
       if (Number.isFinite(videoEl()?.duration)) ctx.state.duration = videoEl().duration;

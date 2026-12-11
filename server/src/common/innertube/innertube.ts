@@ -7,18 +7,9 @@ import { innertubeFetch } from './innertubeFetch';
 Log.setLevel(Log.Level.ERROR);
 
 /**
- * Deciphering playback URLs means running YouTube's obfuscated player JS, and youtubei.js
- * ships no interpreter — without this every deciphered URL keeps its scrambled `n`
- * parameter and YouTube answers playback requests with 403.
- *
- * The docs suggest `new Function`; `vm.runInNewContext` is used instead so the script
- * cannot reach this module's scope. It is still YouTube's code running in-process, which
- * is inherent to deciphering, so it is kept on a short timeout.
- *
- * `data.output` is a function *body* and ends in a `return`, which is a syntax error at
- * the top level of a script — hence the IIFE wrapper. Without it every call throws
- * "Illegal return statement" and callers that treat deciphering as best-effort silently
- * fall back to scrambled URLs.
+ * youtubei.js has no JS evaluator; without one, deciphered URLs keep a scrambled `n` and get
+ * a 403. `vm` keeps YouTube's script out of this module's scope, and `data.output` is a
+ * function body, hence the IIFE.
  */
 Platform.shim.eval = async (data: Types.BuildScriptResult) =>
   vm.runInNewContext(`(function(){${data.output}})()`, Object.create(null), { timeout: 5000 });

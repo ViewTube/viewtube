@@ -66,8 +66,6 @@ export const useVideoState = ({
     error: null
   });
 
-  // Derived in one place so adapters only maintain live/liveEdge/duration and can never
-  // leave seekMax stale by forgetting one of their write sites.
   watchEffect(() => {
     videoState.seekMax = videoState.live
       ? (videoState.liveEdge ?? videoState.duration)
@@ -79,9 +77,7 @@ export const useVideoState = ({
   let loadSeq = 0;
   let hasLoadedOnce = false;
 
-  // SABR is the only source that re-issues itself for the same video (po_token expiry).
-  // Every other source change reaching this watch is a different video, which must start
-  // from its own resume position.
+  // A Player plays one video, so a SABR source after the first load is a re-issue of it.
   const isSameVideoReload = (newSource: PlayerSource) => hasLoadedOnce && newSource.kind === 'sabr';
 
   const load = async (newSource: PlayerSource) => {
@@ -101,8 +97,7 @@ export const useVideoState = ({
 
     if (lastKind !== newSource.kind) {
       adapter?.destroy();
-      // Reset together: a load that overtakes this one while the new adapter is being
-      // built must not see the old kind and skip creating its own.
+      // Reset together, or a load overtaking this one would skip creating its adapter.
       adapter = null;
       lastKind = null;
 
@@ -120,8 +115,7 @@ export const useVideoState = ({
           refreshSource
         });
       } catch (error) {
-        // A lazily imported player chunk failing to load lands here; without this the
-        // spinner stays up with no error at all.
+        // e.g. a lazily imported player chunk failing to load.
         if (seq !== loadSeq) return;
         videoState.error = {
           code: 'adapter-failed',
@@ -141,8 +135,6 @@ export const useVideoState = ({
       lastKind = newSource.kind;
     }
 
-    // Only a same-video source swap resumes mid-playback. A different video arriving
-    // through this path must start at its own resume position, not the previous one's.
     const startAt = isSameVideoReload(newSource) ? videoState.currentTime : (startTime?.value ?? 0);
 
     try {
@@ -162,8 +154,7 @@ export const useVideoState = ({
 
     if (!hasLoadedOnce) {
       hasLoadedOnce = true;
-      // Ran synchronously after adapter creation before; the load is async now, so it has
-      // to happen here or the configured default speed is never applied.
+      // Has to follow the first load, or the default speed is never applied.
       setLoop(settingsStore.alwaysLoopVideo);
       setPlaybackRate(settingsStore.defaultVideoSpeed);
     }
@@ -216,9 +207,7 @@ export const useVideoState = ({
     }).catch(_ => {});
   };
 
-  // A regular fetch is abandoned when the page goes away, which is how the last few
-  // minutes of progress get lost. sendBeacon survives teardown; it needs a typed Blob or
-  // the body arrives as text/plain and never reaches the JSON body parser.
+  // sendBeacon survives page teardown; the typed Blob keeps the body parseable as JSON.
   const saveVideoPositionBeacon = () => {
     if (!shouldSaveVideoPosition()) return;
 
@@ -274,11 +263,9 @@ export const useVideoState = ({
   useEventListener('pagehide', saveVideoPositionBeacon);
 
   onBeforeUnmount(() => {
-    // Before destroy: tearing down the native adapter resets currentTime to 0, which
-    // would otherwise be the position that gets persisted.
+    // Before destroy, which resets currentTime to 0 on the native adapter.
     saveVideoPosition();
-    // Retires any load still in flight, so its rejection is not reported against a
-    // player that no longer exists.
+    // Retire in-flight loads so their rejections go unreported.
     loadSeq++;
     adapter?.destroy();
     adapter = null;

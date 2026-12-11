@@ -56,34 +56,28 @@ export type PlayerSourceKind = PlayerSource['kind'];
 export const SSR_SOURCE_REASON = '__SSR__';
 
 export interface PlayerError {
-  /** 'no-source' | 'autoplay-blocked' | 'live-ended' | 'element' | 'segment-load' | ... */
   code: string;
   message: string;
-  /** fatal = playback can't continue; non-fatal = toast and retry */
   fatal: boolean;
 }
 
 export interface PlayerState {
   playing: boolean;
   buffering: boolean;
-  /** Seconds buffered *ahead* of the playhead. See useElementState's contract. */
+  /** Seconds buffered ahead of the playhead. */
   bufferLevel: number;
   currentTime: number;
-  /** Always finite. For live this is the live sync position, not Infinity. */
+  /** Always finite; on live, the live sync position. */
   duration: number;
-  /**
-   * Upper bound for seeking and for every progress-bar percentage.
-   * Derived in `videoState.ts` from live/liveEdge/duration — adapters maintain the
-   * three inputs and never write this field.
-   */
+  /** Derived in videoState.ts from live, liveEdge and duration; adapters don't write it. */
   seekMax: number;
   volume: number;
   muted: boolean;
   loop: boolean;
   speed: number;
-  /** Owned by the adapter: hls sets it from the playlist, dash/native/sabr set false. */
+  /** Set by the adapter, as are liveEdge and duration. */
   live: boolean;
-  /** Owned by the adapter. Seekable edge for live, null for VOD. */
+  /** Seekable edge while live, otherwise null. */
   liveEdge: number | null;
   videoTracks: VideoTrack[];
   languageList: Language[];
@@ -108,7 +102,6 @@ export interface PlayerAdapter {
 
 export interface AdapterContext {
   videoElementRef: Ref<HTMLVideoElement>;
-  /** The reactive PlayerState the adapter mutates. */
   state: PlayerState;
   defaultVolume: Ref<number>;
   loop: boolean;
@@ -117,9 +110,8 @@ export interface AdapterContext {
   onEnded: () => void;
   createMessage: (message: Omit<MessageType, 'dismissed' | 'id'>) => void;
   /**
-   * Fetches a fresh source for the video already playing, without changing which video is
-   * playing. Only the SABR adapter uses it, to answer YouTube's reload request in place —
-   * returning null means "nothing newer available, keep the current session".
+   * A fresh source for the current video, used by SABR to answer YouTube's reload request.
+   * null keeps the current session.
    */
   refreshSource?: () => Promise<PlayerSource | null>;
 }

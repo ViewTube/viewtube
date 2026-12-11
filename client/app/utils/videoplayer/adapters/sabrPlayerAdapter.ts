@@ -17,72 +17,39 @@ import shaka from 'shaka-player/dist/shaka-player.compiled';
 import { rewriteSabrHost } from '../proxy';
 
 /**
- * Bridges Shaka Player to googlevideo's SABR machinery.
- *
- * Adapted from the reference implementation in LuanRT/googlevideo
- * (examples/sabr-shaka-example). The notable divergence: ViewTube proxies playback
- * server-side through `/api/videoplayback`, so the reference's browser-extension proxy
- * hooks are dropped and plain `fetch` is always used.
- *
- * Rather than filtering requests, this registers itself as Shaka's http/https scheme
- * handler. SABR responses arrive as a UMP stream that has to be decoded into plain media
- * bytes before Shaka ever sees them, and owning the scheme is what makes streaming,
- * progress reporting and segment caching possible while doing that.
- */
-/**
- * Marker for a SABR response that is well-formed but carries no media, on a stream YouTube
- * has not flagged for attestation. That is the server declining to serve further ahead for
- * now and it recovers on its own, so `sabrAdapter` keeps it out of the UI while Shaka sees
- * a recoverable network error and retries. When the stream *is* flagged, the same shape of
- * response means something permanent instead — see `SABR_ATTESTATION_REQUIRED`.
+ * Marks a response with no media on a stream not flagged for attestation: the server pacing
+ * itself. Shaka retries it, and sabrAdapter keeps it out of the UI.
  */
 export const SABR_NO_MEDIA = 'SABR response carried no media';
 
 /**
- * Marker for the one reason YouTube is known to stop serving media mid-video.
- *
- * `STREAM_PROTECTION_STATUS` is 1 for videos that play to the end and 2 from the very
- * first response for videos that stop after about a minute; once the grace period is up
- * the server answers with policies and no media, and reports 3 to a client that reads the
- * whole response. googlevideo's own node downloader hits the same second of the same
- * videos and calls it "attestation required", so this is YouTube declining the session,
- * not a defect in the request. A PO token does not currently lift it — see the attestation
- * entry in TODO.md.
+ * Marks a response with no media on a stream whose STREAM_PROTECTION_STATUS is above 1:
+ * YouTube's attestation gate, which no retry gets past. See ../README.md.
  */
 export const SABR_ATTESTATION_REQUIRED = 'YouTube requires attestation for this video';
 
 /**
- * The id a representation carries in the manifest.
- *
  * youtubei.js names audio representations `itag[-audioTrackId][-drc][-vb]`, but
- * googlevideo's `getUniqueFormatId` stops at `-drc` — it has no notion of the `vb`
- * (voice-boost) variant YouTube now ships on some videos. On those, itag 140/249/250/251
- * each appear three times and Shaka asks for `140-vb`, which the googlevideo-keyed lookup
- * misses: the SABR request then goes out with no resolved audio format and YouTube answers
- * with directives and no media, forever.
+ * googlevideo's `getUniqueFormatId` stops at `-drc`, so voice-boost formats would not resolve.
  */
 const manifestFormatId = (format: SabrFormat & { isVb?: boolean }): string => {
   const base = FormatKeyUtils.getUniqueFormatId(format);
   return !format.width && format.isVb ? `${base}-vb` : base;
 };
 
-/**
- * The adapter whose handler is currently registered for http/https.
- *
- * Shaka's scheme registry is global and `unregisterScheme` removes whatever is registered,
- * not just the caller's handler. When two loads overlap, the superseded adapter is disposed
- * after its replacement has registered; unregistering unconditionally there would strip the
- * live player's handler and fail every later segment request with UNSUPPORTED_SCHEME.
- */
+/** Shaka's scheme registry is global, so only the adapter that registered last unregisters. */
 let schemeOwner: symbol | null = null;
 
+/**
+ * Bridges Shaka to googlevideo's SABR streaming adapter by owning Shaka's http/https scheme
+ * handler, which decodes UMP responses into media. Adapted from LuanRT/googlevideo's
+ * examples/sabr-shaka-example, without its browser-extension proxy hooks.
+ */
 export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   /**
-   * @param proxyEndpoint - Absolute `/api/videoplayback` URL. Every SABR request is forced
-   *   back through it: after a SABR redirect googlevideo stores the raw googlevideo edge
-   *   URL and issues later requests straight to it, which the browser refuses on CORS.
-   *   Whether a redirect happens at all depends on the edge YouTube hands out, so without
-   *   this playback works on most videos and fails completely on the rest.
+   * @param proxyEndpoint - Absolute `/api/videoplayback` URL. After a SABR redirect
+   *   googlevideo calls the edge host directly, which CORS blocks, so every request is
+   *   routed back through this.
    */
   constructor(private readonly proxyEndpoint: string) {}
 
@@ -93,7 +60,6 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   private requestFilter?: shaka.extern.RequestFilter;
   private responseFilter?: shaka.extern.ResponseFilter;
   private lastActiveVariant?: shaka.extern.Track;
-  /** Identifies this instance as the http/https handler's owner; see `schemeOwner`. */
   private readonly schemeToken = Symbol('sabr-scheme');
 
   initialize(
@@ -132,15 +98,8 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   }
 
   /**
-   * The pair the server is told the player is using: the format actually being fetched,
-   * plus whatever is playing on the other side.
-   *
-   * The requested format is used verbatim rather than looked up, because the lookup used
-   * to go through `getVariantTracks()`, which hides variants Shaka has temporarily
-   * disabled after a failed segment. Once one segment failed, the next request for that
-   * format resolved to nothing, the server got an empty `preferredVideoFormatIds`, it
-   * answered with directives and no media, and that failed too — each round disabling
-   * another variant until the whole ladder was gone.
+   * The requested format is used as is rather than looked up: getVariantTracks() omits
+   * variants Shaka disabled after a failure, and an empty format list gets no media.
    */
   getActiveTrackFormats(
     activeFormat: SabrFormat,
@@ -149,11 +108,8 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
     const formatsById = new Map(sabrFormats.map(format => [manifestFormatId(format), format]));
     const active = this.activeVariant();
 
-    // Reading the other side off the *active* variant, not off the first variant that
-    // happens to pair with the requested one: variants are the cross product of the two
-    // ladders, so the first match's partner is arbitrary. That made an audio request
-    // announce the lowest video format and the concurrent video request announce the real
-    // one, leaving the server's ABR with two contradictory views of one session.
+    // The other side comes from the active variant: variants are a cross product of the
+    // two ladders, so any other match pairs arbitrarily.
     const otherSide = (id?: string | null) => (id ? formatsById.get(id) : undefined);
 
     return activeFormat.width
@@ -161,11 +117,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
       : { videoFormat: otherSide(active?.originalVideoId), audioFormat: activeFormat };
   }
 
-  /**
-   * Shaka reports no active variant while one is disabled or mid-switch, so the last known
-   * one stands in — otherwise the pair above loses its other side exactly when playback is
-   * already struggling.
-   */
+  /** The last known variant stands in while Shaka reports none (disabled or mid-switch). */
   private activeVariant(): shaka.extern.Track | undefined {
     const current = this.requirePlayer()
       .getVariantTracks()
@@ -201,8 +153,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
       request.headers = modified.headers || request.headers;
       request.body = modified.body || request.body;
 
-      // fetch() sends an ArrayBuffer body without a content type, which the proxy's
-      // body parser rejects with a 415.
+      // fetch() sends an ArrayBuffer body without a content type, which the proxy rejects.
       if (request.method === 'POST' && request.body) {
         request.headers['content-type'] = 'application/x-protobuf';
       }
@@ -224,8 +175,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
         method: response.originalRequest.method,
         headers: response.headers,
         data: response.data,
-        // SABR answers the first request with a redirect to the host that actually
-        // serves media; the adapter follows it through here.
+        // Follows SABR's redirect to the host that actually serves media.
         makeRequest: async (url: string, headers: Record<string, string>) => {
           const { retryParameters } = this.requirePlayer().getConfiguration().streaming;
           const followup = shaka.net.NetworkingEngine.makeRequest([url], retryParameters);
@@ -273,12 +223,6 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
     this.player = null;
   }
 
-  /**
-   * After a SABR redirect googlevideo stores the raw googlevideo edge URL and issues later
-   * requests straight to it, which the browser refuses on CORS. Whether a redirect happens
-   * at all depends on the edge YouTube hands out, so without this playback works on most
-   * videos and fails outright on the rest.
-   */
   private toProxied(url: string): string {
     if (!URL.canParse(url, window.location.origin)) return url;
 
@@ -372,14 +316,12 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
         if (cached) return cached;
       }
 
-      // Proxied here rather than by rewriting `request.uris`: the URI doubles as the key
-      // for googlevideo's request metadata, so changing it upstream makes the lookup above
-      // miss and the response gets treated as a non-SABR one.
+      // Proxied here, not in request.uris: the URI keys googlevideo's request metadata.
       const response = await fetch(this.toProxied(uri), init);
       headersReceived(headersToObject(response.headers));
 
-      // A rejected request still comes back as application/vnd.yt-ump with an empty body;
-      // parsing it as a stream would report "empty response" instead of the real status.
+      // A rejected request still comes back as an empty UMP response; report its status
+      // rather than parsing it.
       if (!response.ok) {
         return makeShakaResponse(
           headersToObject(response.headers),
@@ -508,11 +450,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
       }
     };
 
-    /**
-     * A response with no media in it is the server declining to serve. Reported as the
-     * protection gate when it says so, because that is the difference the viewer can act
-     * on: the rest of this video is not going to arrive, however long Shaka retries.
-     */
+    /** No media: the attestation gate if the stream is protected, the server pacing otherwise. */
     const noMediaError = () =>
       recoverableError(
         (requestMetadata.streamInfo?.streamProtectionStatus?.status ?? 1) > 1
@@ -521,12 +459,9 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
         requestMetadata
       );
 
-    // A response carrying only a redirect or a context update has no media in it; the
-    // streaming adapter reacts to that and reissues the request.
-    //
-    // Deliberately NOT extended to `nextRequestPolicy`/`streamProtectionStatus`: handing
-    // Shaka an empty body for those makes it fail parsing the segment as MP4 (error 3004),
-    // which hides the real reason. Those come back as SABR_NO_MEDIA below instead.
+    // A response with only a redirect or context update has no media; the streaming adapter
+    // reissues the request. Not extended to nextRequestPolicy/streamProtectionStatus: Shaka
+    // fails an empty body for those as MP4 (error 3004), which hides the reason.
     const isDirectiveOnly = () =>
       requestMetadata.isSABR &&
       (requestMetadata.streamInfo?.redirect || requestMetadata.streamInfo?.sabrContextUpdate);

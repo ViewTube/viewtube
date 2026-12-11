@@ -139,9 +139,9 @@ device support. **SABR (Shaka) is the VOD path** — YouTube stopped putting seg
 `adaptive_formats`, so the server ships a `sabr` block and the client turns each segment into a
 protobuf POST through `/api/videoplayback`. `dashAdapter` (rx-player) is the fallback when a video
 has a plain manifest; `hlsAdapter` / `nativeAdapter` are live-only and currently unreachable,
-because YouTube serves no live manifest to any client. Some videos stop playing after about a
-minute; that is YouTube's attestation gate, not a bug to fix in the adapter — see the attestation
-entry in [TODO.md](TODO.md).
+because YouTube serves no live manifest to any client. How SABR playback works, and why some videos
+stop after about a minute (YouTube's attestation gate, not an adapter bug), is in
+[client/app/utils/videoplayer/README.md](client/app/utils/videoplayer/README.md).
 
 Cross-page state lives in Pinia stores in `app/store/`; several persist via
 `pinia-plugin-persistedstate` cookies, which `useVtFetch` forwards on SSR requests.

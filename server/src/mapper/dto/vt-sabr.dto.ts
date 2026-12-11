@@ -1,8 +1,4 @@
-/**
- * Mirrors googlevideo's `SabrFormat`. The client feeds these straight into
- * `SabrStreamingAdapter.setServerAbrFormats`, so field names are camelCase to match that
- * library rather than youtubei.js's snake_case source.
- */
+/** Mirrors googlevideo's SabrFormat; the client passes these to setServerAbrFormats as is. */
 export class VTSabrFormatDto {
   itag: number;
   lastModified: string;
@@ -30,7 +26,7 @@ export class VTSabrFormatDto {
 
 /** Sent verbatim in the SABR request's `streamerContext.clientInfo`. */
 export class VTSabrClientInfoDto {
-  /** Numeric innertube client id — 1 for WEB. Not the client's name. */
+  /** Numeric innertube client id, e.g. 1 for WEB. */
   clientName: number;
   clientVersion: string;
   osName: string;
@@ -40,9 +36,9 @@ export class VTSabrClientInfoDto {
 }
 
 export class VTSabrDto {
-  /** SABR endpoint, host already rewritten to the videoplayback proxy. */
+  /** Deciphered SABR endpoint; the client points its host at the videoplayback proxy. */
   streamingUrl: string;
-  /** DASH manifest whose BaseURLs are `sabr://` pseudo-URLs, base64 data URI. */
+  /** DASH manifest with `sabr://` BaseURLs. */
   dashManifest: string;
   /** base64 `video_playback_ustreamer_config` from the player response. */
   ustreamerConfig: string;

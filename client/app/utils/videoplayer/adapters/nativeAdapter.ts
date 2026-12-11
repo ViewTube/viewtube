@@ -15,8 +15,7 @@ export const createNativeAdapter = async (ctx: AdapterContext): Promise<PlayerAd
       })
   });
 
-  // useElementState leaves duration to the adapter because it is Infinity on live
-  // playlists, which is what the native path is used for. Only finite values are kept.
+  // duration is adapter-owned: Infinity on live playlists, which is what this path plays.
   const onTimeUpdate = () => {
     const element = ctx.videoElementRef.value;
     if (!element) return;
@@ -28,8 +27,7 @@ export const createNativeAdapter = async (ctx: AdapterContext): Promise<PlayerAd
       return;
     }
 
-    // A live playlist reports an infinite duration; the seekable end is the live edge.
-    // end() throws if queried with no ranges buffered yet.
+    // On live the seekable end is the edge; end() throws while nothing is seekable.
     const seekable = element.seekable;
     if (!seekable || seekable.length === 0) return;
 

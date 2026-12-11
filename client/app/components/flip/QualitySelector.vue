@@ -3,15 +3,7 @@ const props = defineProps<{
   videoState: VideoState;
 }>();
 
-/**
- * One flat list, highest first.
- *
- * There is no codec picker and no separate audio list any more: with SABR the server runs
- * the ABR and picks the codec and the audio bitrate itself, so those were controls over
- * something the client does not decide. The adapter already collapses its ladder to one
- * entry per resolution; flattening here keeps the legacy DASH path — which still reports a
- * track per codec — rendering in the same single list.
- */
+/** One list across all tracks, highest first; the dash path reports a track per codec. */
 const qualities = computed(() =>
   (props.videoState.video.videoTracks ?? [])
     .flatMap(track =>

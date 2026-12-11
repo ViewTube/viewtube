@@ -12,12 +12,8 @@ const TIERS: ReadonlyArray<readonly [height: number, width: number]> = [
 ];
 
 /**
- * The tier a frame belongs to: the smallest 16:9 box its long and short sides fit in.
- *
- * Neither dimension alone names the tier. A 1920-wide cinematic crop is 804 tall and still
- * 1080p; a 4:3 video is 640x480 at 480p and 480x360 at 360p, so reading the width merges
- * those two; a portrait 1080x1920 video is 1080p, not 1920p. Sizes beyond the ladder keep
- * their short side.
+ * The tier a frame belongs to: the smallest 16:9 box its long and short sides fit in. A
+ * 1920x804 crop is 1080p, 640x480 is 480p and a portrait 1080x1920 video is 1080p.
  */
 export const normalizeHeight = (width: number, height: number): number => {
   if (!width || !height) return height;
@@ -28,7 +24,6 @@ export const normalizeHeight = (width: number, height: number): number => {
   return tier ? tier[0] : short;
 };
 
-/** Output preserved verbatim from the former utils/humanizeBitrate.ts. */
 export const humanizeBitrate = (bitrate: number): string => {
   if (bitrate < 1000) {
     return `${bitrate} bps`;

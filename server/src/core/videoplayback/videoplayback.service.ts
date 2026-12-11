@@ -41,9 +41,8 @@ export class VideoplaybackService {
         referer: 'https://www.youtube.com/'
       };
 
-      // A SABR request carries its byte range inside the protobuf body; forwarding a
-      // Range header as well makes YouTube answer with a 206 that the UMP parser cannot
-      // read.
+      // SABR carries its byte range in the body; a Range header too gets a 206 the UMP
+      // parser can't read.
       if (!isSabrRequest) {
         headers.range = rawHeaders.range;
       } else {
@@ -57,10 +56,8 @@ export class VideoplaybackService {
         useProxy: true
       });
 
-      // A SABR response is chunked and carries no content-length. Passing the missing
-      // header through anyway makes Fastify emit an empty `Content-Length`, which is not
-      // valid HTTP — the browser drops the response as ERR_ABORTED before any handler
-      // sees it. Only forward headers YouTube actually sent.
+      // SABR responses have no content-length; forwarding the missing header would make
+      // Fastify send an empty one, which browsers reject.
       const forwarded = [
         'content-length',
         'content-type',

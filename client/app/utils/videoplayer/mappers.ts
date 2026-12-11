@@ -1,13 +1,10 @@
 import type { Language, VideoTrack } from '~/interfaces/VideoState';
 import { formatVideoQualityLabel } from './format';
 
-/**
- * Normalised shapes every adapter converts its own library's track types into, so the
- * mappers below stay library-agnostic and testable without a DOM.
- */
+/** Library-neutral shapes the adapters convert their tracks into. */
 export interface EngineVideoRepresentation {
   id: string;
-  /** Overrides the derived label. The SABR adapter names resolution tiers itself. */
+  /** Overrides the derived label; the SABR adapter names tiers itself. */
   label?: string;
   bitrate: number;
   codec: string;

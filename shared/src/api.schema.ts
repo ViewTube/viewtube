@@ -1258,7 +1258,7 @@ export interface components {
             isOriginal?: boolean;
         };
         VTSabrClientInfoDto: {
-            /** @description Numeric innertube client id — 1 for WEB. Not the client's name. */
+            /** @description Numeric innertube client id, e.g. 1 for WEB. */
             clientName: number;
             clientVersion: string;
             osName: string;
@@ -1267,9 +1267,9 @@ export interface components {
             deviceModel?: string;
         };
         VTSabrDto: {
-            /** @description SABR endpoint, host already rewritten to the videoplayback proxy. */
+            /** @description Deciphered SABR endpoint; the client points its host at the videoplayback proxy. */
             streamingUrl: string;
-            /** @description DASH manifest whose BaseURLs are `sabr://` pseudo-URLs, base64 data URI. */
+            /** @description DASH manifest with `sabr://` BaseURLs. */
             dashManifest: string;
             /** @description base64 `video_playback_ustreamer_config` from the player response. */
             ustreamerConfig: string;

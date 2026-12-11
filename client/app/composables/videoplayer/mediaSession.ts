@@ -76,10 +76,8 @@ export const useMediaSession = ({
     watch(
       () => videoState.currentTime,
       () => {
-        // The spec rejects the whole call if position exceeds duration, and seekMax
-        // legitimately trails currentTime — it is 0 until the adapter reports a duration,
-        // and on live it tracks an edge the playhead can round past. Clamping keeps the
-        // position honest instead of throwing on short or live videos.
+        // setPositionState throws if position exceeds duration, and seekMax can trail
+        // currentTime (0 before a duration is known, behind the playhead on live).
         const duration = videoState.seekMax;
         if (!(duration > 0)) return;
 

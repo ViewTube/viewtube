@@ -37,10 +37,8 @@ const bootstrap = async () => {
   });
   global.nestApp = app;
 
-  // SABR posts a protobuf body to /api/videoplayback. Fastify rejects a content type it
-  // has no parser for, so hand it through untouched as a Buffer. Nest registers every route
-  // on the root instance, so this parser applies app-wide: it is limited to the one type
-  // the SABR adapter sends, at Fastify's default body limit — a SABR request is a few KB.
+  // SABR posts protobuf bodies to /api/videoplayback. Nest registers routes on the root
+  // instance, so this parser applies app-wide.
   const fastify = app.getHttpAdapter().getInstance();
   fastify.addContentTypeParser(
     'application/x-protobuf',

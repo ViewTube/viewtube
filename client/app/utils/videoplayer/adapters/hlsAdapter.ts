@@ -48,10 +48,8 @@ export const createHlsAdapter = async (ctx: AdapterContext): Promise<PlayerAdapt
   let consecutiveFragErrors = 0;
 
   /**
-   * duration is the adapter's responsibility here: videoEl.duration is Infinity on a live
-   * playlist, and the seekbar, the keyboard seeks and mediaSession all need a finite
-   * number. liveSyncPosition is that number, and it is null until enough of the playlist
-   * has loaded to compute it.
+   * Adapter-owned because videoEl.duration is Infinity on live; liveSyncPosition stands in
+   * once enough of the playlist has loaded.
    */
   const updateLivePosition = (isLive: boolean) => {
     ctx.state.live = isLive;
@@ -166,8 +164,7 @@ export const createHlsAdapter = async (ctx: AdapterContext): Promise<PlayerAdapt
 
   const videoEl = () => ctx.videoElementRef.value;
 
-  // Watching a live stream from behind can be sped up to catch up; drop back to 1x on
-  // reaching the edge rather than overshooting it.
+  // Catch-up playback drops back to 1x at the live edge.
   const onTimeUpdate = () => {
     const element = videoEl();
     if (!element || !ctx.state.live) return;

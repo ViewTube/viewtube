@@ -26,10 +26,8 @@ import { VideoBasicInfo } from './schemas/video-basic-info.schema';
 import { isVideoGone, videoNotFound, videoNotPlayable, videoUpstreamFailed } from './video-errors';
 
 /**
- * A playability status other than `OK` can leave the player response with no video data at
- * all, which youtubei.js reports by returning an object whose `basic_info` is empty rather
- * than by throwing. An upcoming premiere is not that case — it has full details and no
- * stream — so the id, not the status, is what decides.
+ * youtubei.js returns an empty `basic_info` instead of throwing when there is no video data.
+ * Upcoming premieres have details but no stream, so the id decides, not the status.
  */
 const assertPlayable = (videoInfo: {
   basic_info?: { id?: string };
@@ -60,8 +58,7 @@ export class VideosService {
 
     let videoInfo: Awaited<ReturnType<Innertube['getBasicInfo']>>;
 
-    // Fetched outside the try below so that `assertPlayable`'s own explanation is not
-    // swallowed by the catch and reported as a generic manifest failure.
+    // Outside the try, so assertPlayable's error isn't reported as a manifest failure.
     try {
       const client = await innertubeClient();
       videoInfo = await client.getBasicInfo(id);

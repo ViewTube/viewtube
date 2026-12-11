@@ -31,14 +31,14 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
     RxPlayer.addFeatures([DASH]);
     await DASH_WASM.initialize({ wasmUrl: EMBEDDED_DASH_WASM }).catch(() => {});
   } catch {
-    // The JS parser is the fallback; nothing to do.
+    // Falls back to the JS parser.
   }
 
   const player = new RxPlayer({ videoElement: ctx.videoElementRef.value });
   try {
     await player.attachWorker({ workerUrl: EMBEDDED_WORKER, dashWasmUrl: EMBEDDED_DASH_WASM });
   } catch {
-    // Worker-less playback still works, just on the main thread.
+    // Falls back to playback on the main thread.
   }
 
   let hasContent = false;
@@ -83,9 +83,8 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
   };
 
   /**
-   * Caps the automatic quality ladder at the user's configured maximum. Only ever called
-   * on the auto path: lockVideoRepresentations replaces the locked set, so running it
-   * after a manual pick would silently revert that pick to auto-within-cap.
+   * Auto path only: lockVideoRepresentations replaces the locked set, so calling it after a
+   * manual pick would undo that pick.
    */
   const applyQualityCap = () => {
     if (!hasContent) return;
@@ -96,8 +95,7 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
     const currentTrack = player.getVideoTrack();
     if (!currentTrack) return;
 
-    // By tier rather than raw height, so a portrait video's long side does not count
-    // against the cap — the same rule the SABR path and the quality labels use.
+    // By tier, so a portrait video's height doesn't count against the cap.
     const allowed = currentTrack.representations
       .filter(
         representation =>
@@ -169,7 +167,6 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
 
   player.addEventListener('positionUpdate', position => {
     ctx.state.currentTime = position.position;
-    // bufferGap is already the delta ahead of the playhead, which is what bufferLevel is.
     ctx.state.bufferLevel = Math.max(0, position.bufferGap ?? 0);
     ctx.state.speed = position.playbackRate;
     if (Number.isFinite(position.duration)) ctx.state.duration = position.duration;
@@ -239,12 +236,9 @@ export const createDashAdapter = async (ctx: AdapterContext): Promise<PlayerAdap
       player.setAudioTrack({ trackId, switchingMode: 'direct' });
     },
     setVideoQuality: (trackId: string, representationId: string | null) => {
-      // setVideoTrack takes lockedRepresentations directly, so the track switch and the
-      // quality lock are one operation rather than an unlock followed by a re-lock.
       if (!hasContent) return;
 
-      // "Auto" can be clicked before any representation is marked active, when the menu
-      // has no track id to pass; the track playing is the one to unlock.
+      // The menu has no track id for "Auto" until a representation is active.
       const targetTrackId = trackId ?? player.getVideoTrack()?.id;
       if (!targetTrackId) return;
 

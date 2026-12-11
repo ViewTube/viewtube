@@ -7,18 +7,8 @@ type ElementStateOptions = {
 };
 
 /**
- * Wires the `HTMLMediaElement` events that behave identically for every adapter.
- *
- * `bufferLevel` is a *delta*: seconds buffered ahead of the playhead, taken from the
- * range containing `currentTime`. Using the last range instead would overstate the
- * buffer after seeking across a gap.
- *
- * `duration` is deliberately not written here. `videoEl.duration` is `Infinity` on live
- * playlists, and several consumers (mediaSession's setPositionState, the keyboard seeks,
- * chapter positions) break on a non-finite duration. Each adapter owns `duration`,
- * `live` and `liveEdge`, because only the adapter knows whether its source is live.
- *
- * Returns a cleanup function that removes every listener it registered.
+ * Mirrors the media element's events into PlayerState and returns a cleanup. `duration`,
+ * `live` and `liveEdge` are left to the adapters: `videoEl.duration` is Infinity on live.
  */
 export const useElementState = (
   videoEl: HTMLVideoElement,
@@ -71,8 +61,7 @@ export const useElementState = (
   });
 
   if (autoplay) {
-    // Once only: `canplay` fires again after every seek and buffer stall, and resuming
-    // playback there would override a deliberate pause.
+    // Once only: canplay fires again after every seek and stall.
     const tryAutoplay = () => {
       videoEl.removeEventListener('canplay', tryAutoplay);
       videoEl.play().catch(() => onAutoplayBlocked?.());
@@ -97,10 +86,7 @@ const getBufferAhead = (videoEl: HTMLVideoElement): number => {
   return 0;
 };
 
-/**
- * Seeking before metadata is available is silently dropped by the element, which is how
- * the resume position gets lost on the native and hls paths.
- */
+/** The element drops seeks made before its metadata has loaded. */
 export const seekOnLoadedMetadata = (videoEl: HTMLVideoElement, time: number) => {
   if (!time) return;
 

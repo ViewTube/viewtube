@@ -45,24 +45,15 @@ export const isVideoGone = (error: {
 };
 
 /**
- * YouTube answered the player request with a playability status that carries no video at
- * all: `basic_info` is empty, so there is nothing to map into a DTO.
- *
- * In practice this is `LOGIN_REQUIRED` / "Sign in to confirm you're not a bot", which
- * YouTube applies per IP once it decides an instance is scraping — the same id plays again
- * from another address, and neither the video nor the viewer has anything to do with it.
- * Only `ERROR` throws inside youtubei.js (see `isVideoGone`); every other non-OK status
- * returns quietly, and without this the half-empty DTO reaches the client and the watch
- * page renders every field as undefined with no error shown at all.
+ * A non-OK playability status with no video data, which youtubei.js returns rather than
+ * throws. Usually LOGIN_REQUIRED's per-IP bot check.
  */
 export const videoNotPlayable = (status?: string, reason?: string): never => {
   logger.debug(
     `YouTube returned no video data: ${status ?? 'no status'} — ${reason ?? 'no reason'}`
   );
 
-  // LOGIN_REQUIRED also covers private and age-restricted videos. Those are about the
-  // video, not this server, and YouTube's own reason says which — so the bot explanation
-  // is kept for the case it describes.
+  // LOGIN_REQUIRED also covers private and age-restricted videos; the reason says which.
   const isBotCheck = status === 'LOGIN_REQUIRED' && (!reason || /\bbot\b/i.test(reason));
 
   throw new BadGatewayException({

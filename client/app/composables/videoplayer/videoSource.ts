@@ -7,11 +7,6 @@ import { useIsIOS } from './isIOS';
 
 type SabrBlock = NonNullable<ApiDto<'VTVideoInfoDto'>['sabr']>;
 
-/**
- * Shared by the reactive source and by the reload path so a refreshed session is built
- * exactly like the original one — the two drifting apart would only show up as a stall
- * hours into playback.
- */
 const buildSabrSource = (sabr: SabrBlock, videoPlaybackProxy: string): PlayerSource => ({
   kind: 'sabr',
   manifest: toManifestDataUri(sabr.dashManifest),
@@ -34,14 +29,10 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     return typeof configured === 'string' && configured.length > 0 ? configured : null;
   });
 
-  // The manifest rewrite targets the proxy *origin* — googlevideoRegex matches the host
-  // only, so the segment URL's own /videoplayback path survives.
+  // Manifest segment URLs keep their /videoplayback path, so this is a proxy origin.
   const proxyOrigin = computed(() => configuredProxy.value ?? `${window.location.origin}/api`);
 
-  // SABR posts to the full videoplayback path instead. An operator-configured proxy
-  // (NUXT_PUBLIC_VIDEOPLAYBACK_PROXY) carries this traffic too, as it carries the legacy
-  // manifest's segment requests — SABR is where almost all playback goes now, so ignoring
-  // it here would quietly move that bandwidth back onto the main instance.
+  // SABR posts to the full videoplayback path; a configured proxy takes this traffic too.
   const sabrEndpoint = computed(() =>
     configuredProxy.value
       ? `${configuredProxy.value.replace(/\/+$/, '')}/videoplayback`
@@ -62,8 +53,6 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
         : { kind: 'hls', url: currentVideo.hlsManifestUrl };
     }
 
-    // SABR is the only VOD path YouTube still serves; the legacy manifest below is a
-    // fallback for responses that somehow carry one.
     if (currentVideo.sabr) {
       return buildSabrSource(currentVideo.sabr, sabrEndpoint.value);
     }
@@ -83,11 +72,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     };
   });
 
-  /**
-   * Fetches a fresh SABR session for the video currently loaded. Returns null when the
-   * server no longer offers a SABR block, which the caller must treat as "keep what you
-   * have" rather than as a new source.
-   */
+  /** A fresh SABR session for the current video, or null to keep the current one. */
   const refreshSource = async (): Promise<PlayerSource | null> => {
     const id = video.value?.id;
     if (!id) return null;

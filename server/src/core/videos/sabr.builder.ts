@@ -8,15 +8,8 @@ type VideoInfo = Awaited<ReturnType<Innertube['getInfo']>>;
 const logger = new Logger('SabrBuilder');
 
 /**
- * Builds the SABR block the client needs to drive playback itself.
- *
- * YouTube no longer puts segment URLs in `adaptive_formats` for VOD — only a
- * `server_abr_streaming_url` that expects a protobuf POST per segment. The DASH manifest
- * generated here carries `sabr://` pseudo-URLs instead of real ones, which the client's
- * SABR adapter intercepts and turns into those POSTs.
- *
- * Returns null when the video has no SABR endpoint, so callers fall back to the legacy
- * DASH path.
+ * The DASH manifest carries `sabr://` URLs, which the client's SABR adapter turns into
+ * protobuf POSTs to the streaming URL. null when the video has no SABR endpoint.
  */
 export const buildSabrBlock = async (
   videoInfo: VideoInfo,
@@ -30,10 +23,8 @@ export const buildSabrBlock = async (
 
   if (!rawStreamingUrl || !ustreamerConfig) return null;
 
-  // The ABR endpoint carries a scrambled `n` parameter like any other playback URL.
-  // Deciphering needs the JS evaluator installed in common/innertube; if that is missing
-  // this throws and YouTube rejects the resulting URL, so the failure is logged rather
-  // than swallowed.
+  // The endpoint carries a scrambled `n` like any playback URL; a failed decipher is logged
+  // because YouTube then rejects the URL.
   let streamingUrl = rawStreamingUrl;
   try {
     streamingUrl = await client.session.player.decipher(rawStreamingUrl);
@@ -41,10 +32,8 @@ export const buildSabrBlock = async (
     logger.warn(`Could not decipher the SABR streaming URL: ${error?.message ?? error}`);
   }
 
-  // `is_sabr` has to go in `manifest_options`: DashOptions declares it at the top level
-  // but MediaInfo.toDash only forwards `manifest_options` to the generator, so a
-  // top-level flag is silently dropped and the call then fails deciphering URLs that no
-  // longer exist.
+  // MediaInfo.toDash only forwards `manifest_options`, so `is_sabr` goes there rather than
+  // at the top level, where DashOptions also declares it.
   const dashManifest = await videoInfo.toDash({
     url_transformer: (url: URL) => {
       url.searchParams.append('__host', url.host);

@@ -6,11 +6,7 @@ export const getDislikes = (id: string | string[]) => {
   return vtClientFetch<ApiDto<'DislikeDto'>>(`${apiUrl.value}videos/${id}/dislikes`);
 };
 
-/**
- * Re-fetches a video's playback data. Used when YouTube asks the SABR session to reload —
- * the server re-issues the streaming URL and ustreamer config, which expire on their own
- * clock (roughly six hours) independently of the page.
- */
+/** Used to refresh a SABR session once its streaming URL expires. */
 export const getVideoInfo = (id: string) => {
   const { apiUrl } = useApiUrl();
 
