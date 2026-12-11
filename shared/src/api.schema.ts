@@ -1354,11 +1354,11 @@ export interface components {
         };
         SearchFiltersDto: {
             /** @enum {string} */
-            upload_date?: "all" | "hour" | "month" | "year" | "week" | "today";
+            upload_date?: "hour" | "month" | "year" | "week" | "all" | "today";
             /** @enum {string} */
-            type?: "all" | "video" | "channel" | "playlist" | "movie";
+            type?: "video" | "channel" | "all" | "playlist" | "movie";
             /** @enum {string} */
-            duration?: "all" | "long" | "medium" | "short";
+            duration?: "long" | "medium" | "all" | "short";
             /** @enum {string} */
             sort_by?: "view_count" | "relevance" | "rating" | "upload_date";
             features?: ("3d" | "location" | "360" | "live" | "hd" | "subtitles" | "creative_commons" | "purchased" | "4k" | "hdr" | "vr180")[];
