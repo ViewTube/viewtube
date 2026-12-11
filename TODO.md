@@ -64,15 +64,16 @@
 - [ ] **[high] Attestation-gated videos stop after ~1 minute and cannot currently be resumed.** YouTube marks some
   videos with `STREAM_PROTECTION_STATUS: 2` from the very first SABR response, serves roughly a minute of media, then
   answers with policies and no media indefinitely. Measured on `is8UDe2PhKQ` (63.6s) and `Nz9b0oJw69I` (62.6s); videos
-  that play to the end report status 1. Reproduced by googlevideo's own node downloader (`scripts/sabr-probe`
-  `npm run download`), which shares none of our code and reports _"attestation required"_ at the same second — so it
+  that play to the end report status 1. Reproduced by googlevideo's own node downloader, which shares none of our code
+  and reports _"attestation required"_ at the same second — so it
   is not our request shape, and neither `PLAYBACK_START_POLICY` nor the UMP-stream abort is involved. A BotGuard token
   bound to the session, one bound to the video, and the browser's own 10-byte cold-start token all leave the status at
   2. The player now names the cause (`SABR_ATTESTATION_REQUIRED`) instead of showing a generic error, which is where
   this rests until someone finds what moves the status to 1.
   - Next lead: `clientAbrState.playbackAuthorization` (with `authorizedFormats`), which the real web player sends and
-    googlevideo does not — visible in `npm run capture`. Bigger work than a token.
-  - Full working through in `SABR_PLAN.md`.
+    googlevideo does not — visible in a decoded capture of the web player's request. Bigger work than a token.
+  - The full working-through (`SABR_PLAN.md`) and the probe scripts that measured all of this (`scripts/sabr-probe/`)
+    live on the `feat/potoken` branch, alongside the po_token research.
 - [ ] **[low] `/api/videoplayback` logs a 500 for a normal client abort.** The SABR adapter cuts the UMP stream as soon
   as it has its segment, which reaches the proxy as `AbortError: Request aborted` and is logged by
   `ApiExceptionFilter` at ERROR level with the full googlevideo URL attached. Routine behaviour filling the log with
@@ -123,11 +124,11 @@
 - [x] **[scale] ~~Remove the hardcoded `po_token` / `visitor_data`~~** — done 2026-08-27, along with the `[high]`
   duplicate of the same entry. `VIEWTUBE_PO_TOKEN` / `VIEWTUBE_VISITOR_DATA` remain as a manual override.
   - **The "no `po_token` is needed" conclusion first recorded here was wrong**; corrected in the attestation entry
-    above. It rested on `npm run spike`, which sends one request per case, and YouTube's attestation gate does not
+    above. It rested on a probe that sends one request per case, and YouTube's attestation gate does not
     close until about a minute of media has been served. `streamProtectionStatus: 2` is that gate arming, not the
     safe value. A token-generating sidecar would still not help today — no token yet tried opens the gate — but the
-    reason is "nobody knows what satisfies it", not "the token is never checked". `POTOKEN_PLAN.md` carries the
-    research with the same correction on it.
+    reason is "nobody knows what satisfies it", not "the token is never checked". The research, with the same
+    correction on it, is `POTOKEN_PLAN.md` on the `feat/potoken` branch.
 - [ ] **[scale] Record the deployment topology.** The public instance ran the container inside gluetun for VPN
   egress, no proxy. Nothing in the repo says so — not the compose files, not the README, not `env.validation.ts`.
   That knowledge existed only in the operator's head, which makes picking the project back up after a pause needlessly

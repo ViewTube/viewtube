@@ -46,7 +46,8 @@ export const SABR_NO_MEDIA = 'SABR response carried no media';
  * the server answers with policies and no media, and reports 3 to a client that reads the
  * whole response. googlevideo's own node downloader hits the same second of the same
  * videos and calls it "attestation required", so this is YouTube declining the session,
- * not a defect in the request. A PO token does not currently lift it — see POTOKEN_PLAN.md.
+ * not a defect in the request. A PO token does not currently lift it — see the attestation
+ * entry in TODO.md.
  */
 export const SABR_ATTESTATION_REQUIRED = 'YouTube requires attestation for this video';
 

@@ -107,7 +107,7 @@ export class VideosService {
     let dashManifest: string | null = null;
     let sabr: VTSabrDto | null = null;
 
-    // Live has neither a manifest nor usable formats — see SABR_PLAN.md phase 7.
+    // Live has neither a manifest nor usable formats, so it never gets a SABR block.
     if (!videoInfo.basic_info.is_live) {
       try {
         sabr = await buildSabrBlock(videoInfo, client);

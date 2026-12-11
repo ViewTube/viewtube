@@ -170,10 +170,10 @@ export const createSabrAdapter = async (
 
   // No onMintPoToken. Not because the token is never checked — on videos YouTube marks
   // with `STREAM_PROTECTION_STATUS` 2 it is, and playback stops about a minute in — but
-  // because no token we can produce satisfies that check: `scripts/sabr-probe`'s
-  // `sabr-download --token` gets the same wall with a BotGuard token, bound to the session
-  // or to the video, as with none. Adding BotGuard to the client would cost a lot and
-  // change nothing until that is solved.
+  // because no token we can produce satisfies that check: googlevideo's own downloader hits
+  // the same wall with a BotGuard token, bound to the session or to the video, as with
+  // none (see the attestation entry in TODO.md). Adding BotGuard to the client would cost
+  // a lot and change nothing until that is solved.
 
   const applySource = (source: SabrPlayerSource) => {
     sabr.setStreamingURL(source.sabr.streamingUrl);
@@ -201,7 +201,7 @@ export const createSabrAdapter = async (
 
   // Only YouTube can trigger a real reload, and it does so after hours of playback, so
   // this path has no other way to be exercised. The seam is compiled out of production
-  // builds; `scripts/sabr-probe/reload-probe.mjs` drives it.
+  // builds; call `window.__vtSabrReload()` from a dev build's console to drive it.
   if (import.meta.dev) {
     (window as Window & { __vtSabrReload?: () => Promise<void> }).__vtSabrReload = reloadSession;
   }
