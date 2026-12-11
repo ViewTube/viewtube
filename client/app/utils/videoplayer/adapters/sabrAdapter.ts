@@ -106,6 +106,9 @@ export const createSabrAdapter = async (
   const player = new shaka.Player();
   await player.attach(ctx.videoElementRef.value);
 
+  /** Set by destroy(); a load still in flight at that point is abandoned, not failed. */
+  let destroyed = false;
+
   // Without this the SABR path ignores the user's max-quality setting entirely; every
   // other adapter honours it. Shaka applies the cap to ABR and to manual selection alike.
   const maxHeight = parseInt(ctx.maximumQuality?.replace('p', '') ?? '', 10);
@@ -383,15 +386,22 @@ export const createSabrAdapter = async (
       try {
         await player.load(source.manifest, startTime || undefined);
       } catch (error) {
+        const detail = error as ShakaErrorDetail;
+
+        // destroy() or a newer load() interrupts this one — leaving the page mid-load does
+        // exactly that. Reporting it would post a playback-error toast onto whatever the
+        // viewer navigated to, or raise the overlay over the load that replaced this one.
+        if (destroyed || detail?.code === shaka.util.Error.Code.LOAD_INTERRUPTED) throw error;
+
         // player.load() rejects rather than firing an 'error' event, so the overlay only
         // appears if the rejection is translated here.
-        const detail = error as ShakaErrorDetail;
         const message = describeShakaError(detail);
         ctx.state.error = { code: `shaka-${detail?.code ?? 'load'}`, message, fatal: true };
         ctx.state.buffering = false;
         ctx.createMessage({ type: 'error', title: 'Video playback error', message });
         throw error;
       }
+      if (destroyed) return;
 
       // Read before playback can disable anything: this is the only point at which
       // getVariantTracks() is guaranteed to be the manifest's full ladder.
@@ -446,6 +456,7 @@ export const createSabrAdapter = async (
       refreshTracks();
     },
     destroy: () => {
+      destroyed = true;
       cleanupElementState();
       sabr.dispose();
       player.destroy();

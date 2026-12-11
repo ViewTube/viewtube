@@ -101,19 +101,36 @@ export const useVideoState = ({
 
     if (lastKind !== newSource.kind) {
       adapter?.destroy();
+      // Reset together: a load that overtakes this one while the new adapter is being
+      // built must not see the old kind and skip creating its own.
       adapter = null;
+      lastKind = null;
 
-      const created = await createAdapter(newSource, {
-        videoElementRef,
-        state: videoState,
-        defaultVolume: volumeStorage,
-        loop: settingsStore.alwaysLoopVideo,
-        autoplay,
-        maximumQuality: settingsStore.maxVideoQuality,
-        onEnded: videoEnded,
-        createMessage: messagesStore.createMessage,
-        refreshSource
-      });
+      let created: PlayerAdapter;
+      try {
+        created = await createAdapter(newSource, {
+          videoElementRef,
+          state: videoState,
+          defaultVolume: volumeStorage,
+          loop: settingsStore.alwaysLoopVideo,
+          autoplay,
+          maximumQuality: settingsStore.maxVideoQuality,
+          onEnded: videoEnded,
+          createMessage: messagesStore.createMessage,
+          refreshSource
+        });
+      } catch (error) {
+        // A lazily imported player chunk failing to load lands here; without this the
+        // spinner stays up with no error at all.
+        if (seq !== loadSeq) return;
+        videoState.error = {
+          code: 'adapter-failed',
+          message: (error as Error)?.message || 'The video player could not be started.',
+          fatal: true
+        };
+        videoState.buffering = false;
+        return;
+      }
 
       // A newer load started while the adapter was being built.
       if (seq !== loadSeq) {
@@ -260,6 +277,9 @@ export const useVideoState = ({
     // Before destroy: tearing down the native adapter resets currentTime to 0, which
     // would otherwise be the position that gets persisted.
     saveVideoPosition();
+    // Retires any load still in flight, so its rejection is not reported against a
+    // player that no longer exists.
+    loadSeq++;
     adapter?.destroy();
     adapter = null;
     lastKind = null;
