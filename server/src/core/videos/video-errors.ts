@@ -60,11 +60,15 @@ export const videoNotPlayable = (status?: string, reason?: string): never => {
     `YouTube returned no video data: ${status ?? 'no status'} — ${reason ?? 'no reason'}`
   );
 
+  // LOGIN_REQUIRED also covers private and age-restricted videos. Those are about the
+  // video, not this server, and YouTube's own reason says which — so the bot explanation
+  // is kept for the case it describes.
+  const isBotCheck = status === 'LOGIN_REQUIRED' && (!reason || /\bbot\b/i.test(reason));
+
   throw new BadGatewayException({
     message: 'YouTube refused to serve this video',
-    description:
-      status === 'LOGIN_REQUIRED'
-        ? 'YouTube is asking this ViewTube server to sign in to prove it is not a bot. This is a limit on the server, not on you, and it usually clears by itself.'
-        : reason || `YouTube answered with ${status ?? 'no playability status'} and no video data`
+    description: isBotCheck
+      ? 'YouTube is asking this ViewTube server to sign in to prove it is not a bot. This is a limit on the server, not on you, and it usually clears by itself.'
+      : reason || `YouTube answered with ${status ?? 'no playability status'} and no video data`
   });
 };
