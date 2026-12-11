@@ -60,3 +60,6 @@ media and then only policy responses. That is YouTube's attestation gate: google
 downloader stops at the same second, and no PO token tried so far, bound to the session or to the
 video, gets past it. The player reports it as `SABR_ATTESTATION_REQUIRED` instead of retrying. It
 is not a bug in the adapter; the open issue is tracked in `TODO.md`.
+
+The research behind this is in `SABR_PLAN.md` and `POTOKEN_PLAN.md` at the repository root, with
+the probe scripts that measured it in `scripts/sabr-probe/`.

@@ -1,0 +1,29 @@
+{
+  "name": "sabr-probe",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Diagnostic: can this network reach YouTube's SABR endpoint at all?",
+  "scripts": {
+    "probe": "node sabr-probe.mjs",
+    "browser": "node browser-probe.mjs",
+    "capture": "node capture-body.mjs",
+    "token": "node token-isolate.mjs",
+    "playback": "node viewtube-playback.mjs",
+    "spike": "node potoken-spike.mjs",
+    "reload": "node reload-probe.mjs",
+    "trace": "node ump-trace.mjs",
+    "controls": "node player-controls.mjs",
+    "download": "node sabr-download.mjs",
+    "wall": "node wall-trace.mjs",
+    "login": "node login-gate.mjs",
+    "clients": "node client-gate.mjs"
+  },
+  "dependencies": {
+    "bgutils-js": "4.0.3",
+    "googlevideo": "4.1.1",
+    "jsdom": "30.0.1",
+    "puppeteer-core": "24.10.2",
+    "youtubei.js": "18.0.0"
+  }
+}
