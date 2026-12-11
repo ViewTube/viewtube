@@ -181,6 +181,11 @@ The steps span three workspaces, so the whole path in one place:
 
 - Commit subjects adhere to the [conventional commits specification](https://www.conventionalcommits.org/).
   In the past, commit emojis were used.
+- Commit messages are the subject plus, at most, one short and plain sentence. Anything that needs
+  more explanation goes into a README next to the code it explains.
+- Comment freely while developing, but before opening a PR cut comments down to the ones that
+  explain code that is not self-explanatory. No history ("this used to…", "previously we…"), and
+  nothing that restates what a variable's or function's name already says.
 - PRs target `development`; tags `v*` build the stable image.
 - `CHANGELOG.md` feeds the GitHub release job (`moisout/changelog-create-release`), but per-PR
   entries have lapsed — nothing since 0.17.0 (#2940), while `package.json` is already 0.17.1. Don't
