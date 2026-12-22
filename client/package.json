@@ -19,7 +19,7 @@
     "@pinia/nuxt": "1.0.2",
     "@types/humanize-duration": "3.27.4",
     "@types/node": "26.2.0",
-    "@types/papaparse": "5.5.2",
+    "@types/papaparse": "5.5.3",
     "@types/qrcode": "1.5.6",
     "@types/ua-parser-js": "0.7.39",
     "@unocss/nuxt": "66.8.1",
