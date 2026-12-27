@@ -17,10 +17,9 @@ import type { PoTokenSession, WorkerRequest, WorkerResponse } from './potoken.ty
  * taking down search, channels and comments with it.
  *
  * Note this does **not** fix the attestation gate that stops some videos about a minute in
- * (`STREAM_PROTECTION_STATUS: 2`). Six token configurations were
- * measured against it, including tokens minted by a real browser with a matching
- * `visitorData`, and none moved it. This is hardening for the checks YouTube *does* apply
- * to tokens today, not a fix for that wall.
+ * (`STREAM_PROTECTION_STATUS: 2`). A token minted by a normal Chrome gets past it, but one
+ * minted in jsdom, as the worker does, or in an automated browser does not. This is
+ * hardening for the checks YouTube *does* apply to tokens today, not a fix for that wall.
  */
 @Injectable()
 export class PoTokenService implements OnModuleInit, OnModuleDestroy {

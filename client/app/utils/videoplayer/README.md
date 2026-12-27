@@ -57,8 +57,7 @@ YouTube uses. The max-quality setting is applied by tier on both the SABR and th
 
 Some videos report `STREAM_PROTECTION_STATUS` 2 from the first response, get about a minute of
 media and then only policy responses. That is YouTube's attestation gate: googlevideo's own
-downloader stops at the same second, and no PO token tried so far, bound to the session or to the
-video, gets past it. A normal signed-out Chrome plays these videos in full while an automated one is
-cut off, so what BotGuard rejects is the environment the token is minted in. A fresh session stops
+downloader stops at the same second. Tokens minted in jsdom, which is what the server does, or in an
+automated browser do not get past it; a token minted by a normal Chrome does. A fresh session stops
 at the same second, so the player reports `SABR_ATTESTATION_REQUIRED` instead of retrying. It is not
 a bug in the adapter; the open issue is tracked in `TODO.md`.
