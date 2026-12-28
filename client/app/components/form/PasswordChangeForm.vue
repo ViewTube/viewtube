@@ -23,12 +23,14 @@
           v-model="newPassword"
           :label="'New Password'"
           :type="'password'"
+          :autocomplete="'new-password'"
         />
         <FormInput
           :id="'newPasswordConfirm'"
           v-model="newPasswordConfirm"
           :label="'Confirm new password'"
           :type="'password'"
+          :autocomplete="'new-password'"
         />
         <FormSubmitButton :label="'Change password'" />
       </form>
