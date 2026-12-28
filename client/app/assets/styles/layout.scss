@@ -180,6 +180,13 @@ button,
   }
 }
 
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 input:focus {
   outline: solid 2px var(--theme-color);
 }
