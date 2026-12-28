@@ -65,7 +65,7 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
     color: var(--title-color);
   }
 
-  .input:not(:valid) + .form-input-icon {
+  .input:user-invalid + .form-input-icon {
     color: var(--error-color-red);
   }
 
