@@ -206,6 +206,7 @@ const playlistLink = computed((): string => {
     z-index: 11;
 
     .playlist-entry-title {
+      max-width: 100%;
       text-decoration: none;
       margin: 0;
       font-size: 0.9rem;
@@ -217,10 +218,12 @@ const playlistLink = computed((): string => {
     }
 
     .channel-name-container {
+      max-width: 100%;
       display: flex;
       flex-direction: row;
 
       .playlist-entry-channel {
+        min-width: 0;
         text-decoration: none;
         padding: 3px 0 4px 0;
         font-size: 0.9rem;
@@ -232,6 +235,7 @@ const playlistLink = computed((): string => {
       }
 
       .vt-icon {
+        flex-shrink: 0;
         width: 14px;
         height: 14px;
         top: 3px;
