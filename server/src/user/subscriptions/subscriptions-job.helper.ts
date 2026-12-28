@@ -2,6 +2,7 @@ import { Job } from 'bull';
 import { XMLParser } from 'fast-xml-parser';
 import fs from 'fs';
 import humanizeDuration from 'humanize-duration';
+import { setTimeout as sleep } from 'node:timers/promises';
 import path from 'path';
 import { logger } from 'server/common/logger';
 import { vtFetch } from 'server/common/vtFetch';
@@ -128,41 +129,46 @@ const getChannelFeed = async (
   channel: ChannelBasicInfoDto;
   videos: Array<VideoBasicInfoDto>;
 } | null> => {
-  const channelFeed = await fetchChannelFeed(channelId);
+  const { channelFeed, requestError } = await fetchChannelFeed(channelId);
 
-  if (channelFeed.channelFeed) {
-    const jsonData: ChannelFeedType = xmlParser.parse(channelFeed.channelFeed);
-    if (jsonData.feed) {
-      let videos: Array<VideoBasicInfoDto> = [];
-
-      if (jsonData.feed.entry) {
-        videos = jsonData.feed.entry.map(convertRssVideo);
-      }
-
-      const authorId = jsonData.feed?.link
-        ?.find(link => link.rel === 'alternate')
-        .href.split('channel/')[1];
-
-      const channel: ChannelBasicInfoDto = {
-        authorId,
-        author: jsonData.feed.author.name,
-        authorUrl: jsonData.feed.author.uri
-      };
-
-      const cachedChannelThmbPath = path.join(global.__basedir, `channels/${authorId}.webp`);
-      if (fs.existsSync(cachedChannelThmbPath)) {
-        channel.authorThumbnailUrl = `channels/${authorId}/thumbnail/tiny.webp`;
-      } else {
-        channel.authorThumbnailUrl = undefined;
-      }
-
-      return { channel, videos };
-    } else {
-      logger.warn(`[subscriptions job] Could not fetch channel: ${channelFeed.requestError}`);
-    }
+  if (!channelFeed) {
+    logger.warn(`[subscriptions job] Could not fetch channel ${channelId}: ${requestError}`);
+    return null;
   }
-  return null;
+
+  const jsonData: ChannelFeedType = xmlParser.parse(channelFeed);
+  if (!jsonData.feed) {
+    logger.warn(`[subscriptions job] Could not parse the feed of channel ${channelId}`);
+    return null;
+  }
+
+  let videos: Array<VideoBasicInfoDto> = [];
+
+  if (jsonData.feed.entry) {
+    videos = jsonData.feed.entry.map(convertRssVideo);
+  }
+
+  const authorId = jsonData.feed?.link
+    ?.find(link => link.rel === 'alternate')
+    .href.split('channel/')[1];
+
+  const channel: ChannelBasicInfoDto = {
+    authorId,
+    author: jsonData.feed.author.name,
+    authorUrl: jsonData.feed.author.uri
+  };
+
+  const cachedChannelThmbPath = path.join(global.__basedir, `channels/${authorId}.webp`);
+  if (fs.existsSync(cachedChannelThmbPath)) {
+    channel.authorThumbnailUrl = `channels/${authorId}/thumbnail/tiny.webp`;
+  } else {
+    channel.authorThumbnailUrl = undefined;
+  }
+
+  return { channel, videos };
 };
+
+const maxFeedAttempts = 5;
 
 const fetchChannelFeed = async (
   channelId: string
@@ -170,28 +176,28 @@ const fetchChannelFeed = async (
   channelFeed: string | null;
   requestError: string | null;
 }> => {
-  let requestError = null;
-  let i = 0;
+  let requestError: string = null;
 
-  let channelFeed = null;
-
-  do {
-    i++;
+  for (let attempt = 1; attempt <= maxFeedAttempts; attempt++) {
     try {
       const feedResponse = await vtFetch(`${feedUrl}${channelId}`, { useProxy: true });
-      const feed = await feedResponse.body.text();
 
-      if (typeof feed === 'string') {
-        channelFeed = feed;
-        requestError = null;
+      if (feedResponse.statusCode === 200) {
+        return { channelFeed: await feedResponse.body.text(), requestError: null };
       }
-    } catch (error) {
-      requestError = error;
-    }
-  } while (requestError?.includes('429') || i < 5);
 
-  return {
-    channelFeed,
-    requestError
-  };
+      await feedResponse.body.dump();
+      requestError = `status ${feedResponse.statusCode}`;
+      if (feedResponse.statusCode !== 429) break;
+    } catch (error) {
+      requestError = error instanceof Error ? error.message : String(error);
+      break;
+    }
+
+    if (attempt < maxFeedAttempts) {
+      await sleep(1000 * 2 ** attempt);
+    }
+  }
+
+  return { channelFeed: null, requestError };
 };
