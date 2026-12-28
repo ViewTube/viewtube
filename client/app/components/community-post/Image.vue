@@ -17,7 +17,7 @@ const postImageSources = computed(() => {
   const sizes = images
     .map(({ width }, index) => {
       if (index === images.length - 1) return `${width}px`;
-      return `(max-width: ${width + 100}px) variables.${width}px`;
+      return `(max-width: ${width + 100}px) ${width}px`;
     })
     .join();
 

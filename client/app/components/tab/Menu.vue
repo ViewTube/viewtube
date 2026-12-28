@@ -154,7 +154,7 @@ const resetPageLinkPull = () => {
       transform 300ms variables.$intro-easing;
 
     &.pull-left {
-      transform: translateX(v-bind('`-variables.${pullLeft * 3}px`'));
+      transform: translateX(v-bind('`-${pullLeft * 3}px`'));
       transition:
         left 300ms variables.$intro-easing,
         width 300ms variables.$intro-easing,
@@ -163,7 +163,7 @@ const resetPageLinkPull = () => {
         transform 600ms variables.$intro-easing;
     }
     &.pull-right {
-      transform: translateX(v-bind('`variables.${pullRight * 3}px`'));
+      transform: translateX(v-bind('`${pullRight * 3}px`'));
       transition:
         left 300ms variables.$intro-easing,
         width 300ms variables.$intro-easing,
