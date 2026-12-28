@@ -242,7 +242,7 @@ const editSession = (newName: string, newDeviceType: string) => {
 
     .session-last-used {
       font-size: 0.8rem;
-      color: var(--text-color-alt);
+      color: var(--subtitle-color-light);
     }
   }
 }

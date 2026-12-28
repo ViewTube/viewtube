@@ -198,7 +198,7 @@ if (props.message.dismissDelay > 0) {
     word-break: break-all;
     white-space: pre-wrap;
     width: 100%;
-    color: var(--text-color);
+    color: var(--title-color);
     font-family: variables.$default-font;
     margin: 5px 0 0 0;
   }
