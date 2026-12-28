@@ -1,6 +1,7 @@
 import { BadGatewayException, BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { URL } from 'node:url';
+import { isHostAllowed } from 'server/common/proxy-allowlist';
 import { vtFetch } from 'server/common/vtFetch';
 
 @Injectable()
@@ -20,12 +21,21 @@ export class VideoplaybackService {
       throw new BadRequestException('__host parameter is required');
     }
 
-    if (!urlHost.endsWith('.googlevideo.com')) {
+    let newUrl: URL;
+    try {
+      newUrl = new URL(`https://${urlHost}/videoplayback`);
+    } catch {
+      throw new BadRequestException('Invalid __host parameter');
+    }
+
+    if (
+      newUrl.hostname !== urlHost.toLowerCase() ||
+      !isHostAllowed(newUrl.hostname, ['googlevideo.com'])
+    ) {
       throw new BadRequestException('Invalid __host parameter');
     }
 
     try {
-      const newUrl = new URL(`https://${urlHost}/videoplayback`);
       for (const [key, value] of oldUrl.searchParams as any) {
         newUrl.searchParams.append(key, value);
       }
