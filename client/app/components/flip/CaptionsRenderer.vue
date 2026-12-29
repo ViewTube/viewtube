@@ -44,8 +44,8 @@ const currentCaption = computed(() => {
 
   .caption-line {
     margin: 0 auto;
-    background-color: #000000ae;
-    color: #f7f7f7;
+    background-color: variables.$video-thmb-overlay-bgcolor;
+    color: variables.$video-thmb-overlay-textcolor;
     font-size: 2vw;
     white-space: pre;
     user-select: none;

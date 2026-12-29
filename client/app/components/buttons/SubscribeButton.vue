@@ -158,7 +158,7 @@ const unsubscribe = (): void => {
     box-sizing: border-box;
 
     .minus {
-      background-color: #fff;
+      background-color: var(--title-color);
       width: 12px;
       height: 3px;
       position: absolute;

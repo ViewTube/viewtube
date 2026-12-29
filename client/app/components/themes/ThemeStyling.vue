@@ -6,7 +6,7 @@
       --bgcolor-alt: {{ currentTheme['bgcolor-alt'] }};
       --bgcolor-alt-light: {{ currentTheme['bgcolor-alt-light'] }};
       --bgcolor-translucent: {{ currentTheme['bgcolor-translucent'] }};
-      --error-color-green: {{ currentTheme['error-color-green'] }};
+      --success-color: {{ currentTheme['success-color'] }};
       --danger-color: {{ currentTheme['danger-color'] }};
       --theme-color: {{ currentTheme['theme-color'] }};
       --theme-color-text: {{ currentTheme['theme-color-text'] }};

@@ -254,7 +254,7 @@ onBeforeUnmount((): void => {
 
 .clickaway-div {
   position: fixed;
-  background-color: #0000008f;
+  background-color: variables.$backdrop-color;
   left: 0;
   top: 0;
   bottom: 0;

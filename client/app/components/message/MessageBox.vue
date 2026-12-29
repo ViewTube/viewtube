@@ -163,7 +163,7 @@ $dismiss-duration: 300ms;
     }
 
     &.info {
-      color: var(--error-color-green);
+      color: var(--success-color);
     }
   }
 

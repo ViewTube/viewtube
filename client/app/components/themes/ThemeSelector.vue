@@ -174,8 +174,8 @@ const getBorderStyle = (theme: { [x: string]: any; value: string }): string => {
     .theme-title {
       position: absolute;
       bottom: 0;
-      color: #fff;
-      background: linear-gradient(to bottom, #00000000 -0%, #000 80%);
+      color: variables.$video-thmb-overlay-textcolor;
+      background: linear-gradient(to bottom, transparent, #000 80%);
       width: 100%;
       padding: 2px 5px;
       z-index: 10;

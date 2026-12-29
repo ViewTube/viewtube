@@ -248,7 +248,7 @@ watch(
 }
 
 .mx-calendar + .mx-calendar {
-  border-left: 1px solid #e8e8e831;
+  border-left: 1px solid var(--bgcolor-alt-light);
 }
 
 .mx-icon-calendar,

@@ -469,7 +469,7 @@ const logout = async () => {
             right: 10px;
             height: 40px;
             width: 40px;
-            background-color: #00000059;
+            background-color: variables.$video-thmb-overlay-bgcolor;
             border-radius: 5px;
             opacity: 0;
             pointer-events: none;
@@ -479,8 +479,7 @@ const logout = async () => {
             .vt-icon {
               width: 100%;
               height: 100%;
-              filter: var(--darkness);
-              background-color: var(--bgcolor-main);
+              background-color: variables.$video-thmb-overlay-textcolor;
             }
           }
 

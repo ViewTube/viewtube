@@ -112,11 +112,11 @@ const clickFunction = (e: Event): void => {
       top: 0;
       background: linear-gradient(
         90deg,
-        rgba(0, 0, 0, 0) 0%,
-        rgba(0, 0, 0, 0) 30%,
+        transparent 0%,
+        transparent 30%,
         var(--theme-color-translucent) 50%,
-        rgba(0, 0, 0, 0) 70%,
-        rgba(0, 0, 0, 0) 100%
+        transparent 70%,
+        transparent 100%
       );
       background-size: 200%;
       animation: background-load 2000ms variables.$intro-easing infinite;

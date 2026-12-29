@@ -80,13 +80,13 @@ const { posAbsolute, topPositionPx } = useHeaderScroll();
 
   a {
     outline: 0;
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    -webkit-tap-highlight-color: transparent;
 
     &:hover,
     &:focus,
     &:target {
       outline: 0;
-      -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+      -webkit-tap-highlight-color: transparent;
       background-color: transparent;
     }
 

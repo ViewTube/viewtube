@@ -306,7 +306,7 @@ const videoViewsText = computed(() => {
           preserveAspectRatio="xMidYMid meet"
           focusable="false"
           class="live-icon"
-          fill="#fff"
+          fill="currentColor"
         >
           <g>
             <path
@@ -531,7 +531,7 @@ const videoViewsText = computed(() => {
         transform: translateY(-50%);
         color: variables.$video-thmb-overlay-textcolor;
         overflow: visible;
-        background-color: #0000009f;
+        background-color: variables.$video-thmb-overlay-bgcolor;
         box-sizing: border-box;
         font-size: 1rem;
         opacity: 0;

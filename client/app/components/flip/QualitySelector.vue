@@ -54,6 +54,24 @@ const activeQuality = computed(() => qualities.value.find(quality => quality.act
 </template>
 
 <style lang="scss" scoped>
+$hdr-gradient:
+  radial-gradient(
+    ellipse farthest-corner at right bottom,
+    #fedb37 0%,
+    #fdb931 8%,
+    #9f7928 30%,
+    #8a6e2f 40%,
+    transparent 80%
+  ),
+  radial-gradient(
+    ellipse farthest-corner at left top,
+    #ffffff 0%,
+    #ffffac 8%,
+    #d1b464 25%,
+    #5d4a1f 62.5%,
+    #5d4a1f 100%
+  );
+
 .separator-line {
   width: 20%;
   height: 1px;
@@ -80,23 +98,7 @@ const activeQuality = computed(() => qualities.value.find(quality => quality.act
     margin-left: 5px;
     border-radius: 4px;
 
-    background:
-      radial-gradient(
-        ellipse farthest-corner at right bottom,
-        #fedb37 0%,
-        #fdb931 8%,
-        #9f7928 30%,
-        #8a6e2f 40%,
-        transparent 80%
-      ),
-      radial-gradient(
-        ellipse farthest-corner at left top,
-        #ffffff 0%,
-        #ffffac 8%,
-        #d1b464 25%,
-        #5d4a1f 62.5%,
-        #5d4a1f 100%
-      );
+    background: $hdr-gradient;
   }
 
   .hdr-indicator-bg-inner {
@@ -118,23 +120,7 @@ const activeQuality = computed(() => qualities.value.find(quality => quality.act
     color: var(--bgcolor-alt);
     font-size: 0.8rem;
     font-weight: bold;
-    background:
-      radial-gradient(
-        ellipse farthest-corner at right bottom,
-        #fedb37 0%,
-        #fdb931 8%,
-        #9f7928 30%,
-        #8a6e2f 40%,
-        transparent 80%
-      ),
-      radial-gradient(
-        ellipse farthest-corner at left top,
-        #ffffff 0%,
-        #ffffac 8%,
-        #d1b464 25%,
-        #5d4a1f 62.5%,
-        #5d4a1f 100%
-      );
+    background: $hdr-gradient;
 
     background-clip: text;
     -webkit-text-fill-color: transparent;
