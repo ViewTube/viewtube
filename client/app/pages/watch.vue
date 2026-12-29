@@ -11,7 +11,7 @@ import Spinner from '~/components/Spinner.vue';
 import NextUpVideo from '~/components/watch/NextUpVideo.vue';
 import PlaylistSection from '~/components/watch/PlaylistSection.vue';
 import RecommendedVideos from '~/components/watch/RecommendedVideos.vue';
-import ShareOptions from '~/components/watch/ShareOptions.vue';
+import ShareMenu from '~/components/watch/ShareMenu.vue';
 import VideoLoadingTemplate from '~/components/watch/VideoLoadingTemplate.vue';
 import { useLoadingVideoInfoStore } from '~/store/loadingVideoInfo';
 import { useMessagesStore } from '~/store/messages';
@@ -39,7 +39,6 @@ const commentsError = ref(false);
 const commentsContinuationLink = ref(null);
 const commentsContinuationLoading = ref(false);
 const recommendedOpen = ref(false);
-const shareOpen = ref(false);
 // const videoplayerRef = ref<typeof VideoPlayer>(null);
 const playlistSectionRef = ref<typeof PlaylistSection>(null);
 
@@ -387,17 +386,7 @@ const videoDescription = computed(() => {
         <div v-if="video.published.date" class="video-infobox-date">
           {{ dayjs(video.published.date).toString() }}
         </div>
-        <div class="video-actions">
-          <BadgeButton style="color: #efbb00" :click="() => (shareOpen = !shareOpen)">
-            <VTIcon name="mdi:share" class="share-icon" />
-            Share
-          </BadgeButton>
-        </div>
-        <transition name="share-fade-down">
-          <div v-show="shareOpen">
-            <ShareOptions class="share-options-display" :video-id="video.id" />
-          </div>
-        </transition>
+        <ShareMenu :video-id="video.id" />
         <p v-if="video.keywords" class="video-infobox-text">Tags</p>
         <div v-if="video.keywords" class="video-infobox-tags">
           <div v-if="video.keywords" class="tags-container">
@@ -452,26 +441,6 @@ const videoDescription = computed(() => {
 </template>
 
 <style lang="scss">
-.share-fade-down-enter-active,
-.share-fade-down-leave-active {
-  transition:
-    transform 200ms variables.$intro-easing,
-    opacity 200ms variables.$intro-easing,
-    height 200ms variables.$intro-easing;
-}
-.share-fade-down-enter-to,
-.share-fade-down-leave-from {
-  transform: translateX(0);
-  height: 60px;
-  opacity: 1;
-}
-.share-fade-down-enter-from,
-.share-fade-down-leave-to {
-  transform: translateX(40px);
-  height: 0;
-  opacity: 0;
-}
-
 .watch {
   width: 100%;
   margin-top: variables.$header-height;
@@ -710,21 +679,6 @@ const videoDescription = computed(() => {
       .video-exact-date {
         margin: 0 0 10px 0;
         color: var(--subtitle-color-light);
-      }
-
-      .video-actions {
-        margin: 0 auto;
-        width: 100%;
-        display: flex;
-        flex-direction: row;
-
-        img {
-          position: relative;
-          top: 0;
-          left: 4px;
-          width: 24px;
-          height: 24px;
-        }
       }
 
       .video-infobox-text {

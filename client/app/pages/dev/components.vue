@@ -29,6 +29,7 @@ import Settings from '~/components/Settings.vue';
 import SmallSearchBox from '~/components/SmallSearchBox.vue';
 import Spinner from '~/components/Spinner.vue';
 import TabMenu from '~/components/tab/Menu.vue';
+import ShareMenu from '~/components/watch/ShareMenu.vue';
 import { useMessagesStore } from '~/store/messages';
 import { iconSafelist } from '~/utils/icons';
 import { defaultThemes, useCurrentTheme } from '~/utils/themes';
@@ -258,7 +259,7 @@ const playerError = {
         <button type="button" @click="showMessage('error')">Error</button>
         <button type="button" @click="showMessage('action')">Persistent</button>
       </span>
-      <span class="dev-note">Messages and tooltips always use the app theme.</span>
+      <span class="dev-note">Messages, tooltips and the QR code always use the app theme.</span>
     </div>
 
     <div class="dev-columns" :class="{ multiple: shownThemes.length > 1 }">
@@ -345,6 +346,10 @@ const playerError = {
             <figure>
               <SubscribeButton channel-id="UCdemo" is-initially-subscribed />
               <figcaption>subscribed</figcaption>
+            </figure>
+            <figure class="dev-share-menu">
+              <ShareMenu video-id="dQw4w9WgXcQ" />
+              <figcaption>ShareMenu</figcaption>
             </figure>
           </div>
         </section>
@@ -555,7 +560,7 @@ const playerError = {
   gap: 10px 20px;
   padding: 10px 15px;
   background-color: var(--bgcolor-alt);
-  border-bottom: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--bgcolor-alt-light);
   font-size: 0.9rem;
 
   .dev-toolbar-group {
@@ -591,7 +596,7 @@ const playerError = {
 
 .dev-section {
   padding: 20px 0;
-  border-bottom: 1px dashed var(--line-color);
+  border-bottom: 1px dashed var(--bgcolor-alt-light);
 }
 
 .dev-section-title {
@@ -651,7 +656,7 @@ figure {
     width: 28px;
     height: 28px;
     border-radius: 4px;
-    outline: 1px solid var(--line-color);
+    outline: 1px solid var(--bgcolor-alt-light);
   }
 
   .dev-token-value {
@@ -663,6 +668,10 @@ figure {
 .dev-menu-sample {
   max-width: 300px;
   background-color: var(--bgcolor-alt);
+}
+
+.dev-share-menu {
+  width: 220px;
 }
 
 .dev-form {
