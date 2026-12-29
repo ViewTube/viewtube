@@ -36,9 +36,6 @@ export class ConfigurationService {
 
     if (envJwtKey) {
       this.jwtKey = envJwtKey;
-      if (!savedJwtKey) {
-        savedConfiguration.jwtKey = envJwtKey;
-      }
     } else if (savedJwtKey) {
       this.jwtKey = savedJwtKey;
     } else {

@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { innertubeClient } from 'server/common/innertube/innertube';
 import { sanitizeHtmlString } from 'server/common/sanitize-html';
+import sharp from 'server/common/sharp';
 import {
   toVTChannelAboutDto,
   toVTChannelPageDto
@@ -22,7 +23,6 @@ import { VTChannelPlaylistsDto } from 'server/mapper/dto/channel/vt-channel-play
 import { VTChannelSearchDto } from 'server/mapper/dto/channel/vt-channel-search.dto';
 import { VTChannelShelfDto } from 'server/mapper/dto/channel/vt-channel-shelf.dto';
 import { VTCommunityPostsDto } from 'server/mapper/dto/channel/vt-community-posts.dto';
-import sharp from 'sharp';
 import { Parser, YTNodes } from 'youtubei.js';
 import { extractAvailableFilters, extractFilterToken, extractSortToken } from './channel-chips';
 import { channelNotFound, channelUpstreamFailed, isChannelGone } from './channel-errors';
