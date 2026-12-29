@@ -271,8 +271,8 @@ const playerError = {
       >
         <h1 v-if="theme" class="dev-column-title">{{ theme.name }}</h1>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Colour tokens</h2>
+        <section>
+          <SectionTitle title="Colour tokens" />
           <div class="dev-tokens">
             <div v-for="token in tokenNames" :key="token" class="dev-token">
               <span class="dev-swatch" :style="{ background: `var(--${token})` }" />
@@ -282,9 +282,8 @@ const playerError = {
           </div>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Headings</h2>
-          <SectionTitle title="Section title" />
+        <section>
+          <SectionTitle title="Headings" />
           <SectionTitle title="Section title with link" link="/dev/components" />
           <SectionSubtitle title="Section subtitle" />
           <SeparatorSmall>Separator</SeparatorSmall>
@@ -293,8 +292,8 @@ const playerError = {
           </div>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Buttons</h2>
+        <section>
+          <SectionTitle title="Buttons" />
           <div class="dev-row">
             <figure>
               <BadgeButton :click="() => {}">Label</BadgeButton>
@@ -354,8 +353,8 @@ const playerError = {
           </div>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Form controls</h2>
+        <section>
+          <SectionTitle title="Form controls" />
           <form class="dev-form" @submit.prevent>
             <FormInput
               :id="`${columnKey(theme)}-username`"
@@ -432,8 +431,8 @@ const playerError = {
           </div>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Feedback</h2>
+        <section>
+          <SectionTitle title="Feedback" />
           <div class="dev-row">
             <figure class="dev-wide">
               <InformationHint>Usernames are case sensitive</InformationHint>
@@ -458,8 +457,8 @@ const playerError = {
           </figure>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Navigation</h2>
+        <section>
+          <SectionTitle title="Navigation" />
           <TabMenu
             :pages="tabPages"
             :current-page="currentTab"
@@ -476,8 +475,8 @@ const playerError = {
           <Pagination :page-count="pageCount" :current-page="currentPage" />
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Cards</h2>
+        <section>
+          <SectionTitle title="Cards" />
           <div class="dev-grid">
             <VideoEntry v-for="(video, index) in videos" :key="index" :video="video" />
             <PlaylistEntry
@@ -495,24 +494,20 @@ const playerError = {
           </div>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Dialogs</h2>
+        <section>
+          <SectionTitle title="Dialogs" />
           <div class="dev-row">
-            <button
-              type="button"
-              @click="openDialog = { column: columnKey(theme), name: 'confirmation' }"
+            <BadgeButton
+              :click="() => (openDialog = { column: columnKey(theme), name: 'confirmation' })"
+              >Confirmation</BadgeButton
             >
-              Confirmation
-            </button>
-            <button
-              type="button"
-              @click="openDialog = { column: columnKey(theme), name: 'settings' }"
+            <BadgeButton
+              :click="() => (openDialog = { column: columnKey(theme), name: 'settings' })"
+              >Settings</BadgeButton
             >
-              Settings
-            </button>
-            <button type="button" @click="openDialog = { column: columnKey(theme), name: 'about' }">
-              About
-            </button>
+            <BadgeButton :click="() => (openDialog = { column: columnKey(theme), name: 'about' })"
+              >About</BadgeButton
+            >
           </div>
           <transition name="fade-down">
             <Confirmation
@@ -533,8 +528,8 @@ const playerError = {
           </transition>
         </section>
 
-        <section class="dev-section">
-          <h2 class="dev-section-title">Icons ({{ icons.length }}, from the safelist)</h2>
+        <section>
+          <SectionTitle :title="`Icons (${icons.length})`" />
           <div class="dev-icons">
             <div v-for="icon in icons" :key="icon" class="dev-icon">
               <VTIcon :name="icon" />
@@ -592,21 +587,6 @@ const playerError = {
 .dev-column-title {
   padding: 20px 0 0;
   font-size: 1.2rem;
-}
-
-.dev-section {
-  padding: 20px 0;
-  border-bottom: 1px dashed var(--bgcolor-alt-light);
-}
-
-.dev-section-title {
-  margin: 0 0 15px;
-  font-family: monospace;
-  font-size: 0.9rem;
-  font-weight: normal;
-  color: var(--subtitle-color-light);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .dev-row {
