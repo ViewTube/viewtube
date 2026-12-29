@@ -14,9 +14,6 @@
       --theme-color-dark: {{ currentTheme['theme-color-dark'] }};
       --theme-color-alt: {{ currentTheme['theme-color-alt'] }};
       --theme-color-translucent: {{ currentTheme['theme-color-translucent'] }};
-      --line-color: {{ currentTheme['line-color'] }};
-      --line-accent-color: {{ currentTheme['line-accent-color'] }};
-      --line-accent-color-dark: {{ currentTheme['line-accent-color-dark'] }};
       --theme-color-gradient: {{ currentTheme['theme-color-gradient'] }};
       --shadow-load-color: {{ currentTheme['shadow-load-color'] }};
       --header-bgcolor: {{ currentTheme['header-bgcolor'] }};

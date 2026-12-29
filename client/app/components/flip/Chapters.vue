@@ -38,7 +38,7 @@ const chapters = computed(() => {
   &.hovered {
     .flip-chapter {
       height: 9px;
-      background-color: var(--line-accent-color-dark);
+      background-color: variables.$video-line-accent-color-dark;
     }
   }
 
@@ -46,7 +46,7 @@ const chapters = computed(() => {
     position: absolute;
     height: 3px;
     width: 3px;
-    background-color: var(--line-accent-color);
+    background-color: variables.$video-line-accent-color;
     bottom: 2px;
     transition: height 300ms variables.$intro-easing;
     border-radius: 5px;

@@ -118,7 +118,7 @@ const deleteEntry = async (videoId: string) => {
         left: 0;
         width: 100%;
         height: 3px;
-        background-color: var(--line-accent-color);
+        background-color: variables.$video-line-accent-color;
 
         .history-entry-progress-line {
           height: 3px;

@@ -598,7 +598,7 @@ const videoViewsText = computed(() => {
       left: 0;
       width: 100%;
       height: 4px;
-      background-color: var(--line-color);
+      background-color: variables.$video-line-color;
 
       .watch-progress {
         height: 100%;

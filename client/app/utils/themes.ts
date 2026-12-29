@@ -16,9 +16,6 @@ export const defaultThemes = [
     'theme-color-dark': '#f12711',
     'theme-color-alt': '#108dc7',
     'theme-color-translucent': '#ff7b3a80',
-    'line-color': 'rgba(255, 255, 255, 0.2)',
-    'line-accent-color': 'rgba(255, 255, 255, 0.4)',
-    'line-accent-color-dark': 'rgba(255, 255, 255, 0.6)',
     'theme-color-gradient': `linear-gradient(
       53deg,
       rgba(241, 87, 10, 1) 0%,
@@ -50,9 +47,6 @@ export const defaultThemes = [
     'theme-color-dark': '#f12711',
     'theme-color-alt': '#0a6fa0',
     'theme-color-translucent': '#ff7b3a80',
-    'line-color': 'rgba(255, 255, 255, 0.2)',
-    'line-accent-color': 'rgba(255, 255, 255, 0.4)',
-    'line-accent-color-dark': 'rgba(255, 255, 255, 0.6)',
     'theme-color-gradient': `linear-gradient(
         53deg,
         rgba(241, 87, 10, 1) 0%,
@@ -84,9 +78,6 @@ export const defaultThemes = [
     'theme-color-dark': '#f12711',
     'theme-color-alt': '#108dc7',
     'theme-color-translucent': '#ff7b3a80',
-    'line-color': 'rgba(255, 255, 255, 0.2)',
-    'line-accent-color': 'rgba(255, 255, 255, 0.4)',
-    'line-accent-color-dark': 'rgba(255, 255, 255, 0.6)',
     'theme-color-gradient': `linear-gradient(
       53deg,
       rgba(241, 87, 10, 1) 0%,
@@ -118,9 +109,6 @@ export const defaultThemes = [
     'theme-color-dark': '#1da019',
     'theme-color-alt': '#108dc7',
     'theme-color-translucent': '#06b30080',
-    'line-color': 'rgba(255, 255, 255, 0.2)',
-    'line-accent-color': 'rgba(255, 255, 255, 0.4)',
-    'line-accent-color-dark': 'rgba(255, 255, 255, 0.6)',
     'theme-color-gradient': `linear-gradient(
         53deg,
         rgba(6, 179, 0, 1) 0%,
