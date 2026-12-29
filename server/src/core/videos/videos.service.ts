@@ -19,6 +19,7 @@ import { toVTVideoInfoDto } from 'server/mapper/converter/video-info/vt-video-in
 import { VTSabrDto } from 'server/mapper/dto/vt-sabr.dto';
 import { VTVideoInfoDto } from 'server/mapper/dto/vt-video-info.dto';
 import type { Innertube } from 'youtubei.js';
+import { version } from '../../../../package.json';
 import { SponsorBlockSegmentsDto } from './dto/sponsorblock/sponsorblock-segments.dto';
 import { VideoBasicInfoDto } from './dto/video-basic-info.dto';
 import { buildSabrBlock } from './sabr.builder';
@@ -210,6 +211,7 @@ export class VideosService {
     const { body } = await vtFetch<SponsorBlockSegmentsDto[]>(
       `${sponsorBlockUrl}/api/skipSegments/${idHash}`,
       {
+        headers: { 'user-agent': `ViewTube/${version}` },
         query: {
           categories: `["${categories.join('","')}"]`
         }
