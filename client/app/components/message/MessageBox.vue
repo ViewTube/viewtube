@@ -8,23 +8,8 @@ const props = defineProps<{
 
 const messagesStore = useMessagesStore();
 
-const dismissedRight = ref(false);
-const dismissedLeft = ref(false);
+const dismissed = ref(false);
 const dismissTimeout = ref(null);
-const isInteractAnimating = ref(true);
-const interactPosition = reactive({
-  x: 0,
-  y: 0
-});
-const swipeOpacity = ref(1);
-
-const transformString = computed(() => {
-  if (!isInteractAnimating.value) {
-    const { x, y } = interactPosition;
-    return `translate3D(${x}px, ${y}px, 0)`;
-  }
-  return '';
-});
 
 const removeMessage = () => {
   if (props.message && props.message.id) {
@@ -35,14 +20,12 @@ const removeMessage = () => {
 let removeFallback: ReturnType<typeof setTimeout> = null;
 
 const dismissMessage = () => {
-  dismissedRight.value = true;
-  swipeOpacity.value = 0;
+  dismissed.value = true;
   removeFallback = setTimeout(removeMessage, 1000);
 };
 
 const onTransitionEnd = (e: TransitionEvent) => {
-  const dismissed = dismissedRight.value || dismissedLeft.value;
-  if (dismissed && e.target === e.currentTarget && e.propertyName === 'padding-top') {
+  if (dismissed.value && e.target === e.currentTarget && e.propertyName === 'padding-top') {
     removeMessage();
   }
 };
@@ -67,18 +50,9 @@ if (props.message.dismissDelay > 0) {
 
 <template>
   <div
-    ref="interactElement"
     class="message-box"
-    :class="{
-      'dismissed-right': dismissedRight,
-      'dismissed-left': dismissedLeft,
-      'is-animating': isInteractAnimating
-    }"
-    :style="{
-      transform: transformString,
-      opacity: swipeOpacity,
-      cursor: message.clickAction ? 'pointer' : 'auto'
-    }"
+    :class="{ dismissed }"
+    :style="{ cursor: message.clickAction ? 'pointer' : 'auto' }"
     @click="onMessageClick"
     @transitionend="onTransitionEnd"
   >
@@ -87,14 +61,7 @@ if (props.message.dismissDelay > 0) {
       :class="{ persist: !dismissTimeout }"
       :style="{ 'animation-duration': `${message.dismissDelay}ms` }"
     />
-    <div
-      v-ripple
-      class="close"
-      :style="{
-        transition: `transform ${dismissTimeout}ms linear`
-      }"
-      @click="dismissMessage"
-    >
+    <div v-ripple class="close" @click="dismissMessage">
       <VTIcon v-ripple name="mdi:close" />
     </div>
     <div class="message-content">
@@ -124,31 +91,18 @@ $dismiss-duration: 300ms;
   animation: blob-in-notif 300ms variables.$intro-easing;
   overflow: hidden;
 
-  &.is-animating {
-    transition:
-      transform 300ms,
-      opacity 600ms;
-  }
-
-  &.dismissed-right,
-  &.dismissed-left {
+  &.dismissed {
     grid-template-rows: 0fr;
     margin-block: 0;
     padding-block: 0;
+    transform: translateX(140%);
+    opacity: 0;
     transition:
       transform $dismiss-duration,
       opacity $dismiss-duration,
       grid-template-rows $dismiss-duration $dismiss-duration,
       margin $dismiss-duration $dismiss-duration,
       padding $dismiss-duration $dismiss-duration;
-  }
-
-  &.dismissed-right {
-    transform: translateX(140%);
-  }
-
-  &.dismissed-left {
-    transform: translateX(-140%);
   }
 
   .message-content {
