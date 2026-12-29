@@ -170,7 +170,7 @@ const commentContent = computed(() => {
   overflow: hidden;
 
   &.open {
-    border: 2px solid var(--theme-color);
+    border: 2px solid var(--theme-color-text);
   }
 
   &.subcomment {
@@ -207,7 +207,7 @@ const commentContent = computed(() => {
       }
 
       &.owner {
-        color: var(--theme-color);
+        color: var(--theme-color-text);
       }
     }
 
@@ -245,7 +245,7 @@ const commentContent = computed(() => {
         margin: 0 10px;
 
         span {
-          color: var(--theme-color);
+          color: var(--theme-color-text);
         }
       }
     }

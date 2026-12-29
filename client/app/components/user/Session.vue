@@ -196,7 +196,7 @@ const editSession = (newName: string, newDeviceType: string) => {
   }
 
   &.current {
-    border: solid 2px var(--theme-color);
+    border: solid 2px var(--theme-color-text);
     box-shadow: variables.$medium-shadow;
   }
 
@@ -228,7 +228,7 @@ const editSession = (newName: string, newDeviceType: string) => {
 
   .session-icon {
     font-size: 1rem;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     margin: auto 12px auto 12px;
   }
 

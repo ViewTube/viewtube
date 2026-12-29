@@ -30,7 +30,7 @@ const modules = [Navigation];
 <style lang="scss" scoped>
 :deep(.swiper-button-next),
 :deep(.swiper-button-prev) {
-  color: var(--theme-color);
+  color: var(--theme-color-text);
 }
 :deep(.swiper-button-disabled) {
   display: none;

@@ -189,7 +189,7 @@ const openPopup = (popup: string) => {
       .user-icon {
         width: 100%;
         height: 100%;
-        color: var(--theme-color);
+        color: var(--theme-color-text);
       }
 
       .user-img {
@@ -207,7 +207,7 @@ const openPopup = (popup: string) => {
 
       .user-name {
         font-size: 1.1rem;
-        color: var(--theme-color);
+        color: var(--theme-color-text);
       }
 
       .user-role {
@@ -217,7 +217,7 @@ const openPopup = (popup: string) => {
 
       .not-logged-in {
         margin: auto 0;
-        color: var(--theme-color);
+        color: var(--theme-color-text);
       }
     }
   }
@@ -248,7 +248,7 @@ const openPopup = (popup: string) => {
       }
 
       &:hover {
-        color: var(--theme-color);
+        color: var(--theme-color-text);
       }
     }
   }

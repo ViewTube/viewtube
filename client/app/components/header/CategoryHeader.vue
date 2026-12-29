@@ -14,7 +14,7 @@
   opacity: 0.8;
 
   .text {
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     font-size: 0.8rem;
     margin: auto 0;
   }

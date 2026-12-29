@@ -243,7 +243,7 @@ watch(
 
   &:hover,
   &:focus {
-    border: 2px solid var(--theme-color);
+    border: 2px solid var(--theme-color-text);
   }
 }
 
@@ -253,11 +253,11 @@ watch(
 
 .mx-icon-calendar,
 .mx-icon-clear {
-  color: var(--theme-color) !important;
+  color: var(--theme-color-text) !important;
 }
 
 .mx-datepicker-main {
-  color: var(--theme-color) !important;
+  color: var(--theme-color-text) !important;
   background-color: var(--bgcolor-alt) !important;
   border: none !important;
   border-radius: 10px;
@@ -265,7 +265,7 @@ watch(
 
   .mx-btn {
     &:hover {
-      color: var(--theme-color);
+      color: var(--theme-color-text);
     }
   }
 
@@ -278,7 +278,7 @@ watch(
       background-color: inherit !important;
     }
     &:hover {
-      border: 2px solid var(--theme-color);
+      border: 2px solid var(--theme-color-text);
     }
 
     &.not-current-month {

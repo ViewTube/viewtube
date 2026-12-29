@@ -75,7 +75,7 @@ const { proxyUrl } = useImgProxy();
 
       &:hover {
         background-color: var(--bgcolor-alt);
-        box-shadow: 0 0 0 2px var(--theme-color);
+        box-shadow: 0 0 0 2px var(--theme-color-text);
       }
 
       .related-channel-thumbnail {

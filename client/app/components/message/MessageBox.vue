@@ -156,7 +156,7 @@ $dismiss-duration: 300ms;
   }
 
   .title {
-    color: var(--theme-color);
+    color: var(--theme-color-text);
 
     &.error {
       color: var(--error-color-red);

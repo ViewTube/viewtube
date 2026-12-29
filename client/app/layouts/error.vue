@@ -162,7 +162,7 @@ if (props.error.statusCode === 404) {
         color: var(--title-color);
         box-shadow: variables.$low-shadow;
         transition: box-shadow 300ms variables.$intro-easing;
-        border: 2px solid var(--theme-color);
+        border: 2px solid var(--theme-color-text);
         user-select: none;
 
         &:hover {

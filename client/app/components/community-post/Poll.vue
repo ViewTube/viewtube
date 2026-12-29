@@ -41,7 +41,7 @@ defineProps<{
       padding: 2px 5px;
 
       &.correct {
-        border-color: var(--theme-color);
+        border-color: var(--theme-color-text);
       }
     }
   }

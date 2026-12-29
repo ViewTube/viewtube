@@ -88,7 +88,7 @@ const autocompleteValue = computed(
 
     &:focus {
       outline: none;
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
 
     &:focus,
@@ -124,7 +124,7 @@ const autocompleteValue = computed(
   }
 
   .input:focus ~ .input-label {
-    color: var(--theme-color);
+    color: var(--theme-color-text);
   }
 }
 </style>

@@ -134,7 +134,7 @@ defineProps<{
         top: 18px;
         width: 20px;
         height: 20px;
-        color: var(--theme-color);
+        color: var(--theme-color-text);
       }
     }
   }

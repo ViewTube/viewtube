@@ -74,7 +74,7 @@ const onThemeChange = (element: { value: any }) => {
 
 const getBorderThemeColor = (theme: { [x: string]: any; value: string }): string => {
   return theme.value === (settingsStore.theme ?? settingsStore.defaultTheme)
-    ? theme['theme-color']
+    ? theme['theme-color-text']
     : 'transparent';
 };
 

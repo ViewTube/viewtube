@@ -68,11 +68,11 @@ const clickFunction = (e: Event): void => {
   position: relative;
 
   &:hover {
-    border: 2px solid var(--theme-color);
+    border: 2px solid var(--theme-color-text);
   }
 
   &:focus {
-    border: 2px solid var(--theme-color);
+    border: 2px solid var(--theme-color-text);
 
     &::after {
       display: none !important;

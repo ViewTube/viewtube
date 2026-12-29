@@ -169,7 +169,7 @@ const unsubscribe = (): void => {
 
     &.expanded {
       transform: rotate(-90deg);
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
   }
 

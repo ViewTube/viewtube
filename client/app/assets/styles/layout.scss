@@ -126,7 +126,7 @@ span.links {
     background-repeat: no-repeat;
 
     &:hover {
-      color: var(--theme-color);
+      color: var(--theme-color-text);
       background-size: 100% 2px;
     }
   }
@@ -175,7 +175,7 @@ button,
   &:focus {
     outline: none;
     &::after {
-      box-shadow: 0 0 0 2px var(--theme-color);
+      box-shadow: 0 0 0 2px var(--theme-color-text);
     }
   }
 }
@@ -188,7 +188,7 @@ textarea {
 }
 
 input:focus {
-  outline: solid 2px var(--theme-color);
+  outline: solid 2px var(--theme-color-text);
 }
 
 textarea:focus {

@@ -29,7 +29,7 @@ defineProps<{ text: string }>();
     .icon {
       align-self: center;
       margin: 0 10px 0 0;
-      color: var(--theme-color);
+      color: var(--theme-color-text);
     }
   }
 }

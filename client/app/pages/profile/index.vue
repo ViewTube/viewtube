@@ -572,7 +572,7 @@ const logout = async () => {
           transition: border 300ms variables.$intro-easing;
 
           &:hover {
-            border: 2px solid var(--theme-color);
+            border: 2px solid var(--theme-color-text);
           }
 
           .chevron-icon {

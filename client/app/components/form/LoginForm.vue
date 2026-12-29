@@ -97,7 +97,7 @@ const wiggleLoginForm = (): void => {
   .login-title {
     margin: 20px 0 0 0;
     font-size: 2rem;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     font-family: variables.$default-font;
   }
 
