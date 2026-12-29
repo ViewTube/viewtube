@@ -19,6 +19,7 @@ import { ProxyModule } from './proxy/proxy.module';
 import { SearchModule } from './search/search.module';
 import { VideoplaybackController } from './videoplayback/videoplayback.controller';
 import { VideoplaybackService } from './videoplayback/videoplayback.service';
+import { DislikesRateLimiter } from './videos/dislikes-rate-limiter';
 import { VideoBasicInfo, VideoBasicInfoSchema } from './videos/schemas/video-basic-info.schema';
 import { VideosController } from './videos/videos.controller';
 import { VideosService } from './videos/videos.service';
@@ -65,7 +66,7 @@ const moduleMetadata: ModuleMetadata = {
     PlaylistsModule
   ],
   controllers: [VideosController, VideoplaybackController],
-  providers: [VideosService, VideoplaybackService, Logger],
+  providers: [VideosService, DislikesRateLimiter, VideoplaybackService, Logger],
   exports: [VideosService, VideoplaybackService]
 };
 @Module(moduleMetadata)

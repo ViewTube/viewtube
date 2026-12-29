@@ -2,7 +2,8 @@ import {
   BadGatewayException,
   BadRequestException,
   ForbiddenException,
-  Injectable
+  Injectable,
+  ServiceUnavailableException
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
@@ -20,11 +21,19 @@ import { VTSabrDto } from 'server/mapper/dto/vt-sabr.dto';
 import { VTVideoInfoDto } from 'server/mapper/dto/vt-video-info.dto';
 import type { Innertube } from 'youtubei.js';
 import { version } from '../../../../package.json';
+import { DislikesRateLimiter } from './dislikes-rate-limiter';
 import { SponsorBlockSegmentsDto } from './dto/sponsorblock/sponsorblock-segments.dto';
 import { VideoBasicInfoDto } from './dto/video-basic-info.dto';
 import { buildSabrBlock } from './sabr.builder';
 import { VideoBasicInfo } from './schemas/video-basic-info.schema';
 import { isVideoGone, videoNotFound, videoNotPlayable, videoUpstreamFailed } from './video-errors';
+
+const dislikesRateLimited = (): never => {
+  throw new ServiceUnavailableException({
+    message: 'Dislike information is temporarily unavailable',
+    description: 'This server has reached the request limit of returnyoutubedislike'
+  });
+};
 
 /**
  * youtubei.js returns an empty `basic_info` instead of throwing when there is no video data.
@@ -45,7 +54,8 @@ export class VideosService {
     private readonly blockedVideoModel: Model<BlockedVideo>,
     @InjectModel(VideoBasicInfo.name)
     private readonly VideoBasicInfoModel: Model<VideoBasicInfo>,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly dislikesRateLimiter: DislikesRateLimiter
   ) {}
 
   private readonly externalApiHeaders = { 'user-agent': `ViewTube/${version}` };
@@ -166,13 +176,21 @@ export class VideosService {
   }
 
   async getDislikes(id: string): Promise<DislikeDto> {
-    const { body } = await vtFetch<DislikeDto & { status?: number }>(
+    if (!(await this.dislikesRateLimiter.tryAcquire())) dislikesRateLimited();
+
+    const { body, statusCode, headers } = await vtFetch<DislikeDto & { status?: number }>(
       `${this.getExternalApiUrl('VIEWTUBE_RETURNYOUTUBEDISLIKE_URL')}/Votes`,
       {
         headers: this.externalApiHeaders,
         query: { videoId: id }
       }
     );
+
+    if (statusCode === 429) {
+      await body.dump();
+      await this.dislikesRateLimiter.block(parseInt(headers['retry-after'] as string) || 60);
+      dislikesRateLimited();
+    }
 
     if (!body) {
       throw new BadGatewayException({
