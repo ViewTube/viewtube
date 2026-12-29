@@ -751,7 +751,7 @@ const videoDescription = computed(() => {
 
       .comments-error {
         margin: 50px 0 0 0;
-        color: var(--error-color-red);
+        color: var(--danger-color);
       }
 
       .comments-container {

@@ -159,7 +159,7 @@ $dismiss-duration: 300ms;
     color: var(--theme-color-text);
 
     &.error {
-      color: var(--error-color-red);
+      color: var(--danger-color);
     }
 
     &.info {

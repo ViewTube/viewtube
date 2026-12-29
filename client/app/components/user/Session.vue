@@ -223,7 +223,7 @@ const editSession = (newName: string, newDeviceType: string) => {
 
   .session-remove {
     margin: auto 0 auto 0;
-    color: var(--error-color-red);
+    color: var(--danger-color);
   }
 
   .session-icon {

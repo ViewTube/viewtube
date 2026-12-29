@@ -37,7 +37,7 @@ const reload = () => window.location.reload();
   pointer-events: auto;
 
   .error-icon {
-    color: var(--error-color-red);
+    color: var(--danger-color);
   }
 
   .error-title {

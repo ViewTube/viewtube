@@ -163,7 +163,7 @@ captchaStore.getCaptcha();
     line-height: 20px;
 
     &.error-message-display {
-      color: var(--error-color-red);
+      color: var(--danger-color);
     }
   }
 

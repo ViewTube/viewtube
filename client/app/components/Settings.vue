@@ -511,7 +511,7 @@ function resetSponsorBlockUrl() {
 
   .invalid-input,
   .invalid-input:focus {
-    border: 2px solid #e00;
+    border: 2px solid var(--danger-color);
   }
 
   .sponsor-block-url-actions {

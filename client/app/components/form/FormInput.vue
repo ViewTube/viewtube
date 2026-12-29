@@ -68,7 +68,7 @@ const autocompleteValue = computed(
   }
 
   .input:user-invalid + .form-input-icon {
-    color: var(--error-color-red);
+    color: var(--danger-color);
   }
 
   .input {
@@ -98,7 +98,7 @@ const autocompleteValue = computed(
 
     &:not(:valid) {
       box-shadow: none;
-      // border-color: var(--error-color-red)
+      // border-color: var(--danger-color)
     }
   }
 

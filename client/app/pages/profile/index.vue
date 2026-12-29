@@ -240,10 +240,10 @@ const logout = async () => {
             <BadgeButton download class="action" :href="`${apiUrl}user/export`"
               ><VTIcon name="mdi:database-export-outline" />Export data</BadgeButton
             >
-            <BadgeButton class="action" :click="onLogoutPopup" style="color: #ef4056"
+            <BadgeButton class="action" :click="onLogoutPopup" style="color: var(--danger-color)"
               ><VTIcon name="mdi:logout-variant" />Sign out</BadgeButton
             >
-            <BadgeButton class="action" :click="onDeleteAccount" style="color: #ef4056"
+            <BadgeButton class="action" :click="onDeleteAccount" style="color: var(--danger-color)"
               ><VTIcon name="mdi:delete-alert" />Delete account</BadgeButton
             >
           </div>
@@ -342,16 +342,16 @@ const logout = async () => {
   }
 
   .delete-account-btn {
-    color: var(--error-color-red);
-    border-color: var(--error-color-red);
+    color: var(--danger-color);
+    border-color: var(--danger-color);
     transition:
       color 300ms variables.$intro-easing,
       background-color 300ms variables.$intro-easing;
 
     &:hover {
-      color: unset;
-      border-color: var(--error-color-red);
-      background-color: var(--error-color-red);
+      color: var(--bgcolor-main);
+      border-color: var(--danger-color);
+      background-color: var(--danger-color);
     }
   }
 }
