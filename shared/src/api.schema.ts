@@ -1005,7 +1005,6 @@ export interface components {
         SettingsDto: {
             chapters: boolean;
             theme: string;
-            sponsorblockUrl: string;
             sponsorblockEnabled: boolean;
             /** @enum {string} */
             sponsorblockSegmentSponsor: "skip" | "none" | "ask";
@@ -2260,9 +2259,7 @@ export interface operations {
     };
     VideosController_getSkipSegments: {
         parameters: {
-            query: {
-                url: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
