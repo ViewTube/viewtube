@@ -29,8 +29,6 @@ import { SubscriptionsService } from './user/subscriptions/subscriptions.service
 declare const module: ModuleType;
 
 const bootstrap = async () => {
-  await ConfigurationService.initializeEnvironment();
-
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
     bufferLogs: true,
     logger
@@ -175,6 +173,8 @@ const bootstrap = async () => {
 };
 
 const runBootstrap = async () => {
+  await ConfigurationService.initializeEnvironment();
+
   if (AppClusterService.isClustered) {
     if (cluster.worker && cluster.worker.id === 1) {
       logger.log('Starting in clustered mode');

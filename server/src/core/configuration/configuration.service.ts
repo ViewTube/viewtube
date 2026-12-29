@@ -32,6 +32,8 @@ export class ConfigurationService {
       savedConfiguration = {};
     }
 
+    let hasNewKeys = false;
+
     const savedJwtKey = savedConfiguration.jwtKey;
 
     if (envJwtKey) {
@@ -42,6 +44,7 @@ export class ConfigurationService {
       const newJwtKey = crypto.randomBytes(128).toString('base64');
       this.jwtKey = newJwtKey;
       savedConfiguration.jwtKey = newJwtKey;
+      hasNewKeys = true;
     }
 
     let newVapidKeys: VapidKeys = null;
@@ -56,6 +59,7 @@ export class ConfigurationService {
       newVapidKeys = generateVAPIDKeys();
       this.publicVapidKey = newVapidKeys.publicKey;
       savedConfiguration.publicVapidKey = newVapidKeys.publicKey;
+      hasNewKeys = true;
     }
 
     const savedPrivateVapidKey = savedConfiguration.privateVapidKey;
@@ -70,18 +74,21 @@ export class ConfigurationService {
       }
       this.privateVapidKey = newVapidKeys.privateKey;
       savedConfiguration.privateVapidKey = newVapidKeys.privateKey;
+      hasNewKeys = true;
     }
 
     process.env.VIEWTUBE_JWT_SECRET = this.jwtKey;
     process.env.VIEWTUBE_PUBLIC_VAPID = this.publicVapidKey;
     process.env.VIEWTUBE_PRIVATE_VAPID = this.privateVapidKey;
 
-    await this.saveConfiguration(savedConfiguration);
+    if (hasNewKeys) {
+      await this.saveConfiguration(savedConfiguration);
+    }
   }
 
   static async loadConfiguration(): Promise<ConfigurationType> {
     const configPath = this.getConfigPath();
-    if (fs.existsSync(configPath)) {
+    if (!fs.existsSync(configPath)) {
       return null;
     }
 
@@ -108,7 +115,7 @@ export class ConfigurationService {
       }
 
       const saveData = JSON.stringify(data);
-      await writeFile(configPath, saveData);
+      await writeFile(configPath, saveData, { mode: 0o600 });
     } catch (error) {
       throw new Error(`Failed to save configuration: ${error}`, { cause: error });
     }
