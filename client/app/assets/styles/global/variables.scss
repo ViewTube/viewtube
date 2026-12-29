@@ -46,6 +46,7 @@ $bgcolor-gradient: linear-gradient(to right, var(--bgcolor-alt), var(--bgcolor-a
 
 $video-thmb-overlay-bgcolor: rgba(0, 0, 0, 0.714);
 $video-thmb-overlay-textcolor: #fff;
+$backdrop-color: #0000007c;
 
 $player-height: calc((9 / 16) * 100vw);
 $player-max-height: calc(100vh - 169px);

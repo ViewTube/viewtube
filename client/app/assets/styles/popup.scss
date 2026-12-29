@@ -1,6 +1,6 @@
 .popup-overlay {
   position: fixed;
-  background-color: var(--bgcolor-translucent);
+  background-color: variables.$backdrop-color;
   width: 100%;
   height: 100vh;
   z-index: 8;

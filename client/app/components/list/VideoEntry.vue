@@ -424,7 +424,6 @@ const videoViewsText = computed(() => {
     position: absolute;
     top: 10px;
     left: 10px;
-    // background-color: #34363b;
     z-index: 10;
     transition-duration: 300ms;
     transition-timing-function: variables.$intro-easing;
@@ -449,6 +448,7 @@ const videoViewsText = computed(() => {
     margin: 5px;
     opacity: 0;
     transform: scale(0.8);
+    color: variables.$video-thmb-overlay-textcolor;
     background-color: variables.$video-thmb-overlay-bgcolor;
     border-radius: 5px;
     box-sizing: border-box;

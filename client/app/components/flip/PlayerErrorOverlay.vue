@@ -32,7 +32,7 @@ const reload = () => window.location.reload();
   padding: 20px;
   text-align: center;
   background-color: rgba(0, 0, 0, 0.8);
-  color: var(--title-color);
+  color: variables.$video-thmb-overlay-textcolor;
   z-index: 20;
   pointer-events: auto;
 
@@ -50,7 +50,6 @@ const reload = () => window.location.reload();
     margin: 0;
     max-width: 46ch;
     font-size: 0.9rem;
-    color: var(--subtitle-color-light, var(--title-color));
     opacity: 0.85;
   }
 

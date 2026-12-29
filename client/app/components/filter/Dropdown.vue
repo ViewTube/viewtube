@@ -125,7 +125,7 @@ visible.value = true;
 
   @media screen and (max-width: variables.$mobile-width) {
     &.open:after {
-      background-color: var(--bgcolor-translucent);
+      background-color: variables.$backdrop-color;
       pointer-events: auto;
     }
   }

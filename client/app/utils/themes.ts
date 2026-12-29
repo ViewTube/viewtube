@@ -38,7 +38,7 @@ export const defaultThemes = [
     value: 'light',
     name: 'Light theme',
     'bgcolor-main': '#ffffff',
-    'bgcolor-alt': '#ffffff',
+    'bgcolor-alt': '#f4f4f4',
     'bgcolor-alt-light': '#dadada',
     'bgcolor-translucent': '#ffffff7c',
     'error-color-green': '#4caf50',
