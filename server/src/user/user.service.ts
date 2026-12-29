@@ -3,7 +3,6 @@ import {
   HttpException,
   Injectable,
   InternalServerErrorException,
-  Logger,
   NotFoundException
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,13 +18,12 @@ import { Model } from 'mongoose';
 import path from 'path';
 import { SESSION_EXPIRATION } from 'server/auth/constants/session';
 import { Session, SessionDocument } from 'server/auth/schemas/session.schema';
+import sharp from 'server/common/sharp';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
 import { Common } from 'server/core/common';
 import { UserprofileDto } from 'server/user/dto/userprofile.dto';
-import sharp from 'sharp';
 import { Readable } from 'stream';
-import { promisify } from 'util';
 import { SessionDto } from './dto/session.dto';
 import { UserprofileDetailsDto } from './dto/userprofile-details.dto';
 import { HistoryService } from './history/history.service';
@@ -34,6 +32,8 @@ import { User } from './schemas/user.schema';
 import { SettingsService } from './settings/settings.service';
 import { SubscriptionsService } from './subscriptions/subscriptions.service';
 import { UserDto } from './user.dto';
+
+const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
 @Injectable()
 export class UserService {
@@ -45,8 +45,7 @@ export class UserService {
     private settingsService: SettingsService,
     private historyService: HistoryService,
     private subscriptionsService: SubscriptionsService,
-    private configService: ConfigService,
-    private readonly logger: Logger
+    private configService: ConfigService
   ) {}
 
   static getDateString(): string {
@@ -176,72 +175,52 @@ export class UserService {
       file.file.on('limit', () => {
         fileTooLarge = true;
       });
-      const mimetypeMath = file.mimetype.match(/image\/(jpg|jpeg|png|gif|webp)/);
-      if (mimetypeMath !== null) {
-        const fileBuffer = await file.toBuffer();
-        let extension = 'jpg';
-        const extMatch = file.filename.match(/\.(jpg|jpeg|png|gif|webp)$/);
-        if (extMatch && extMatch[1]) {
-          extension = extMatch[1];
-        }
-        let folderPath = 'profiles';
-        const nonce = crypto.randomBytes(12).toString('base64');
-        let imgPath = `profiles/${username}-${encodeURIComponent(nonce)}.${extension}`;
+      const fileBuffer = await file.toBuffer();
 
-        if (global.__basedir) {
-          imgPath = path.join(global.__basedir, imgPath);
-          folderPath = path.join(global.__basedir, folderPath);
-        }
+      if (fileTooLarge) {
+        throw new BadRequestException('The file is too large');
+      }
 
-        if (fileTooLarge) {
-          throw new BadRequestException('The file is too large');
-        }
+      const webpImage = await sharp(fileBuffer)
+        .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+        .webp()
+        .toBuffer()
+        .catch((): null => null);
 
-        try {
-          await fs.promises.mkdir(folderPath, { recursive: true });
-        } catch (error) {
-          this.logger.log(error);
-        }
+      if (webpImage) {
+        const fileName = `${crypto.randomUUID()}.webp`;
+        const imgPath = this.getProfileImagePath(fileName);
 
-        const writeFile = promisify(fs.writeFile);
+        await fs.promises.mkdir(path.dirname(imgPath), { recursive: true });
+        await fs.promises.writeFile(imgPath, webpImage);
 
-        try {
-          await writeFile(imgPath, fileBuffer);
-        } catch (error) {
-          this.logger.log(error);
-        }
-
-        const publicPath = `/api/user/profile/image/${username}`;
-
-        await this.UserModel.findOneAndUpdate({ username }, { profileImage: imgPath }).exec();
+        await this.UserModel.findOneAndUpdate({ username }, { profileImage: fileName }).exec();
 
         return {
-          path: publicPath
+          path: `/api/user/profile/image/${username}`
         };
       }
     }
     throw new BadRequestException('Uploaded file is not valid');
   }
 
+  private getProfileImagePath(fileName: string): string {
+    return path.join(global.__basedir, 'profiles', fileName);
+  }
+
   async getProfileImage(username: string, reply: FastifyReply) {
     if (username) {
       const user = await this.UserModel.findOne({ username }).exec();
-      if (user && user.profileImage && fs.existsSync(user.profileImage)) {
-        try {
-          let filePath = user.profileImage;
-          if (this.configService.get('NODE_ENV') !== 'production') {
-            filePath = path.resolve('.', user.profileImage);
-          }
-          const webpImage = await sharp(filePath)
+      const webpImage = user?.profileImage
+        ? await sharp(this.getProfileImagePath(user.profileImage))
             .resize(128)
             .webp()
             .toBuffer()
-            .catch(() => {});
+            .catch((): null => null)
+        : null;
 
-          reply.type('image/webp').send(webpImage);
-        } catch {
-          throw new InternalServerErrorException('Error getting photo');
-        }
+      if (webpImage) {
+        reply.type('image/webp').send(webpImage);
       } else {
         const img = Buffer.from(profileImage, 'base64');
         reply
@@ -280,6 +259,13 @@ export class UserService {
   async create(user: UserDto): Promise<UserprofileDto> {
     if (!user.username || !user.password) {
       throw new HttpException('Username and password are required', 400);
+    }
+
+    if (typeof user.username !== 'string' || !USERNAME_PATTERN.test(user.username)) {
+      throw new HttpException(
+        'Username must start with a letter or number and can only contain letters, numbers, underscores and dashes',
+        400
+      );
     }
 
     const existingUser: null | User = await this.UserModel.findOne({
@@ -373,12 +359,11 @@ export class UserService {
 
         archive.append(exportUserData, { name: 'user.json' });
 
-        if (user.profileImage && fs.existsSync(user.profileImage)) {
-          let fileStream = fs.createReadStream(user.profileImage);
-          if (this.configService.get('NODE_ENV') === 'production') {
-            fileStream = fs.createReadStream(path.join(global.__basedir, user.profileImage));
-          }
-          archive.append(fileStream, { name: user.profileImage });
+        const imgPath = user.profileImage && this.getProfileImagePath(user.profileImage);
+        if (imgPath && fs.existsSync(imgPath)) {
+          archive.append(fs.createReadStream(imgPath), {
+            name: `profiles/${user.profileImage}`
+          });
         }
 
         archive.on('error', error => {
