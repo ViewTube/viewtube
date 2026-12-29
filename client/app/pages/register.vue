@@ -21,6 +21,10 @@ import RegisterForm from '~/components/form/RegisterForm.vue';
 
   @media screen and (min-width: variables.$mobile-width) {
     background-image: url('~/assets/blur-bg-medium-dark.jpg');
+
+    .theme--light & {
+      background-image: url('~/assets/blur-bg-medium-light.jpg');
+    }
   }
 }
 </style>
