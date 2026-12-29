@@ -9,10 +9,7 @@ const emit = defineEmits<{
   (e: 'valuechange', value: boolean): void;
 }>();
 
-const id = 'xxxx-xxxx-xxxx'.replace(/[xy]/g, () => {
-  const r = (Math.random() * 16) | 0;
-  return (r | 0x8).toString(16);
-});
+const id = useId();
 
 const onChange = (e: any) => {
   emit('valuechange', e.target.checked);
