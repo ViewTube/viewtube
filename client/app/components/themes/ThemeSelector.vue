@@ -47,7 +47,6 @@
             }"
           />
         </div>
-        <span class="prev-gradient" :style="{ opacity: theme['gradient-opacity'] }" />
       </div>
       <span class="theme-title">{{ theme.name }}</span>
     </a>
@@ -129,21 +128,6 @@ const getBorderStyle = (theme: { [x: string]: any; value: string }): string => {
       position: relative;
       pointer-events: none;
       user-select: none;
-
-      .prev-gradient {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 80%;
-        background: linear-gradient(
-          165deg,
-          rgba(241, 87, 10, 0.705) 0%,
-          rgba(116, 21, 10, 0.801) 28%,
-          rgba(18, 18, 18, 1) 69%,
-          rgba(18, 18, 18, 1) 100%
-        );
-      }
 
       .prev-header {
         width: 100%;

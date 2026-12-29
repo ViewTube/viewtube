@@ -12,7 +12,6 @@ export const defaultThemes = [
     'error-color-red': '#d93025',
     'theme-color': '#ff7b3a',
     'theme-color-text': '#ff7b3a',
-    'theme-color-light': '#f5af19',
     'theme-color-dark': '#f12711',
     'theme-color-alt': '#108dc7',
     'theme-color-translucent': '#ff7b3a80',
@@ -23,14 +22,12 @@ export const defaultThemes = [
       rgba(89, 193, 186, 1) 78%,
       rgba(0, 212, 255, 1) 100%
     )`,
-    'shadow-load-color': '#535353b6',
     'header-bgcolor': '#272727',
     'header-transparent': '#12121275',
     'title-color': '#ebebeb',
     'subtitle-color': '#d8d8d8',
     'subtitle-color-light': '#b3b3b3',
-    darkness: 'invert(90%)',
-    'gradient-opacity': 0
+    darkness: 'invert(90%)'
   },
   {
     value: 'light',
@@ -43,7 +40,6 @@ export const defaultThemes = [
     'error-color-red': '#d93025',
     'theme-color': '#ff7b3a',
     'theme-color-text': '#c34700',
-    'theme-color-light': '#f5af19',
     'theme-color-dark': '#f12711',
     'theme-color-alt': '#0a6fa0',
     'theme-color-translucent': '#ff7b3a80',
@@ -54,14 +50,12 @@ export const defaultThemes = [
         rgba(89, 193, 186, 1) 78%,
         rgba(0, 212, 255, 1) 100%
       )`,
-    'shadow-load-color': '#535353b6',
     'header-bgcolor': '#fffffff2',
     'header-transparent': '#ffffff4d',
     'title-color': '#080808',
     'subtitle-color': '#333333',
     'subtitle-color-light': '#4e4e4e',
-    darkness: 'invert(0%)',
-    'gradient-opacity': 0
+    darkness: 'invert(0%)'
   },
   {
     value: 'black',
@@ -74,7 +68,6 @@ export const defaultThemes = [
     'error-color-red': '#d93025',
     'theme-color': '#ff7b3a',
     'theme-color-text': '#ff7b3a',
-    'theme-color-light': '#f5af19',
     'theme-color-dark': '#f12711',
     'theme-color-alt': '#108dc7',
     'theme-color-translucent': '#ff7b3a80',
@@ -85,14 +78,12 @@ export const defaultThemes = [
       rgba(89, 193, 186, 1) 78%,
       rgba(0, 212, 255, 1) 100%
     )`,
-    'shadow-load-color': '#535353b6',
     'header-bgcolor': '#272727',
     'header-transparent': '#12121275',
     'title-color': '#ebebeb',
     'subtitle-color': '#d8d8d8',
     'subtitle-color-light': '#b3b3b3',
-    darkness: 'invert(100%)',
-    'gradient-opacity': 0
+    darkness: 'invert(100%)'
   },
   {
     value: 'green',
@@ -105,7 +96,6 @@ export const defaultThemes = [
     'error-color-red': '#d93025',
     'theme-color': '#06b300',
     'theme-color-text': '#06b300',
-    'theme-color-light': '#60c25c',
     'theme-color-dark': '#1da019',
     'theme-color-alt': '#108dc7',
     'theme-color-translucent': '#06b30080',
@@ -116,14 +106,12 @@ export const defaultThemes = [
         rgba(89, 193, 186, 1) 78%,
         rgba(0, 212, 255, 1) 100%
       )`,
-    'shadow-load-color': '#535353b6',
     'header-bgcolor': '#272727',
     'header-transparent': '#12121275',
     'title-color': '#ebebeb',
     'subtitle-color': '#d8d8d8',
     'subtitle-color-light': '#b3b3b3',
-    darkness: 'invert(100%)',
-    'gradient-opacity': 0
+    darkness: 'invert(100%)'
   }
 ];
 

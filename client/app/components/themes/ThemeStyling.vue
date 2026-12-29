@@ -10,19 +10,16 @@
       --error-color-red: {{ currentTheme['error-color-red'] }};
       --theme-color: {{ currentTheme['theme-color'] }};
       --theme-color-text: {{ currentTheme['theme-color-text'] }};
-      --theme-color-light: {{ currentTheme['theme-color-light'] }};
       --theme-color-dark: {{ currentTheme['theme-color-dark'] }};
       --theme-color-alt: {{ currentTheme['theme-color-alt'] }};
       --theme-color-translucent: {{ currentTheme['theme-color-translucent'] }};
       --theme-color-gradient: {{ currentTheme['theme-color-gradient'] }};
-      --shadow-load-color: {{ currentTheme['shadow-load-color'] }};
       --header-bgcolor: {{ currentTheme['header-bgcolor'] }};
       --header-transparent: {{ currentTheme['header-transparent'] }};
       --title-color: {{ currentTheme['title-color'] }};
       --subtitle-color: {{ currentTheme['subtitle-color'] }};
       --subtitle-color-light: {{ currentTheme['subtitle-color-light'] }};
       --darkness: {{ currentTheme['darkness'] }};
-      --gradient-opacity: {{ currentTheme['gradient-opacity'] }};
     }
 
     html {
