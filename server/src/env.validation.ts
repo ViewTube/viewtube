@@ -7,6 +7,9 @@ export const validationSchema = Joi.object({
 
   VIEWTUBE_ADMIN_USER: Joi.string().optional(),
   VIEWTUBE_LOCATION: Joi.string().optional(),
+  VIEWTUBE_SPONSORBLOCK_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .default('https://sponsor.ajay.app'),
   VIEWTUBE_SUBSCRIPTION_INTERVAL_TIME: Joi.number().positive().integer().greater(0).default(60),
 
   VIEWTUBE_DATABASE_HOST: Joi.string().default('localhost'),

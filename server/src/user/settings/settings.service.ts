@@ -37,7 +37,6 @@ export class SettingsService implements OnModuleInit {
     showHomeSubscriptions: true,
     showHomePopularVideos: true,
     showRecommendedVideos: true,
-    sponsorblockUrl: 'https://sponsor.ajay.app/',
     sponsorblockEnabled: true,
     sponsorblockSegmentInteraction: 'ask',
     sponsorblockSegmentIntro: 'ask',

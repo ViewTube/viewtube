@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { createHash } from 'node:crypto';
@@ -18,7 +19,6 @@ import { toVTVideoInfoDto } from 'server/mapper/converter/video-info/vt-video-in
 import { VTSabrDto } from 'server/mapper/dto/vt-sabr.dto';
 import { VTVideoInfoDto } from 'server/mapper/dto/vt-video-info.dto';
 import type { Innertube } from 'youtubei.js';
-import { Common } from '../common';
 import { SponsorBlockSegmentsDto } from './dto/sponsorblock/sponsorblock-segments.dto';
 import { VideoBasicInfoDto } from './dto/video-basic-info.dto';
 import { buildSabrBlock } from './sabr.builder';
@@ -43,12 +43,11 @@ export class VideosService {
     @InjectModel(BlockedVideo.name)
     private readonly blockedVideoModel: Model<BlockedVideo>,
     @InjectModel(VideoBasicInfo.name)
-    private readonly VideoBasicInfoModel: Model<VideoBasicInfo>
+    private readonly VideoBasicInfoModel: Model<VideoBasicInfo>,
+    private readonly configService: ConfigService
   ) {}
 
   private returnYoutubeDislikeUrl = 'https://returnyoutubedislikeapi.com';
-
-  private sponsorBlockApiUrl = 'https://sponsor.ajay.app';
 
   async getDash(id: string): Promise<string> {
     const isVideoBlocked = await this.blockedVideoModel.findOne({ videoId: id });
@@ -185,21 +184,14 @@ export class VideosService {
     });
   }
 
-  async getSkipSegments(id: string, url?: string): Promise<SponsorBlockSegmentsDto> {
+  async getSkipSegments(id: string): Promise<SponsorBlockSegmentsDto> {
     if (!id) {
       throw new BadRequestException('No video id provided');
     }
 
-    let sponsorBlockUrl: string;
-
-    if (url) {
-      sponsorBlockUrl = decodeURIComponent(url);
-      if (!Common.validateExternalUrl(sponsorBlockUrl)) {
-        throw new BadRequestException('Invalid URL provided');
-      }
-    } else {
-      sponsorBlockUrl = this.sponsorBlockApiUrl;
-    }
+    const sponsorBlockUrl = this.configService
+      .get<string>('VIEWTUBE_SPONSORBLOCK_URL')
+      .replace(/\/+$/, '');
 
     const idHash = createHash('sha256').update(id).digest('hex').substring(0, 4);
 
