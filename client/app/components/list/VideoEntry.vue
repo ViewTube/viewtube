@@ -179,7 +179,7 @@ const videoViewsText = computed(() => {
       props.video.viewCount === 1 ? 'view' : 'views'
     }`;
   } else if (props.video.views) {
-    `${props.video.views.toLocaleString('en-US')} ${props.video.views === 1 ? 'view' : 'views'}`;
+    return `${props.video.views.toLocaleString('en-US')} ${props.video.views === 1 ? 'view' : 'views'}`;
   }
   return '0 views';
 });
