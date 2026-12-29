@@ -39,11 +39,6 @@ const onClick = () => {
     position: unset;
   }
 
-  img {
-    width: 50px;
-    margin: -1px 0 0 8px;
-  }
-
   &:hover {
     cursor: pointer;
   }

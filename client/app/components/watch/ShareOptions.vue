@@ -25,14 +25,6 @@
       <ListShareOptionEntry class="share-option" option-name="Open QR-Code" :click="qrOpen">
         <VTIcon name="mdi:qrcode" class="qrcode-icon" />
       </ListShareOptionEntry>
-      <ListShareOptionEntry
-        class="share-option"
-        option-name="Save to pocket"
-        :click="saveToPocket"
-        style="color: #ef4056"
-      >
-        <img src="~/assets/icons/pocket.svg" alt="Save to pocket icon" />
-      </ListShareOptionEntry>
     </div>
     <Teleport to="body">
       <transition name="fade-down">
@@ -83,21 +75,11 @@ const shareCopyLinkAtCurrentTimestamp = () => {
   currentHref.searchParams.set('t', Math.round(videoPlayerStore.currentTime).toString());
   writeToClipboard(currentHref.href);
 };
-const saveToPocket = () => {
-  window.open(`https://getpocket.com/save?url=${encodedUrl}`, '_blank');
-};
 const qrOpen = () => {
   qrPopUpOpen.value = true;
 };
 const qrClose = () => {
   qrPopUpOpen.value = false;
-};
-
-const encodedUrl = () => {
-  if (import.meta.client) {
-    return encodeURIComponent(window.location.href);
-  }
-  return '';
 };
 </script>
 
