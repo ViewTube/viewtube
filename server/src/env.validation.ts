@@ -10,6 +10,9 @@ export const validationSchema = Joi.object({
   VIEWTUBE_SPONSORBLOCK_URL: Joi.string()
     .uri({ scheme: ['http', 'https'] })
     .default('https://sponsor.ajay.app'),
+  VIEWTUBE_RETURNYOUTUBEDISLIKE_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .default('https://returnyoutubedislikeapi.com'),
   VIEWTUBE_SUBSCRIPTION_INTERVAL_TIME: Joi.number().positive().integer().greater(0).default(60),
 
   VIEWTUBE_DATABASE_HOST: Joi.string().default('localhost'),

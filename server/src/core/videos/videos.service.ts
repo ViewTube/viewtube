@@ -48,7 +48,13 @@ export class VideosService {
     private readonly configService: ConfigService
   ) {}
 
-  private returnYoutubeDislikeUrl = 'https://returnyoutubedislikeapi.com';
+  private readonly externalApiHeaders = { 'user-agent': `ViewTube/${version}` };
+
+  private getExternalApiUrl(
+    key: 'VIEWTUBE_SPONSORBLOCK_URL' | 'VIEWTUBE_RETURNYOUTUBEDISLIKE_URL'
+  ): string {
+    return this.configService.get<string>(key).replace(/\/+$/, '');
+  }
 
   async getDash(id: string): Promise<string> {
     const isVideoBlocked = await this.blockedVideoModel.findOne({ videoId: id });
@@ -161,7 +167,11 @@ export class VideosService {
 
   async getDislikes(id: string): Promise<DislikeDto> {
     const { body } = await vtFetch<DislikeDto & { status?: number }>(
-      `${this.returnYoutubeDislikeUrl}/Votes?videoId=${id}`
+      `${this.getExternalApiUrl('VIEWTUBE_RETURNYOUTUBEDISLIKE_URL')}/Votes`,
+      {
+        headers: this.externalApiHeaders,
+        query: { videoId: id }
+      }
     );
 
     if (!body) {
@@ -190,10 +200,6 @@ export class VideosService {
       throw new BadRequestException('No video id provided');
     }
 
-    const sponsorBlockUrl = this.configService
-      .get<string>('VIEWTUBE_SPONSORBLOCK_URL')
-      .replace(/\/+$/, '');
-
     const idHash = createHash('sha256').update(id).digest('hex').substring(0, 4);
 
     const categories = [
@@ -209,9 +215,9 @@ export class VideosService {
     ];
 
     const { body } = await vtFetch<SponsorBlockSegmentsDto[]>(
-      `${sponsorBlockUrl}/api/skipSegments/${idHash}`,
+      `${this.getExternalApiUrl('VIEWTUBE_SPONSORBLOCK_URL')}/api/skipSegments/${idHash}`,
       {
-        headers: { 'user-agent': `ViewTube/${version}` },
+        headers: this.externalApiHeaders,
         query: {
           categories: `["${categories.join('","')}"]`
         }
