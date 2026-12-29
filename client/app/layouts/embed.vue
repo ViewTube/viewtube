@@ -19,23 +19,11 @@ useHead({
   bodyAttrs: { class: 'embed-layout' }
 });
 
-const appRef = ref(null);
-
-const getThemeClass = (): string => {
-  if ((process as any).browser) {
-    return `theme--${settingsStore.theme}`;
-  } else {
-    return 'theme--default';
-  }
-};
-
-if (appRef.value) {
-  appRef.value.classList.add(getThemeClass());
-}
+const themeClass = computed(() => `theme--${settingsStore.theme ?? settingsStore.defaultTheme}`);
 </script>
 
 <template>
-  <div id="app" ref="appRef" class="layout">
+  <div id="app" class="layout" :class="themeClass">
     <ThemeStyling />
     <slot />
     <MessageBoxContainer />
