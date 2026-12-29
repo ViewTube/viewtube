@@ -43,7 +43,7 @@ const shareOpen = ref(false);
 // const videoplayerRef = ref<typeof VideoPlayer>(null);
 const playlistSectionRef = ref<typeof PlaylistSection>(null);
 
-const dislikeCount = ref(0);
+const dislikeCount = ref<number | null>(null);
 
 const playlist = ref<Result>(null);
 const loadingVideoInfoStore = useLoadingVideoInfoStore();
@@ -127,18 +127,15 @@ const nextUpVideo = computed(() => {
   return null;
 });
 
-const loadDislikes = () => {
-  getDislikes(route.query.v)
-    .then(response => {
-      dislikeCount.value = response.dislikes;
-    })
-    .catch(error => {
-      messagesStore.createMessage({
-        type: 'error',
-        title: 'Error loading dislikes',
-        message: error.message
-      });
-    });
+const loadDislikes = async () => {
+  const videoId = route.query.v;
+  dislikeCount.value = null;
+
+  const response = await getDislikes(videoId).catch(() => null);
+
+  if (videoId === route.query.v) {
+    dislikeCount.value = response?.dislikes ?? null;
+  }
 };
 
 const reloadComments = () => {
@@ -219,6 +216,7 @@ watch(
   (newValue, oldValue) => {
     if (newValue.v !== oldValue.v || newValue.list !== oldValue.list) {
       refresh();
+      if (newValue.v !== oldValue.v) loadDislikes();
       const videoId = newValue.v as string;
       if (!settingsStore.hideComments) loadComments(videoId);
     }
@@ -325,10 +323,10 @@ const videoDescription = computed(() => {
                   {{ video.likeCount?.toLocaleString('en-US') }}
                 </p>
               </div>
-              <div class="infobox-dislikes">
+              <div v-if="dislikeCount !== null" class="infobox-dislikes">
                 <VTIcon name="mdi:thumb-down" class="thumbs-icon" />
                 <p class="dislike-count">
-                  {{ dislikeCount?.toLocaleString('en-US') }}
+                  {{ dislikeCount.toLocaleString('en-US') }}
                 </p>
                 <a
                   class="dislike-info"
@@ -343,7 +341,7 @@ const videoDescription = computed(() => {
                 </a>
               </div>
             </div>
-            <div class="like-ratio">
+            <div class="like-ratio" :class="{ unavailable: dislikeCount === null }">
               <div
                 class="like-ratio-bar"
                 :style="{
@@ -580,10 +578,7 @@ const videoDescription = computed(() => {
           .infobox-likecount {
             display: flex;
             flex-direction: row;
-
-            .infobox-likes {
-              margin: 0 30px 0 0;
-            }
+            gap: 30px;
 
             .infobox-likes,
             .infobox-dislikes {
@@ -623,6 +618,10 @@ const videoDescription = computed(() => {
             margin: 10px 0 0 0;
             border-radius: 25px;
             overflow: hidden;
+
+            &.unavailable {
+              visibility: hidden;
+            }
 
             .like-ratio-bar {
               position: absolute;
