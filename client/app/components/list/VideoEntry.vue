@@ -261,7 +261,7 @@ const videoViewsText = computed(() => {
         <VTIcon name="mdi:information" />
       </div>
     </div>
-    <input v-if="video.description" id="show-description" type="checkbox" name="show-description" />
+    <input v-if="video.description" class="show-description" type="checkbox" />
     <nuxt-link
       class="video-entry-thmb"
       :to="{
@@ -458,7 +458,7 @@ const videoViewsText = computed(() => {
       transform 200ms variables.$intro-easing;
   }
 
-  #show-description {
+  .show-description {
     position: absolute;
     top: 42px;
     right: 2px;
@@ -469,11 +469,11 @@ const videoViewsText = computed(() => {
     cursor: pointer;
   }
 
-  #show-description:checked + .video-entry-thmb .video-entry-length {
+  .show-description:checked + .video-entry-thmb .video-entry-length {
     transform: scale(0);
   }
 
-  #show-description:checked + .video-entry-thmb .thmb-image-container {
+  .show-description:checked + .video-entry-thmb .thmb-image-container {
     &.rich-thumbnail {
       display: none;
     }

@@ -137,6 +137,14 @@ if (props.message.dismissDelay > 0) {
     font-size: 0;
   }
 
+  &.dismissed-right,
+  &.dismissed-left {
+    .message {
+      margin-top: 0;
+      transition: margin-top 300ms 300ms variables.$dynamic-easing;
+    }
+  }
+
   @media screen and (max-width: variables.$mobile-width) {
     width: 100%;
     margin: 0 0 0 10px;
