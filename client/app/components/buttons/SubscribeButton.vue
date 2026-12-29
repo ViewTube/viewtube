@@ -288,6 +288,7 @@ const unsubscribe = (): void => {
       &:after {
         content: 'UNSUBSCRIBE';
         font-family: variables.$default-font;
+        color: var(--title-color);
         background: var(--bgcolor-alt-light);
       }
     }
