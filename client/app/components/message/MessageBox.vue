@@ -26,15 +26,29 @@ const transformString = computed(() => {
   return '';
 });
 
+const removeMessage = () => {
+  if (props.message && props.message.id) {
+    messagesStore.dismissMessage(props.message.id);
+  }
+};
+
+let removeFallback: ReturnType<typeof setTimeout> = null;
+
 const dismissMessage = () => {
   dismissedRight.value = true;
   swipeOpacity.value = 0;
-  setTimeout(() => {
-    if (props.message && props.message.id) {
-      messagesStore.dismissMessage(props.message.id);
-    }
-  }, 600);
+  removeFallback = setTimeout(removeMessage, 1000);
 };
+
+const onTransitionEnd = (e: TransitionEvent) => {
+  const dismissed = dismissedRight.value || dismissedLeft.value;
+  if (dismissed && e.target === e.currentTarget && e.propertyName === 'padding-top') {
+    removeMessage();
+  }
+};
+
+onBeforeUnmount(() => clearTimeout(removeFallback));
+
 const onMessageClick = async () => {
   if (dismissTimeout.value) {
     clearTimeout(dismissTimeout.value);
@@ -66,6 +80,7 @@ if (props.message.dismissDelay > 0) {
       cursor: message.clickAction ? 'pointer' : 'auto'
     }"
     @click="onMessageClick"
+    @transitionend="onTransitionEnd"
   >
     <span
       class="progress-line"
@@ -82,16 +97,22 @@ if (props.message.dismissDelay > 0) {
     >
       <VTIcon v-ripple name="mdi:close" />
     </div>
-    <h3 class="title" :class="message.type">
-      {{ message.title }}
-    </h3>
-    <!-- eslint-disable-next-line vue/no-v-html -->
-    <pre class="message" v-html="message.message" />
+    <div class="message-content">
+      <h3 class="title" :class="message.type">
+        {{ message.title }}
+      </h3>
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <pre class="message" v-html="message.message" />
+    </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
+$dismiss-duration: 300ms;
+
 .message-box {
+  display: grid;
+  grid-template-rows: 1fr;
   width: 400px;
   background-color: var(--bgcolor-alt);
   margin: 10px;
@@ -109,40 +130,30 @@ if (props.message.dismissDelay > 0) {
       opacity 600ms;
   }
 
-  &.dismissed-right {
-    transition:
-      transform 300ms,
-      font-size 300ms 300ms,
-      margin 300ms 300ms,
-      padding 300ms 300ms,
-      opacity 300ms !important;
-    transition-timing-function: variables.$dynamic-easing;
-    transform: translateX(140%);
-    margin: 0;
-    padding: 0;
-    font-size: 0;
-  }
-
-  &.dismissed-left {
-    transition:
-      transform 300ms,
-      font-size 300ms 300ms,
-      margin 300ms 300ms,
-      padding 300ms 300ms,
-      opacity 300ms !important;
-    transition-timing-function: variables.$dynamic-easing;
-    transform: translateX(-140%);
-    margin: 0;
-    padding: 0;
-    font-size: 0;
-  }
-
   &.dismissed-right,
   &.dismissed-left {
-    .message {
-      margin-top: 0;
-      transition: margin-top 300ms 300ms variables.$dynamic-easing;
-    }
+    grid-template-rows: 0fr;
+    margin-block: 0;
+    padding-block: 0;
+    transition:
+      transform $dismiss-duration,
+      opacity $dismiss-duration,
+      grid-template-rows $dismiss-duration $dismiss-duration,
+      margin $dismiss-duration $dismiss-duration,
+      padding $dismiss-duration $dismiss-duration;
+  }
+
+  &.dismissed-right {
+    transform: translateX(140%);
+  }
+
+  &.dismissed-left {
+    transform: translateX(-140%);
+  }
+
+  .message-content {
+    min-height: 0;
+    overflow: hidden;
   }
 
   @media screen and (max-width: variables.$mobile-width) {
