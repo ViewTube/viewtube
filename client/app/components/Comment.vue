@@ -15,9 +15,6 @@ const emit = defineEmits<{
 
 const messagesStore = useMessagesStore();
 const { proxyUrl } = useImgProxy();
-const { createTextLinks } = useCreateTextLinks(seconds => {
-  emit('setTimestamp', seconds);
-});
 
 const replies = ref([]);
 const loadingReplies = ref(false);
@@ -64,10 +61,6 @@ const loadMoreReplies = () => {
       });
     });
 };
-
-const commentContent = computed(() => {
-  return createTextLinks(props.comment.content);
-});
 </script>
 
 <template>
@@ -88,8 +81,13 @@ const commentContent = computed(() => {
       >
         <p class="comment-author-text">{{ comment.author?.name }}</p>
       </nuxt-link>
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <div class="comment-content links" v-html="commentContent" />
+      <div class="comment-content links">
+        <TextWithLinks
+          :text="comment.content"
+          timestamps
+          @set-timestamp="emit('setTimestamp', $event)"
+        />
+      </div>
       <div class="comment-properties">
         <div class="published comment-property">
           <span>{{ comment.published?.text }}</span>

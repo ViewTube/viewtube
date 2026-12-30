@@ -85,8 +85,7 @@ if (props.message.dismissDelay > 0) {
     <h3 class="title" :class="message.type">
       {{ message.title }}
     </h3>
-    <!-- eslint-disable-next-line vue/no-v-html -->
-    <pre class="message" v-html="message.message" />
+    <pre class="message">{{ message.message }}</pre>
   </div>
 </template>
 

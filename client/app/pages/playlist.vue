@@ -9,7 +9,6 @@ import { useMessagesStore } from '~/store/messages';
 const messagesStore = useMessagesStore();
 const route = useRoute();
 const { proxyUrl } = useImgProxy();
-const { createTextLinks } = useCreateTextLinks();
 
 const moreVideosLoading = ref(false);
 const { data: playlist, pending, error } = useGetPlaylist(route.query.list?.toString());
@@ -48,9 +47,6 @@ const loadMoreVideos = async () => {
 const pageTitle = computed(() =>
   [playlist.value?.title, playlist.value?.author?.name].filter(Boolean).join(' :: ')
 );
-const playlistDescription = computed(() => {
-  return createTextLinks(playlist.value?.description);
-});
 </script>
 
 <template>
@@ -107,12 +103,10 @@ const playlistDescription = computed(() => {
       </div>
     </div>
     <div v-if="playlist" class="playlist-content-container">
-      <!-- eslint-disable-next-line vue/no-v-html -->
       <pre
         v-if="playlist && playlist.description"
         class="playlist-description links"
-        v-html="playlistDescription"
-      />
+      ><TextWithLinks :text="playlist.description" /></pre>
       <div class="playlist-videos-container">
         <VideoEntry
           v-for="(video, i) in playlist.videos"

@@ -4,17 +4,12 @@ import BadgeButton from '~/components/buttons/BadgeButton.vue';
 
 const route = useRoute();
 
-const { createTextLinks } = useCreateTextLinks();
-
 const channelId = computed(() => getChannelIdFromParam(route.params.id));
 const { data: channelInfo, pending } = useGetChannelInfo(channelId);
 const { data: channelHome, pending: pendingHome } = useGetChannelHome(channelId);
 const { data: channelStats, pending: pendingStats } = useGetChannelStats(channelId);
 
 const channelLinks = computed(() => channelInfo.value?.links ?? []);
-const channelDescription = computed(() => {
-  return createTextLinks(channelInfo.value?.description);
-});
 
 const hasStats = computed(() =>
   Boolean(
@@ -30,8 +25,9 @@ const hasStats = computed(() =>
     <pre
       v-if="channelInfo.description"
       class="channel-description links"
-      v-html="channelDescription"
-    />
+    >
+      <TextWithLinks :text="channelInfo.description" />
+    </pre>
     <SectionSubtitle v-if="channelLinks.length" title="Links" class="channel-links-title" />
     <ChannelBannerLinks v-if="channelLinks.length" :links="channelLinks" />
     <SectionSubtitle v-if="channelInfo.tags?.length" title="Tags" class="channel-tags-title" />

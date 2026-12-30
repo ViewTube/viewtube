@@ -25,7 +25,7 @@ const currentCaption = computed(() => {
 
 <template>
   <div class="flip-captions-renderer" :class="{ 'ui-visible': uiState.visible.value }">
-    <div v-for="(line, index) in currentCaption" :key="index" class="caption-line" v-html="line" />
+    <div v-for="(line, index) in currentCaption" :key="index" class="caption-line">{{ line }}</div>
   </div>
 </template>
 
