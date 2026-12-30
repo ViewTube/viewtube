@@ -25,8 +25,8 @@ answered with a UMP stream.
 2. `videoSource.ts` points the streaming URL at `/api/videoplayback` (or
    `NUXT_PUBLIC_VIDEOPLAYBACK_PROXY`), keeping the original host in `__host`.
 3. Shaka loads the manifest. googlevideo's `SabrStreamingAdapter` turns each segment request into
-   a protobuf POST, and `ShakaSabrPlayerAdapter` registers as Shaka's http/https scheme handler so
-   it can decode the UMP response into media before Shaka sees it.
+   a protobuf POST, and `ShakaSabrPlayerAdapter` registers as Shaka's http/https/sabr scheme handler
+   so it can decode the UMP response into media before Shaka sees it.
 4. The server proxies the POST to googlevideo and streams the response back.
 
 Things that break playback when changed:
@@ -41,8 +41,10 @@ Things that break playback when changed:
   swaps it in place. In dev builds, `window.__vtSabrReload()` triggers this.
 - **Empty responses.** A response without media is normally the server declining to serve further
   ahead for now (`SABR_NO_MEDIA`); Shaka retries it and the UI ignores it.
-- **Shaka 4.** Shaka 5 checks a request's scheme before request filters run and rejects the
-  `sabr://` URLs, so `shaka-player` stays on 4.x.
+- **The `sabr` scheme.** Shaka looks up a request's scheme before request filters rewrite it, so the
+  adapter has to be registered for `sabr://` too.
+- **Retries.** Shaka runs request filters again on every retry. The adapter hands googlevideo the
+  original `sabr://` URL each time; given the rewritten one, it would replace the SABR body.
 - **Voice-boost audio.** `manifestFormatId` adds the `-vb` suffix that googlevideo's format ids
   leave out; without it those audio formats never resolve and YouTube returns no media.
 

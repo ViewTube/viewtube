@@ -57,6 +57,6 @@
   },
   "dependencies": {
     "googlevideo": "5.2.0",
-    "shaka-player": "4.16.61"
+    "shaka-player": "5.4.0"
   }
 }
