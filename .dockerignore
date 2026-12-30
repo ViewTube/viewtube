@@ -7,7 +7,6 @@ CHANGELOG.md
 LICENSE
 no-master.sh
 README.md
-webpack.config.js
 .gitignore
 docker-compose.dev.yml
 
@@ -18,7 +17,6 @@ docker-compose.dev.yml
 .git
 data
 node_modules
-data
 dist
 out
 channels
