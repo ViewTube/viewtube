@@ -13,7 +13,7 @@ import fs from 'fs';
 import { access, mkdir } from 'fs/promises';
 import path from 'path';
 import { ConfigurationService } from 'server/core/configuration/configuration.service';
-import webPush from 'web-push';
+import * as webPush from 'web-push';
 import { version } from '../../package.json';
 import { AdminService, INSTANCE_STATE_CHANGED } from './admin/admin.service';
 import { AppClusterService } from './app-cluster.service';

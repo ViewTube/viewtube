@@ -17,6 +17,21 @@ export const rewriteSabrHost = (streamingUrl: string, videoPlaybackProxy: string
   return proxy.toString();
 };
 
+/** Matches segment URLs by shape rather than host, because the host may already be the proxy. */
+export const isGoogleVideoURL = (url: string): boolean => {
+  if (url.startsWith('sabr://')) return true;
+
+  const [path = '', query = ''] = url.split('?');
+  if (path.endsWith('/videoplayback')) {
+    const params = new URLSearchParams(query);
+    return (
+      params.get('source') === 'youtube' ||
+      ['sabr', 'lsig', 'expire'].some(param => params.has(param))
+    );
+  }
+  return path.includes('/videoplayback/');
+};
+
 /** SABR manifests carry `sabr://` BaseURLs, so there is no host to rewrite. */
 export const toManifestDataUri = (manifest: string): string =>
   `data:application/dash+xml;charset=utf-8;base64,${toBase64(manifest)}`;
