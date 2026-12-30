@@ -10,7 +10,7 @@
         <p>Api-url: {{ apiUrl }}</p>
         <details v-if="error.detail" class="error-details">
           <summary>Full error</summary>
-          <pre class="json" v-html="renderJSON(error.detail)" />
+          <pre class="json">{{ renderJSON(error.detail) }}</pre>
           <ButtonsBadgeButton :click="copyError" class="copy-error-btn">Copy</ButtonsBadgeButton>
         </details>
         <nuxt-link

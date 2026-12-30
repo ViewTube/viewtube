@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import type { ApiDto } from '@viewtube/shared';
 
-const props = defineProps<{
+defineProps<{
   communityPost: ApiDto<'VTCommunityPostDto'>;
 }>();
-
-const { createTextLinks } = useCreateTextLinks();
-
-const communityPostContent = computed(() => {
-  return createTextLinks(props.communityPost.text);
-});
 </script>
 
 <template>
@@ -18,8 +12,7 @@ const communityPostContent = computed(() => {
       {{ communityPost.published?.text }} &bull; {{ communityPost.author?.name }}
     </p>
     <div class="post-text links">
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <pre class="text-pre" v-html="communityPostContent" />
+      <pre class="text-pre"><TextWithLinks :text="communityPost.text" /></pre>
     </div>
     <div v-if="communityPost.attachment" class="post-content">
       <CommunityPostImage

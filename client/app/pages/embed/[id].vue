@@ -12,7 +12,10 @@ const { vtFetch } = useVtFetch();
 
 const { data: video, pending } = useLazyAsyncData<ApiDto<'VTVideoInfoDto'>, ApiErrorDto>(
   route.params.id.toString(),
-  () => vtFetch<ApiDto<'VTVideoInfoDto'>>(`${apiUrl.value}videos/${route.params.id}`)
+  () =>
+    vtFetch<ApiDto<'VTVideoInfoDto'>>(
+      `${apiUrl.value}videos/${encodeURIComponent(route.params.id.toString())}`
+    )
 );
 
 const authorToName = author => {

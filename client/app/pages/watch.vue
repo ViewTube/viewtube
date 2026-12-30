@@ -54,7 +54,7 @@ const {
   refresh
 } = useLazyAsyncData<VideoType, ApiErrorDto>(route.query.v.toString(), async () => {
   const videoData = await vtFetch<ApiDto<'VTVideoInfoDto'>>(
-    `${apiUrl.value}videos/${route.query.v}`
+    `${apiUrl.value}videos/${encodeURIComponent(route.query.v.toString())}`
   );
 
   let initialVideoTime = 0;
@@ -152,8 +152,6 @@ const setTimestamp = (seconds: number) => {
   });
   window.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
 };
-
-const { createTextLinks } = useCreateTextLinks(setTimestamp);
 
 const loadComments = (evtVideoId: string = null) => {
   const videoId = evtVideoId || route.query.v;
@@ -269,12 +267,6 @@ const watchPageTitle = computed(() => {
     return 'Loading...';
   }
   return 'Video Error';
-});
-
-const videoDescription = computed(() => {
-  if (!video.value?.description) return '';
-
-  return createTextLinks(video.value?.description);
 });
 </script>
 
@@ -411,8 +403,9 @@ const videoDescription = computed(() => {
         </div>
 
         <div v-if="!settingsStore.hideComments" class="comments-description">
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="video-infobox-description links" v-html="videoDescription" />
+          <div class="video-infobox-description links">
+            <TextWithLinks :text="video.description" timestamps @set-timestamp="setTimestamp" />
+          </div>
           <SectionTitle :title="`${video.commentCount} Comments`" />
           <Spinner v-if="commentsLoading" />
           <div v-if="video.live" class="comments-error livestream">

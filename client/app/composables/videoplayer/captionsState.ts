@@ -33,6 +33,12 @@ type ParsedCaptionsObject = {
   };
 };
 
+/**
+ * Caption text is HTML inside of XML, so entities and formatting tags are left after parsing the XML.
+ */
+const captionHtmlToText = (html: string) =>
+  new DOMParser().parseFromString(html ?? '', 'text/html').body.textContent;
+
 export const useCaptionsState = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
   const { textProxy } = useProxyUrls();
   const { vtFetch } = useVtFetch();
@@ -104,7 +110,7 @@ export const useCaptionsState = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
 
       downloadedCaptionTracks.value[track.languageCode].captions =
         captionsObject.transcript.text.map(el => ({
-          text: el.__text,
+          text: captionHtmlToText(el.__text),
           duration: parseFloat(el._dur),
           start: parseFloat(el._start)
         }));

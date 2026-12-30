@@ -41,19 +41,21 @@
   `BackstagePost`) and `SharedPost` carry different type names, so reposts never reach the community tab — and if
   YouTube switches the tab to `postRenderer` wholesale the tab goes silently empty rather than erroring. Pass all
   three constructors to `collectFeedNodes`.
-- [ ] **[high] Legacy about branch yields `Text` nodes, not strings.** `getAboutMetadata` returns
-  `ChannelAboutFullMetadata` untouched for channels YouTube still serves the old way. Field _names_ line up with
-  `AboutChannelView` but types don't: `description`, `country`, `view_count` are `Text` instances there, plain strings
-  on the new view. `toVTChannelAboutDto` puts a `Text` object into `description` and `location`,
-  `sanitizeHtmlString` (`server/src/common/sanitize-html.ts`) stringifies it to `"[object Object]"`, and the client
-  renders that as the location. `view_count` survives only because `parseShortenedNumber` calls `.toString()`.
-  Normalise with `.toString()` on that branch. Not reachable through e2e fixtures — every channel they use is on the
-  new about view.
 - [ ] **[high] Captions can't distinguish two tracks that share a language code.** A video with both "English" and
-  "English (auto-generated)" gives both `languageCode: 'en'`, and `captionsState.ts:57` marks a track active with
+  "English (auto-generated)" gives both `languageCode: 'en'`, and `captionsState.ts:63` marks a track active with
   `track.languageCode === currentTrackCode`. Selecting either lights up both in `CaptionsSelector.vue`, and the
   auto-generated track can never be selected on its own. Wants a unique per-track id rather than the language code —
   which likely means a field on the DTO, so it is not a one-liner. Reproduces on `dQw4w9WgXcQ`.
+- [ ] **[high] Captions need proper rendering.** `captionsState.ts` parses YouTube's timedtext XML into bare lines and
+  `CaptionsRenderer.vue` prints them at the bottom centre.
+  - **Captions may not load at all right now.** On `dQw4w9WgXcQ`, the only video tried (2026-12-30), timedtext answers
+    `200` with an empty body, in the default format as well as with `fmt=vtt` and `fmt=srv3`, and the user gets
+    "Cannot read properties of null". Cause not looked into.
+  - A track with a single cue throws, because x2js returns an object instead of an array for one `<text>` element.
+  - Formatting is dropped by `captionHtmlToText`, and cue positions are ignored. Render formatting as elements, never
+    through `v-html`: the text comes from whoever uploaded the video.
+  - `client/app/utils/webVTTParser.ts` parses cue settings and formatting tags into a tree, but nothing imports it. Use
+    it or delete it.
 - [ ] **[high] Attestation-gated videos stop after ~1 minute and cannot currently be resumed.** YouTube marks some
   videos with `STREAM_PROTECTION_STATUS: 2` from the very first SABR response, serves roughly a minute of media, then
   answers with policies and no media indefinitely. Measured on `is8UDe2PhKQ` (63.6s) and `Nz9b0oJw69I` (62.6s); videos
