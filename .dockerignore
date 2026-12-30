@@ -10,7 +10,6 @@ README.md
 webpack.config.js
 .gitignore
 docker-compose.dev.yml
-docker-compose.yml
 
 # Folders
 .github
