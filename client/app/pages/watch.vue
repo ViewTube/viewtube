@@ -72,10 +72,6 @@ const {
     }
   }
 
-  if (settingsStore.rewriteYouTubeURLs) {
-    videoData.description = videoData.description.replace('https://www.youtube.com', '');
-  }
-
   if (videoData.availability?.status !== 'OK') {
     messagesStore.createMessage({
       type: 'error',
