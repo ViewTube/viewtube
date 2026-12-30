@@ -53,8 +53,7 @@
     "vue": "3.5.41",
     "vue-datepicker-next": "1.0.3",
     "vue-tsc": "3.3.11",
-    "x2js": "3.4.4",
-    "ytpl": "2.3.0"
+    "x2js": "3.4.4"
   },
   "dependencies": {
     "googlevideo": "4.1.1",

@@ -1,14 +1,10 @@
-import type { ApiDto } from '@viewtube/shared';
+import type { ApiDto, ApiErrorDto } from '@viewtube/shared';
 
-type PlaylistType = Omit<ApiDto<'PlaylistResultDto'>, 'visibility'> & {
-  visibility: 'unlisted' | 'everyone';
-};
-
-export const useGetPlaylists = (id: string, { pages = 1 }) => {
+export const useGetPlaylist = (id: string) => {
   const { apiUrl } = useApiUrl();
   const { vtFetch } = useVtFetch();
 
-  const urlPart = `playlists/${id}?pages=${pages}`;
-
-  return useLazyAsyncData<PlaylistType>(urlPart, () => vtFetch(`${apiUrl.value}${urlPart}`));
+  return useLazyAsyncData<ApiDto<'VTPlaylistPageDto'>, ApiErrorDto>(`playlist-${id}`, () =>
+    vtFetch(`${apiUrl.value}playlists/${id}`)
+  );
 };

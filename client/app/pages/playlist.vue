@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { ApiDto } from '@viewtube/shared';
-import type { Continuation } from 'ytpl';
+import { NuxtLink } from '#components';
 import BadgeButton from '~/components/buttons/BadgeButton.vue';
 import VideoEntry from '~/components/list/VideoEntry.vue';
 import Spinner from '~/components/Spinner.vue';
@@ -8,23 +7,12 @@ import Spinner from '~/components/Spinner.vue';
 import { useMessagesStore } from '~/store/messages';
 
 const messagesStore = useMessagesStore();
-const { apiUrl } = useApiUrl();
 const route = useRoute();
 const { proxyUrl } = useImgProxy();
-const { vtFetch } = useVtFetch();
 const { createTextLinks } = useCreateTextLinks();
 
 const moreVideosLoading = ref(false);
-const {
-  data: playlist,
-  pending,
-  error
-} = useGetPlaylists(route.query.list.toString(), { pages: 1 });
-const playlistContinuation = ref<Continuation>(playlist.value?.continuation);
-const additionalPlaylistItems = ref<ApiDto<'PlaylistItemDto'>[]>([]);
-const playlistItems = computed(() => {
-  return playlist.value?.items.concat(additionalPlaylistItems.value);
-});
+const { data: playlist, pending, error } = useGetPlaylist(route.query.list?.toString());
 
 watch(error, value => {
   if (value) {
@@ -37,33 +25,29 @@ watch(error, value => {
 });
 
 const loadMoreVideos = async () => {
-  if (!playlistContinuation.value) return;
+  if (!playlist.value?.continuation) return;
 
   moreVideosLoading.value = true;
-  await vtFetch<{ items: Array<ApiDto<'PlaylistItemDto'>>; continuation: any }>(
-    `${apiUrl.value}playlists/continuation`,
-    {
-      params: {
-        continuationData: playlistContinuation.value
-      }
-    }
-  )
-    .then(response => {
-      if (response) {
-        additionalPlaylistItems.value = additionalPlaylistItems.value.concat(response.items);
-        playlistContinuation.value = response.continuation;
-        moreVideosLoading.value = false;
-      }
-    })
-    .catch((_: any) => {
-      messagesStore.createMessage({
-        type: 'error',
-        title: 'Unable to load more results',
-        message: 'Try again or use a different search term for more results'
-      });
-      moreVideosLoading.value = false;
+  try {
+    const { videos, continuation } = await getPlaylistContinuation(playlist.value.continuation);
+    playlist.value = {
+      ...playlist.value,
+      videos: [...playlist.value.videos, ...videos],
+      continuation
+    };
+  } catch {
+    messagesStore.createMessage({
+      type: 'error',
+      title: 'Unable to load more videos',
+      message: 'Try again later'
     });
+  }
+  moreVideosLoading.value = false;
 };
+
+const pageTitle = computed(() =>
+  [playlist.value?.title, playlist.value?.author?.name].filter(Boolean).join(' :: ')
+);
 const playlistDescription = computed(() => {
   return createTextLinks(playlist.value?.description);
 });
@@ -72,44 +56,50 @@ const playlistDescription = computed(() => {
 <template>
   <div class="playlist">
     <MetaPageHead
-      :title="`${playlist?.title} :: ${playlist?.author.name}`"
-      :description="`${playlist?.description?.substring(0, 100)}`"
-      :image="`${playlist?.thumbnails?.[2]?.url}`"
+      :title="pageTitle"
+      :description="playlist?.description?.substring(0, 100)"
+      :image="playlist?.thumbnails?.[0]?.url"
     />
     <Spinner v-if="pending" class="centered" />
     <div v-if="playlist" class="thumbnail-banner-container">
       <div
+        v-if="playlist.thumbnails?.length"
         class="thumbnail-banner"
         :style="{ 'background-image': `url(${proxyUrl(playlist.thumbnails[0].url)})` }"
       />
       <div class="gradient-to-color" />
       <div class="playlist-info">
-        <nuxt-link :to="`/channel/${playlist.author.channelID}`" class="author-thumbnail-banner">
+        <component
+          :is="playlist.author.id ? NuxtLink : 'div'"
+          v-if="playlist.author"
+          :to="playlist.author.id && `/channel/${playlist.author.id}`"
+          class="author-thumbnail-banner"
+        >
           <img
+            v-if="playlist.author.thumbnails?.length"
             class="author-thumbnail"
-            :src="proxyUrl(playlist.author.bestAvatar.url)"
+            :src="proxyUrl(playlist.author.thumbnails[0].url)"
             alt="Author thumbnail"
           />
           <div class="author-info">
             <p>{{ playlist.author.name }}</p>
           </div>
-        </nuxt-link>
+        </component>
         <h2 class="playlist-title">{{ playlist.title }}</h2>
         <div class="playlist-details">
-          <span class="playlist-detail">
-            <VTIcon name="mdi:eye" /> {{ playlist.views?.toLocaleString('en-US') }} views
+          <span v-if="playlist.viewCount !== undefined" class="playlist-detail">
+            <VTIcon name="mdi:eye" /> {{ playlist.viewCount.toLocaleString('en-US') }} views
           </span>
-          <span class="playlist-detail">
+          <span v-if="playlist.videoCount !== undefined" class="playlist-detail">
             <VTIcon name="mdi:counter" />
-            {{ playlist.estimatedItemCount?.toLocaleString('en-US') }} items
+            {{ playlist.videoCount.toLocaleString('en-US') }} items
+          </span>
+          <span v-if="playlist.lastUpdated" class="playlist-detail">
+            <VTIcon name="mdi:calendar-clock" />{{ playlist.lastUpdated.text }}
           </span>
           <span class="playlist-detail">
-            <VTIcon name="mdi:calendar-clock" />{{ playlist.lastUpdated }}
-          </span>
-          <span class="playlist-detail">
-            <VTIcon v-if="playlist.visibility === 'everyone'" name="mdi:eye" />
-            <VTIcon v-else-if="playlist.visibility === 'unlisted'" name="mdi:eye-off" />{{
-              playlist.visibility === 'everyone' ? 'public' : 'unlisted'
+            <VTIcon :name="playlist.isUnlisted ? 'mdi:eye-off' : 'mdi:eye'" />{{
+              playlist.isUnlisted ? 'unlisted' : 'public'
             }}
             playlist
           </span>
@@ -125,14 +115,14 @@ const playlistDescription = computed(() => {
       />
       <div class="playlist-videos-container">
         <VideoEntry
-          v-for="video in playlistItems"
-          :key="video.id"
+          v-for="(video, i) in playlist.videos"
+          :key="i"
           :video="video"
           :playlist-id="playlist.id"
           :lazy="false"
         />
       </div>
-      <div v-if="playlistContinuation" class="load-more-btn">
+      <div v-if="playlist.continuation" class="load-more-btn">
         <BadgeButton :click="loadMoreVideos" :loading="moreVideosLoading"
           ><VTIcon name="mdi:reload" />
           <p>Show more</p></BadgeButton
@@ -206,12 +196,11 @@ const playlistDescription = computed(() => {
       padding: 0 15px;
 
       .author-thumbnail-banner {
-        cursor: pointer;
         display: flex;
         flex-direction: column;
         align-items: center;
 
-        &:hover {
+        &[href]:hover {
           .author-info {
             background-color: var(--bgcolor-alt);
           }
