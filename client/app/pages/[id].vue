@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({
-  path: '/:id([a-zA-Z0-9_-]{11})',
-  redirect: to => `/watch?v=${to.params.id}`
+  path: `/:id(${videoIdPattern})`,
+  alias: [`/shorts/:id(${videoIdPattern})`, `/live/:id(${videoIdPattern})`],
+  redirect: to => ({ path: '/watch', query: { ...to.query, v: to.params.id } })
 });
 </script>
