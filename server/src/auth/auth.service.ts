@@ -5,11 +5,11 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { isHttps } from '@viewtube/shared';
 import bcrypt from 'bcryptjs';
-import { randomBytes } from 'crypto';
 import { FastifyReply } from 'fastify';
 import { FastifyRequest } from 'fastify/types/request';
 import { Model } from 'mongoose';
 import { User } from 'server/user/schemas/user.schema';
+import { createRefreshToken } from './create-refresh-token';
 import { Session } from './schemas/session.schema';
 import { setAuthCookies } from './set-auth-cookies';
 
@@ -61,9 +61,7 @@ export class AuthService {
 
   async login(reply: FastifyReply, userId: string, deviceName: string, deviceType: string) {
     const payload = { sub: userId };
-    const rawToken = randomBytes(64).toString('hex');
-    const hashedRefreshToken = await bcrypt.hash(rawToken, 3);
-    const refreshToken = Buffer.from(hashedRefreshToken).toString('base64');
+    const refreshToken = await createRefreshToken();
 
     const accessToken = await this.jwtService.signAsync(payload, {
       secret: this.configService.get('VIEWTUBE_JWT_SECRET')

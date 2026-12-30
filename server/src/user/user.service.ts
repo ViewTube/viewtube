@@ -5,18 +5,21 @@ import {
   InternalServerErrorException,
   NotFoundException
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
+import { isHttps, MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import { ZipArchive } from 'archiver';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import dayjs from 'dayjs';
 import { FastifyReply } from 'fastify';
 import fs from 'fs';
 import humanizeDuration from 'humanize-duration';
 import { Model } from 'mongoose';
 import path from 'path';
-import { SESSION_EXPIRATION } from 'server/auth/constants/session';
+import { SESSION_EXPIRATION, SESSION_MAX_AGE } from 'server/auth/constants/session';
+import { createRefreshToken } from 'server/auth/create-refresh-token';
 import { Session, SessionDocument } from 'server/auth/schemas/session.schema';
+import { setAuthCookies } from 'server/auth/set-auth-cookies';
 import sharp from 'server/common/sharp';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
@@ -35,6 +38,14 @@ import { UserDto } from './user.dto';
 
 const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
+const getSessionExpiry = ({ expiresAt, createdAt }: SessionDocument): Date =>
+  new Date(
+    Math.min(
+      expiresAt.getTime() + SESSION_EXPIRATION * 1000,
+      createdAt.getTime() + SESSION_MAX_AGE * 1000
+    )
+  );
+
 @Injectable()
 export class UserService {
   constructor(
@@ -45,7 +56,8 @@ export class UserService {
     private settingsService: SettingsService,
     private historyService: HistoryService,
     private subscriptionsService: SubscriptionsService,
-    private notificationsService: NotificationsService
+    private notificationsService: NotificationsService,
+    private configService: ConfigService
   ) {}
 
   static getDateString(): string {
@@ -122,7 +134,7 @@ export class UserService {
       deviceType: session.deviceType,
       updatedAt: session.updatedAt,
       current: session.refreshToken === request.cookies?.RefreshToken,
-      expires: dayjs(session.expiresAt).add(SESSION_EXPIRATION, 'seconds').toDate()
+      expires: getSessionExpiry(session)
     }));
   }
 
@@ -135,7 +147,7 @@ export class UserService {
       deviceName: session.deviceName,
       deviceType: session.deviceType,
       updatedAt: session.updatedAt,
-      expires: dayjs(session.expiresAt).add(SESSION_EXPIRATION, 'seconds').toDate(),
+      expires: getSessionExpiry(session),
       current: true
     };
   }
@@ -280,6 +292,8 @@ export class UserService {
       );
     }
 
+    this.assertValidPassword(user.password);
+
     const existingUser: null | User = await this.UserModel.findOne({
       username: { $regex: `^${user.username}$`, $options: 'i' }
     }).exec();
@@ -397,8 +411,24 @@ export class UserService {
     }
   }
 
-  async changePassword(username: string, oldPassword: string, newPassword: string) {
-    const userData = await this.UserModel.findOne({ username: username });
+  private assertValidPassword(password: string) {
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+      throw new HttpException(
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
+        400
+      );
+    }
+  }
+
+  async changePassword(
+    request: ViewTubeRequest,
+    reply: FastifyReply,
+    oldPassword: string,
+    newPassword: string
+  ) {
+    this.assertValidPassword(newPassword);
+
+    const userData = await this.UserModel.findById(request.user.id);
     if (userData) {
       const isValid = await bcrypt.compare(oldPassword, userData.password);
       if (isValid) {
@@ -411,11 +441,29 @@ export class UserService {
         }
         userData.password = hash;
         await userData.save();
+        await this.revokeSessions(request, reply);
       } else {
         throw new HttpException('Old password is not correct', 403);
       }
     } else {
       throw new HttpException('User not found', 404);
+    }
+  }
+
+  // The current session gets a new token, because the old one may be the reason for the password change
+  private async revokeSessions(request: ViewTubeRequest, reply: FastifyReply) {
+    const userId = request.user.id;
+    const refreshToken = await createRefreshToken();
+
+    const currentSession = await this.SessionModel.findOneAndUpdate(
+      { userId, refreshToken: request.cookies.RefreshToken },
+      { refreshToken, expiresAt: Date.now() }
+    ).exec();
+    await this.SessionModel.deleteMany({ userId, refreshToken: { $ne: refreshToken } }).exec();
+
+    if (currentSession) {
+      const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
+      setAuthCookies({ reply, refreshToken, secure });
     }
   }
 }
