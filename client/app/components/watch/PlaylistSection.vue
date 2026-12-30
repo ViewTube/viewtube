@@ -2,7 +2,7 @@
   <div class="playlist-section">
     <div class="info-section">
       <p class="playlist-title">{{ playlist.title }}</p>
-      <p class="playlist-author">{{ playlist.author.name }}</p>
+      <p v-if="playlist.author" class="playlist-author">{{ playlist.author.name }}</p>
       <div class="control-section">
         <nuxt-link
           v-ripple
@@ -61,7 +61,7 @@
     </div>
     <div ref="videoSectionRef" class="video-section">
       <nuxt-link
-        v-for="(video, i) in playlist.items"
+        v-for="(video, i) in playlist.videos"
         :key="i"
         :to="{
           path: getFullPath(),
@@ -79,7 +79,7 @@
           <p v-tippy="video.title" class="title">
             {{ video.title }}
           </p>
-          <p class="author">
+          <p v-if="video.author" class="author">
             {{ video.author.name }}
           </p>
         </div>
@@ -89,10 +89,10 @@
 </template>
 
 <script setup lang="ts">
-import type { Result } from 'ytpl';
+import type { ApiDto } from '@viewtube/shared';
 
 const props = defineProps<{
-  playlist: Result;
+  playlist: ApiDto<'VTPlaylistPageDto'>;
   currentVideoId?: string;
 }>();
 
@@ -117,23 +117,23 @@ if (route.query.reverse === 'true') {
 }
 
 const getPreviousVideoId = (): string => {
-  const currentVideoIndex = props.playlist.items.findIndex(el => el.id === props.currentVideoId);
+  const currentVideoIndex = props.playlist.videos.findIndex(el => el.id === props.currentVideoId);
   if (currentVideoIndex <= 0) {
-    return props.playlist.items[0].id;
+    return props.playlist.videos[0].id;
   }
-  return props.playlist.items[currentVideoIndex - 1].id;
+  return props.playlist.videos[currentVideoIndex - 1].id;
 };
 
 const getNextVideoId = (): string => {
-  const currentVideoIndex = props.playlist.items.findIndex(el => el.id === props.currentVideoId);
+  const currentVideoIndex = props.playlist.videos.findIndex(el => el.id === props.currentVideoId);
 
-  if (currentVideoIndex + 1 === props.playlist.items.length) {
+  if (currentVideoIndex + 1 === props.playlist.videos.length) {
     if (repeatEnabled.value) {
-      return props.playlist.items[0].id;
+      return props.playlist.videos[0].id;
     }
-    return props.playlist.items[currentVideoIndex].id;
+    return props.playlist.videos[currentVideoIndex].id;
   }
-  return props.playlist.items[currentVideoIndex + 1].id;
+  return props.playlist.videos[currentVideoIndex + 1].id;
 };
 
 const onRepeatToggle = () => {
@@ -169,13 +169,13 @@ const toggleQueryParam = (param: string, value: boolean) => {
 const getFullPath = () => route.fullPath;
 
 const playNextVideo = () => {
-  const currentVideoIndex = props.playlist.items.findIndex(el => el.id === props.currentVideoId);
+  const currentVideoIndex = props.playlist.videos.findIndex(el => el.id === props.currentVideoId);
 
   let nextVideoId = getNextVideoId();
 
   if (repeatEnabled.value) {
-    if (currentVideoIndex + 1 === props.playlist.items.length) {
-      nextVideoId = props.playlist.items[0].id;
+    if (currentVideoIndex + 1 === props.playlist.videos.length) {
+      nextVideoId = props.playlist.videos[0].id;
     }
   }
 
@@ -183,7 +183,7 @@ const playNextVideo = () => {
     if (currentVideoIndex - 1 >= 0) {
       nextVideoId = getPreviousVideoId();
     } else if (repeatEnabled.value) {
-      nextVideoId = props.playlist.items[props.playlist.items.length - 1].id;
+      nextVideoId = props.playlist.videos[props.playlist.videos.length - 1].id;
     }
   }
 
@@ -191,7 +191,7 @@ const playNextVideo = () => {
     nextVideoId = getRandomVideoId(currentVideoIndex);
   }
 
-  if (props.playlist.items[currentVideoIndex].id !== nextVideoId) {
+  if (props.playlist.videos[currentVideoIndex].id !== nextVideoId) {
     router.push({
       path: getFullPath(),
       query: { ...route.query, v: nextVideoId }
@@ -200,11 +200,11 @@ const playNextVideo = () => {
 };
 
 const getRandomVideoId = (currentIndex: number) => {
-  const randomIndex = Math.floor(Math.random() * props.playlist.items.length);
+  const randomIndex = Math.floor(Math.random() * props.playlist.videos.length);
   if (randomIndex === currentIndex) {
     return getRandomVideoId(currentIndex);
   }
-  return props.playlist.items[randomIndex].id;
+  return props.playlist.videos[randomIndex].id;
 };
 
 onMounted(() => {

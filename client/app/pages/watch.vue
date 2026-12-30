@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ApiDto, ApiErrorDto } from '@viewtube/shared';
 import dayjs from 'dayjs';
-import type { Result } from 'ytpl';
 import BadgeButton from '~/components/buttons/BadgeButton.vue';
 import SubscribeButton from '~/components/buttons/SubscribeButton.vue';
 import Comment from '~/components/Comment.vue';
@@ -45,7 +44,7 @@ const playlistSectionRef = ref<typeof PlaylistSection>(null);
 
 const dislikeCount = ref<number | null>(null);
 
-const playlist = ref<Result>(null);
+const playlist = ref<ApiDto<'VTPlaylistPageDto'>>(null);
 const loadingVideoInfoStore = useLoadingVideoInfoStore();
 
 const {
@@ -115,12 +114,12 @@ const isAutoplaying = computed(() => {
 
 const nextUpVideo = computed(() => {
   if (playlist.value) {
-    const currentVideoIndex = playlist.value.items.findIndex(el => el.id === video.value.id);
-    if (currentVideoIndex !== -1 && currentVideoIndex + 1 < playlist.value.items.length) {
-      return playlist.value.items[currentVideoIndex + 1];
+    const currentVideoIndex = playlist.value.videos.findIndex(el => el.id === video.value.id);
+    if (currentVideoIndex !== -1 && currentVideoIndex + 1 < playlist.value.videos.length) {
+      return playlist.value.videos[currentVideoIndex + 1];
     }
-    if (currentVideoIndex + 1 === playlist.value.items.length && route.query.repeat === 'true') {
-      return playlist.value.items[0];
+    if (currentVideoIndex + 1 === playlist.value.videos.length && route.query.repeat === 'true') {
+      return playlist.value.videos[0];
     }
   }
   if (video.value) return video.value.recommendedVideos[1];
@@ -198,7 +197,7 @@ const loadMoreComments = () => {
 const loadPlaylist = () => {
   if (!isPlaylist.value) return;
 
-  getPlaylists(route.query.list)
+  getPlaylist(route.query.list.toString())
     .then(response => {
       playlist.value = response;
     })
