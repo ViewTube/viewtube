@@ -8,10 +8,12 @@
   - Used to generate new access token
   - Can be revoked (by deleting from DB)
   - New one saved to DB for every device (session)
+  - Belongs to a user id, not to a username
   - Gets sent via Cookie
 
 - Access token (short lived, 10min)
   - Not stored in DB
+  - Contains the user id
   - Used to authenticate requests
   - Cannot be revoked
   - Gets sent via Cookie
@@ -27,6 +29,12 @@
 
 - New refresh token
 - New access token
+
+## Account deletion
+
+Deletes all sessions of the user. Access tokens cannot be revoked, so every authenticated request looks up the user id
+from the token, and is regarded as unauthenticated if that user no longer exists. A username can therefore be registered
+again without giving the previous owner access.
 
 ## Request to public route
 

@@ -4,8 +4,10 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { isHttps } from '@viewtube/shared';
-import { FastifyReply, FastifyRequest } from 'fastify';
-import { Model } from 'mongoose';
+import { FastifyReply } from 'fastify';
+import { Model, Types } from 'mongoose';
+import { ViewTubeRequest } from 'server/common/viewtube-request';
+import { User } from 'server/user/schemas/user.schema';
 import { BYPASS_AUTH_KEY } from '../decorators/bypass-auth.decorator';
 import { IS_PRIVATE_KEY } from '../decorators/private.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
@@ -19,7 +21,9 @@ export class PublicAuthGuard implements CanActivate {
     private configService: ConfigService,
     private reflector: Reflector,
     @InjectModel(Session.name)
-    private readonly SessionModel: Model<Session>
+    private readonly SessionModel: Model<Session>,
+    @InjectModel(User.name)
+    private readonly UserModel: Model<User>
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -38,73 +42,76 @@ export class PublicAuthGuard implements CanActivate {
     if (isBypassAuth) return true;
     if (isPublic) return true;
 
-    const request = context.switchToHttp().getRequest<FastifyRequest>();
+    const request = context.switchToHttp().getRequest<ViewTubeRequest>();
     const reply = context.switchToHttp().getResponse<FastifyReply>();
     const accessToken = this.extractAccessTokenFromCookie(request);
     const refreshToken = this.extractRefreshTokenFromCookie(request);
 
     if (refreshToken) {
-      const accessPayload = await this.validateToken(accessToken);
+      const user =
+        (await this.findUser(await this.getTokenUserId(accessToken))) ??
+        (await this.refreshSession(refreshToken, reply));
 
-      if (!accessPayload) {
-        const session = await this.SessionModel.findOne({ refreshToken }).exec();
-
-        if (!session) {
-          if (isPrivate) {
-            throw new UnauthorizedException();
-          }
-          return true;
-        }
-
-        const newAccessToken = await this.jwtService.signAsync(
-          { username: session.username },
-          {
-            secret: this.configService.get('VIEWTUBE_JWT_SECRET')
-          }
-        );
-
-        await this.SessionModel.findOneAndUpdate(
-          { refreshToken },
-          {
-            expiresAt: Date.now()
-          }
-        ).exec();
-
-        const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
-        setAuthCookies({
-          reply,
-          accessToken: newAccessToken,
-          secure
-        });
-
-        request['user'] = { username: session.username };
-      } else {
-        request['user'] = accessPayload;
-      }
+      if (user) request.user = user;
     }
-    if (isPrivate && !request['user']) {
+    if (isPrivate && !request.user) {
       throw new UnauthorizedException();
     }
     return true;
   }
 
-  async validateToken(token: string) {
+  private async getTokenUserId(token: string): Promise<string | null> {
     if (!token) return null;
     try {
       const payload = await this.jwtService.verifyAsync(token, {
         secret: this.configService.get('VIEWTUBE_JWT_SECRET')
       });
-      return payload;
+      return payload.sub;
     } catch {
       return null;
     }
   }
 
-  private extractAccessTokenFromCookie(request: FastifyRequest): string | undefined {
+  private async findUser(userId: string | Types.ObjectId): Promise<ViewTubeRequest['user'] | null> {
+    if (!userId) return null;
+
+    const user = await this.UserModel.findById(userId).select('username').lean().exec();
+    return user && { id: user._id.toString(), username: user.username };
+  }
+
+  private async refreshSession(
+    refreshToken: string,
+    reply: FastifyReply
+  ): Promise<ViewTubeRequest['user'] | null> {
+    const session = await this.SessionModel.findOne({ refreshToken }).exec();
+    const user = await this.findUser(session?.userId);
+    if (!user) return null;
+
+    const accessToken = await this.jwtService.signAsync(
+      { sub: user.id },
+      {
+        secret: this.configService.get('VIEWTUBE_JWT_SECRET')
+      }
+    );
+
+    await this.SessionModel.findOneAndUpdate(
+      { refreshToken },
+      {
+        expiresAt: Date.now()
+      }
+    ).exec();
+
+    const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
+    setAuthCookies({ reply, accessToken, secure });
+
+    return user;
+  }
+
+  private extractAccessTokenFromCookie(request: ViewTubeRequest): string | undefined {
     return request.cookies ? request.cookies.AccessToken : undefined;
   }
 
-  private extractRefreshTokenFromCookie(request: FastifyRequest): string | undefined {
+  private extractRefreshTokenFromCookie(request: ViewTubeRequest): string | undefined {
     return request.cookies ? request.cookies.RefreshToken : undefined;
   }
 }

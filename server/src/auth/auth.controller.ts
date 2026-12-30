@@ -23,10 +23,11 @@ export class AuthController {
       throw new UnauthorizedException('Invalid username or password');
     }
 
-    await this.authService.login(reply, user.username, deviceName, deviceType);
+    await this.authService.login(reply, user.id, deviceName, deviceType);
     reply.code(204);
   }
 
+  @Public()
   @Post('logout')
   logout(@Res() reply: FastifyReply, @Req() request: FastifyRequest) {
     this.authService.logout(reply, request);

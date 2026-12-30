@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 import { SESSION_EXPIRATION } from '../constants/session';
 
 export type SessionDocument = Session & Document & { updatedAt: Date; createdAt: Date };
@@ -9,8 +9,8 @@ export class Session extends Document {
   @Prop({ index: { unique: true }, required: true })
   refreshToken: string;
 
-  @Prop({ required: true })
-  username: string;
+  @Prop({ required: true, type: MongooseSchema.Types.ObjectId })
+  userId: Types.ObjectId;
 
   @Prop({ required: true, type: Date, expires: SESSION_EXPIRATION })
   expiresAt: Date;
