@@ -1,3 +1,4 @@
+import { SessionRecord, SessionService, SignInService } from '@nestjs/authentication';
 import {
   BadRequestException,
   HttpException,
@@ -5,9 +6,8 @@ import {
   InternalServerErrorException,
   NotFoundException
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
-import { isHttps, MIN_PASSWORD_LENGTH } from '@viewtube/shared';
+import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import { ZipArchive } from 'archiver';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
@@ -16,10 +16,9 @@ import fs from 'fs';
 import humanizeDuration from 'humanize-duration';
 import { Model } from 'mongoose';
 import path from 'path';
-import { SESSION_EXPIRATION, SESSION_MAX_AGE } from 'server/auth/constants/session';
-import { createRefreshToken } from 'server/auth/create-refresh-token';
-import { Session, SessionDocument } from 'server/auth/schemas/session.schema';
-import { setAuthCookies } from 'server/auth/set-auth-cookies';
+import { SESSION_IDLE_TTL } from 'server/auth/constants/session';
+import { MongoSessionStore } from 'server/auth/session/mongo-session.store';
+import { SessionDevice, toSessionDevice } from 'server/auth/session/session-device';
 import sharp from 'server/common/sharp';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
@@ -38,26 +37,29 @@ import { UserDto } from './user.dto';
 
 const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
-const getSessionExpiry = ({ expiresAt, createdAt }: SessionDocument): Date =>
-  new Date(
-    Math.min(
-      expiresAt.getTime() + SESSION_EXPIRATION * 1000,
-      createdAt.getTime() + SESSION_MAX_AGE * 1000
-    )
-  );
+const toSessionDto = (
+  { id, lastActiveAt, expiresAt, metadata }: SessionRecord,
+  currentSession: SessionRecord
+): SessionDto => ({
+  id,
+  ...(metadata as SessionDevice),
+  lastActiveAt,
+  expires: new Date(Math.min(expiresAt.getTime(), lastActiveAt.getTime() + SESSION_IDLE_TTL)),
+  current: id === currentSession.id
+});
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectModel(User.name)
     private readonly UserModel: Model<User>,
-    @InjectModel(Session.name)
-    private readonly SessionModel: Model<SessionDocument>,
     private settingsService: SettingsService,
     private historyService: HistoryService,
     private subscriptionsService: SubscriptionsService,
     private notificationsService: NotificationsService,
-    private configService: ConfigService
+    private sessionService: SessionService,
+    private signInService: SignInService,
+    private sessionStore: MongoSessionStore
   ) {}
 
   static getDateString(): string {
@@ -125,63 +127,36 @@ export class UserService {
     }
   }
 
-  async getSessions(request: ViewTubeRequest): Promise<Array<SessionDto>> {
-    const sessions = await this.SessionModel.find({ userId: request.user.id }).exec();
+  async getSessions({ user, session }: ViewTubeRequest): Promise<Array<SessionDto>> {
+    const sessions = await this.sessionService.list(user.id);
 
-    return sessions.map(session => ({
-      id: session._id?.toString(),
-      deviceName: session.deviceName,
-      deviceType: session.deviceType,
-      updatedAt: session.updatedAt,
-      current: session.refreshToken === request.cookies?.RefreshToken,
-      expires: getSessionExpiry(session)
-    }));
+    return sessions.map(userSession => toSessionDto(userSession, session));
   }
 
-  async getCurrentSession(request: ViewTubeRequest): Promise<SessionDto> {
-    const refreshToken = request.cookies.RefreshToken;
-    const session = await this.SessionModel.findOne({ refreshToken }).exec();
-
-    return {
-      id: session._id?.toString(),
-      deviceName: session.deviceName,
-      deviceType: session.deviceType,
-      updatedAt: session.updatedAt,
-      expires: getSessionExpiry(session),
-      current: true
-    };
+  getCurrentSession({ session }: ViewTubeRequest): SessionDto {
+    return toSessionDto(session, session);
   }
 
   async renameSession(
-    request: ViewTubeRequest,
+    { user, session }: ViewTubeRequest,
     sessionId: string,
     deviceName: string,
     deviceType: string
-  ) {
-    const session = await this.SessionModel.findOneAndUpdate(
-      {
-        _id: sessionId,
-        userId: request.user.id
-      },
-      {
-        deviceName,
-        deviceType
-      }
-    ).exec();
+  ): Promise<SessionDto> {
+    const renamedSession = await this.sessionStore.updateMetadata(
+      sessionId,
+      user.id,
+      toSessionDevice(deviceName, deviceType)
+    );
+    if (!renamedSession) throw new NotFoundException('Session not found');
 
-    return {
-      id: session._id,
-      deviceName: session.deviceName,
-      deviceType: session.deviceType,
-      updatedAt: session.updatedAt
-    };
+    return toSessionDto(renamedSession, session);
   }
 
-  async deleteSession(request: ViewTubeRequest, sessionId: string) {
-    await this.SessionModel.findOneAndDelete({
-      _id: sessionId,
-      userId: request.user.id
-    }).exec();
+  async revokeSession({ user }: ViewTubeRequest, sessionId: string): Promise<void> {
+    if (!(await this.sessionService.revoke(sessionId, { userId: user.id }))) {
+      throw new NotFoundException('Session not found');
+    }
   }
 
   async saveProfileImage(request: ViewTubeRequest) {
@@ -333,7 +308,7 @@ export class UserService {
       }
 
       await this.notificationsService.deleteAllNotifications(username);
-      await this.SessionModel.deleteMany({ userId: id }).exec();
+      await this.signInService.signOutEverywhere(id);
       const subscriptions = await this.subscriptionsService.deleteAllSubscribedChannels(username);
       const history = await this.historyService.deleteCompleteHistory(username);
       const settings = await this.settingsService.deleteSettings(username);
@@ -420,12 +395,7 @@ export class UserService {
     }
   }
 
-  async changePassword(
-    request: ViewTubeRequest,
-    reply: FastifyReply,
-    oldPassword: string,
-    newPassword: string
-  ) {
+  async changePassword(request: ViewTubeRequest, oldPassword: string, newPassword: string) {
     this.assertValidPassword(newPassword);
 
     const userData = await this.UserModel.findById(request.user.id);
@@ -441,7 +411,7 @@ export class UserService {
         }
         userData.password = hash;
         await userData.save();
-        await this.revokeSessions(request, reply);
+        await this.renewSessions(request.user.id);
       } else {
         throw new HttpException('Old password is not correct', 403);
       }
@@ -451,19 +421,8 @@ export class UserService {
   }
 
   // The current session gets a new token, because the old one may be the reason for the password change
-  private async revokeSessions(request: ViewTubeRequest, reply: FastifyReply) {
-    const userId = request.user.id;
-    const refreshToken = await createRefreshToken();
-
-    const currentSession = await this.SessionModel.findOneAndUpdate(
-      { userId, refreshToken: request.cookies.RefreshToken },
-      { refreshToken, expiresAt: Date.now() }
-    ).exec();
-    await this.SessionModel.deleteMany({ userId, refreshToken: { $ne: refreshToken } }).exec();
-
-    if (currentSession) {
-      const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
-      setAuthCookies({ reply, refreshToken, secure });
-    }
+  private async renewSessions(userId: string) {
+    const rotatedSession = await this.signInService.rotateSession();
+    await this.sessionService.revokeAll(userId, { except: rotatedSession?.session.id });
   }
 }

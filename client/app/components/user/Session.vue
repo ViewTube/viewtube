@@ -17,16 +17,16 @@ const { editSession: editUserSession } = useEditSession();
 const { createMessage } = useMessagesStore();
 const { deviceTypes } = useDeviceType();
 
-const updatedAt = computed(() => {
+const lastActiveAt = computed(() => {
   const now = dayjs();
-  const date = dayjs(props.session.updatedAt);
+  const date = dayjs(props.session.lastActiveAt);
 
   const dateMs = now.valueOf() - date.valueOf();
   if (dateMs < 1000 * 60 * 10) {
     return 'just now';
   }
 
-  return `${humanizeDateString(props.session.updatedAt)} ago`;
+  return `${humanizeDateString(props.session.lastActiveAt)} ago`;
 });
 const expires = computed(() => humanizeDateString(props.session.expires));
 
@@ -114,7 +114,7 @@ const editSession = (newName: string, newDeviceType: string) => {
         <span>{{ session.deviceName }}</span>
       </div>
       <div class="session-last-used">
-        <span>Last used {{ updatedAt }} · Expires in {{ expires }}</span>
+        <span>Last used {{ lastActiveAt }} · Expires in {{ expires }}</span>
       </div>
     </div>
     <button class="session-edit" @click="openEditPrompt">

@@ -7,22 +7,19 @@ import { logger } from 'server/common/logger';
 import { VapidKeys, generateVAPIDKeys } from 'web-push';
 
 type ConfigurationType = {
-  jwtKey?: string;
   publicVapidKey?: string;
   privateVapidKey?: string;
 };
 
 @Injectable()
 export class ConfigurationService {
-  static jwtKey: string;
   static publicVapidKey: string;
   static privateVapidKey: string;
 
   static async initializeEnvironment(): Promise<void> {
-    if (this.jwtKey && this.publicVapidKey && this.privateVapidKey) {
+    if (this.publicVapidKey && this.privateVapidKey) {
       return;
     }
-    const envJwtKey = process.env.VIEWTUBE_JWT_SECRET;
     const envPublicVapidKey = process.env.VIEWTUBE_PUBLIC_VAPID;
     const envPrivateVapidKey = process.env.VIEWTUBE_PRIVATE_VAPID;
 
@@ -33,19 +30,6 @@ export class ConfigurationService {
     }
 
     let hasNewKeys = false;
-
-    const savedJwtKey = savedConfiguration.jwtKey;
-
-    if (envJwtKey) {
-      this.jwtKey = envJwtKey;
-    } else if (savedJwtKey) {
-      this.jwtKey = savedJwtKey;
-    } else {
-      const newJwtKey = crypto.randomBytes(128).toString('base64');
-      this.jwtKey = newJwtKey;
-      savedConfiguration.jwtKey = newJwtKey;
-      hasNewKeys = true;
-    }
 
     let newVapidKeys: VapidKeys = null;
 
@@ -77,7 +61,6 @@ export class ConfigurationService {
       hasNewKeys = true;
     }
 
-    process.env.VIEWTUBE_JWT_SECRET = this.jwtKey;
     process.env.VIEWTUBE_PUBLIC_VAPID = this.publicVapidKey;
     process.env.VIEWTUBE_PRIVATE_VAPID = this.privateVapidKey;
 

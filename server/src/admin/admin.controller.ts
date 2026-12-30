@@ -8,7 +8,7 @@ import {
   StreamableFile,
   UseGuards
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { AdminGuard } from 'server/auth/guards/admin.guard';
 import { UserprofileDto } from 'server/user/dto/userprofile.dto';
@@ -21,7 +21,7 @@ import { ServerSettingsDto } from './dto/server-settings.dto';
 @ApiTags('Admin')
 @UseGuards(AdminGuard)
 @Private()
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Controller('admin')
 export class AdminController {
   constructor(private adminService: AdminService) {}

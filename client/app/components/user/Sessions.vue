@@ -9,7 +9,7 @@ const sessions = computed(() => {
     data.value
       ?.filter(el => !el.current)
       .sort((a, b) => {
-        return dayjs(b.updatedAt).valueOf() - dayjs(a.updatedAt).valueOf();
+        return dayjs(b.lastActiveAt).valueOf() - dayjs(a.lastActiveAt).valueOf();
       }) ?? [];
   return [currentSession, ...sortedSessions].filter(Boolean);
 });

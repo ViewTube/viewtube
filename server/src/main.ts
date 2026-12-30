@@ -1,4 +1,3 @@
-import FastifyCookie from '@fastify/cookie';
 import FastifyHelmet from '@fastify/helmet';
 import FastifyMultipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
@@ -6,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { isHttps } from '@viewtube/shared';
+import { isHttps, SESSION_COOKIE_NAMES } from '@viewtube/shared';
 import cluster from 'cluster';
 import cookieParser from 'cookie-parser';
 import fs from 'fs';
@@ -109,7 +108,6 @@ const bootstrap = async () => {
     });
   }
 
-  await registerFastifyPlugin(app, FastifyCookie);
   fastify.addHook('onSend', async (_request, reply) => {
     if (reply.hasHeader('set-cookie')) reply.header('cache-control', 'private, no-store');
   });
@@ -143,7 +141,7 @@ const bootstrap = async () => {
     .setDescription('ViewTube, an alternative YouTube frontend.')
     .setVersion(`Version ${version}`)
     .setLicense('AGPLv3', 'https://raw.githubusercontent.com/viewtube/viewtube/development/LICENSE')
-    .addBearerAuth()
+    .addCookieAuth(SESSION_COOKIE_NAMES.secure)
     .build();
 
   await SwaggerModule.loadPluginMetadata(metadata);

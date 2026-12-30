@@ -1,3 +1,4 @@
+import { SessionRecord } from '@nestjs/authentication';
 import { FastifyRequest } from 'fastify';
 
 export interface ViewTubeRequest extends FastifyRequest {
@@ -5,4 +6,5 @@ export interface ViewTubeRequest extends FastifyRequest {
     id: string;
     username: string;
   };
+  session?: SessionRecord;
 }

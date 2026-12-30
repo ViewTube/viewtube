@@ -1,74 +1,48 @@
-# Concept for session management
+# Sessions
 
-## Parts
+Logins are server-side sessions, managed by
+[`@nestjs/authentication`](https://docs.nestjs.com/security/authentication). ViewTube adds:
 
-- Refresh token (long lived, 7 days)
+| File                               | Purpose                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `session/session-options.ts`       | Lifetimes, cookie attributes and trusted origins                                      |
+| `session/mongo-session.store.ts`   | Stores sessions in the `user-sessions` collection                                     |
+| `session/session-auth.provider.ts` | Loads the user of a session                                                           |
+| `guards/session.guard.ts`          | Replaces the guard of the package, which cannot require a login everywhere at runtime |
 
-  - Stored in DB
-  - Used to generate new access token
-  - Expires 7 days after it was last used, and at most 1 year after the login
-  - Can be revoked (by deleting from DB)
-  - New one saved to DB for every device (session)
-  - Belongs to a user id, not to a username
-  - Gets sent via Cookie
+| Term            | Meaning                                                                               |
+| --------------- | ------------------------------------------------------------------------------------- |
+| Session token   | 256 random bits. Only exists in the session cookie.                                   |
+| Session cookie  | `__Host-sid` if `VIEWTUBE_SECURE` is set in production, otherwise `sid`               |
+| Session id      | SHA-256 of the token, so a leaked database cannot be used to log in                   |
+| Idle timeout    | A session ends 7 days after `lastActiveAt`, which is updated at most every 10 minutes |
+| Absolute expiry | A session ends 1 year after the login (`expiresAt`), however active it is             |
+| Metadata        | Name and type of the device                                                           |
 
-- Access token (short lived, 10min)
-  - Not stored in DB
-  - Contains the user id
-  - Used to authenticate requests
-  - Cannot be revoked
-  - Gets sent via Cookie
+| Event            | Effect                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| Login            | Creates a session and ends the one this browser had before                           |
+| Logout           | Ends the session                                                                     |
+| Device removed   | Ends its session                                                                     |
+| Password change  | The current session gets a new token, so a stolen one stops working. All others end. |
+| Account deletion | Ends all sessions                                                                    |
 
-## Login
+A session that ended is rejected from the next request on.
 
-### Receives
+## Routes
 
-- Username
-- Password
+| Decorator       | Without a valid session                               |
+| --------------- | ----------------------------------------------------- |
+| none            | Runs without `request.user`                           |
+| `@Private()`    | 401                                                   |
+| `@Public()`     | The session is never looked up                        |
+| `@BypassAuth()` | Like `@Public()`, unless login is required everywhere |
 
-### Returns
+If login is required everywhere, every route except `@Public()` answers with 401.
 
-- New refresh token
-- New access token
+## Requests from other origins
 
-## Password change
-
-Deletes all other sessions of the user. The current session stays, but gets a new refresh token, so a stolen copy of the
-old one stops working. Access tokens that were already issued work until they expire.
-
-## Account deletion
-
-Deletes all sessions of the user. Access tokens cannot be revoked, so every authenticated request looks up the user id
-from the token, and is regarded as unauthenticated if that user no longer exists. A username can therefore be registered
-again without giving the previous owner access.
-
-## Request to public route
-
-### Receives
-
-- Access token?
-- Refresh token?
-
-If access token and refresh token are both present, the access token is validated.
-
-If the access token is invalid, the refresh token is validated. If the refresh token is valid, the access token is refreshed, the ttl on the session is extended and the refresh token cookie is renewed for another 7 days, and the request is enhanced with user data and returned.
-if the refresh token is invalid, the request is regarded as unauthenticated and returned without user data.
-
-If the access token is valid, the request is enhanced with user data and returned.
-
-If neither token are present, the request is regarded as unauthenticated and returned without user data.
-
-### Returns
-
-- Data (enhanced with user data if authenticated)
-
-## Request to authenticated route
-
-### Receives
-
-- Access token
-
-### Returns
-
-- Authenticated data
-- 401 if access token is invalid (e.g. expired)
+The session cookie is ignored on writes (anything but `GET`, `HEAD` and `OPTIONS`) from another origin, and a login from
+there gets a 403. `VIEWTUBE_CORS_ORIGIN` is the only exception. Without the `Sec-Fetch-Site` header, which browsers only
+send over https and to localhost, the `Origin` header has to match `Host`. A reverse proxy in front of a plain http
+instance must therefore not change `Host`.

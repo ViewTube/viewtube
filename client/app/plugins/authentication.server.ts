@@ -4,9 +4,9 @@ import { useUserStore } from '~/store/user';
 export default defineNuxtPlugin(async nuxtApp => {
   const userStore = useUserStore(nuxtApp.$pinia as Pinia);
 
-  const refreshToken = useCookie('RefreshToken');
+  const sessionCookie = useSessionCookie();
 
-  if (refreshToken.value && !userStore.triedLogin) {
+  if (sessionCookie && !userStore.triedLogin) {
     await userStore.getUser();
   }
 });

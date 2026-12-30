@@ -13,7 +13,7 @@ import {
   Res,
   StreamableFile
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
@@ -23,7 +23,7 @@ import { UserprofileDetailsDto } from './dto/userprofile-details.dto';
 import { UserService } from './user.service';
 
 @ApiTags('User')
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Private()
 @Controller('user')
 export class UserController {
@@ -45,7 +45,7 @@ export class UserController {
   }
 
   @Get('sessions/current')
-  getCurrentSession(@Req() request: ViewTubeRequest): Promise<SessionDto> {
+  getCurrentSession(@Req() request: ViewTubeRequest): SessionDto {
     return this.userService.getCurrentSession(request);
   }
 
@@ -55,13 +55,13 @@ export class UserController {
     @Param('id') id: string,
     @Body('deviceName') deviceName: string,
     @Body('deviceType') deviceType: string
-  ) {
+  ): Promise<SessionDto> {
     return this.userService.renameSession(request, id, deviceName, deviceType);
   }
 
   @Delete('sessions/:id')
-  deleteSession(@Req() request: ViewTubeRequest, @Param('id') id: string) {
-    return this.userService.deleteSession(request, id);
+  deleteSession(@Req() request: ViewTubeRequest, @Param('id') id: string): Promise<void> {
+    return this.userService.revokeSession(request, id);
   }
 
   @Get('export')
@@ -105,10 +105,9 @@ export class UserController {
   @HttpCode(201)
   async changePassword(
     @Req() request: ViewTubeRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
     @Body('oldPassword') oldPassword: string,
     @Body('newPassword') newPassword: string
   ): Promise<void> {
-    await this.userService.changePassword(request, reply, oldPassword, newPassword);
+    await this.userService.changePassword(request, oldPassword, newPassword);
   }
 }

@@ -109,10 +109,10 @@ request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
   into stable `VT*Dto` shapes by `converter/<kind>/*.converter.ts`, which delegate every field to a
   small `*.extractors.ts` function, typed against a permissive `*SourceApproximation` type. When
   YouTube changes a renderer, fix the extractor — not the callers.
-- `auth/` — JWT access token (10 min) + DB-backed refresh token (7 days), both in cookies.
-  `PublicAuthGuard` runs globally and silently upgrades a request to authenticated when only the
-  refresh token is valid; route behavior is selected with the `@Public()`, `@Private()` and
-  `@BypassAuth()` decorators. See `server/src/auth/SESSION.md`.
+- `auth/` — server-side sessions through `@nestjs/authentication`, stored in MongoDB. Its own guard is
+  off: `SessionGuard` runs globally and sets `request.user` and `request.session`; route behavior is
+  selected with the `@Public()`, `@Private()` and `@BypassAuth()` decorators from `auth/decorators/`,
+  not the ones from the package. See `server/src/auth/SESSION.md`.
 - `user/` — accounts, `settings`, `history`, `subscriptions` (a scheduled task polls subscribed
   channels), `notifications` (web-push).
 - `admin/` — server settings (registration toggle, require-login-everywhere), plus blocked videos and
@@ -122,7 +122,7 @@ request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
 - `setup/` — while no user has the admin role, every page redirects to `/setup` and registration is
   closed. The wizard needs the token from the server log. In dev the redirect does not work, because
   the client is a separate process: open `/setup` yourself.
-- Config: Joi-validated env (`env.validation.ts`); JWT and VAPID keys are auto-generated and
+- Config: Joi-validated env (`env.validation.ts`); VAPID keys are auto-generated and
   persisted to the data directory by `ConfigurationService` if not provided. Redis holds both the
   cache-manager cache and the Bull queues (db 1). `VIEWTUBE_CLUSTERED` enables `AppClusterService`.
 - Path aliases inside `server/`: `server/*` -> `src/*`, `common/*` -> `src/common/*`.
@@ -170,7 +170,7 @@ The steps span three workspaces, so the whole path in one place:
    schema.
 2. **Controller** — annotate with `@ApiTags(...)` and `@Controller('<feature>')`, and give the
    handler an explicit `Promise<SomeDto>` return type. Auth is opt-out, not opt-in:
-   `PublicAuthGuard` runs globally, so reach for `@Public()`, `@Private()` or `@BypassAuth()`
+   `SessionGuard` runs globally, so reach for `@Public()`, `@Private()` or `@BypassAuth()`
    deliberately. Take `ViewTubeRequest` (not `FastifyRequest`) when you need `request.user`, and
    `@Res({ passthrough: true })` when you only want to set headers.
 3. **Register** — a new module must be added to _both_ `imports` and the `prefixApi([...])` list in
