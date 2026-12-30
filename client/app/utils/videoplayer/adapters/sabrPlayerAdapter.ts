@@ -37,13 +37,16 @@ const manifestFormatId = (format: SabrFormat): string => {
   return !format.width && format.isVb ? `${base}-vb` : base;
 };
 
+/** `sabr` is included because Shaka looks up the scheme before request filters rewrite the URI. */
+const SCHEMES = ['http', 'https', 'sabr'];
+
 /** Shaka's scheme registry is global, so only the adapter that registered last unregisters. */
 let schemeOwner: symbol | null = null;
 
 /**
- * Bridges Shaka to googlevideo's SABR streaming adapter by owning Shaka's http/https scheme
- * handler, which decodes UMP responses into media. Adapted from LuanRT/googlevideo's
- * examples/sabr-shaka-example, without its browser-extension proxy hooks.
+ * Bridges Shaka to googlevideo's SABR streaming adapter by owning Shaka's scheme handlers, which
+ * decode UMP responses into media. Adapted from LuanRT/googlevideo's examples/sabr-shaka-example,
+ * without its browser-extension proxy hooks.
  */
 export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   /**
@@ -61,6 +64,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   private responseFilter?: shaka.extern.ResponseFilter;
   private lastActiveVariant?: shaka.extern.Track;
   private readonly schemeToken = Symbol('sabr-scheme');
+  private readonly sabrUris = new WeakMap<shaka.extern.Request, string>();
 
   initialize(
     player: shaka.Player,
@@ -75,7 +79,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
       throw new Error('SABR playback requires the Fetch API');
     }
 
-    for (const scheme of ['http', 'https']) {
+    for (const scheme of SCHEMES) {
       shaka.net.NetworkingEngine.registerScheme(
         scheme,
         this.parseRequest.bind(this),
@@ -133,10 +137,15 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
 
     this.requestFilter = async (type, request, context) => {
       if (type !== shaka.net.NetworkingEngine.RequestType.SEGMENT) return;
-      if (!isGoogleVideoURL(request.uris[0])) return;
+
+      // Shaka runs filters again on a retry, when the URI is already the rewritten one.
+      // googlevideo needs the original to build a new SABR request.
+      if (request.uris[0].startsWith('sabr://')) this.sabrUris.set(request, request.uris[0]);
+      const url = this.sabrUris.get(request) ?? request.uris[0];
+      if (!isGoogleVideoURL(url)) return;
 
       const modified = await interceptor({
-        url: request.uris[0],
+        url,
         method: request.method,
         headers: request.headers,
         body: request.body,
@@ -215,8 +224,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
     }
 
     if (schemeOwner === this.schemeToken) {
-      shaka.net.NetworkingEngine.unregisterScheme('http');
-      shaka.net.NetworkingEngine.unregisterScheme('https');
+      for (const scheme of SCHEMES) shaka.net.NetworkingEngine.unregisterScheme(scheme);
       schemeOwner = null;
     }
 

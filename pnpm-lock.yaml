@@ -42,8 +42,8 @@ importers:
         specifier: 5.2.0
         version: 5.2.0
       shaka-player:
-        specifier: 4.16.61
-        version: 4.16.61
+        specifier: 5.4.0
+        version: 5.4.0
     devDependencies:
       '@iconify-json/mdi':
         specifier: 1.2.3
@@ -7490,8 +7490,8 @@ packages:
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
 
-  shaka-player@4.16.61:
-    resolution: {integrity: sha512-/cBdbtcbAFaMpkzBJi6LZsF3sMeevaEnFNxcHcX/g+cNf6tCpx+9i3DTVX9ICTwQm2tZtSLf08F73NkJOqyuGQ==}
+  shaka-player@5.4.0:
+    resolution: {integrity: sha512-Tgf52Nh+ui9rdRC47Noqeb/ii2bUYQl3WoqgqvJgpEnBkaUftScqAY37JYOGu8uXdGXGqaamCnpE9/opR+jdnA==}
     engines: {node: '>=18'}
 
   sharp@0.35.6:
@@ -16403,7 +16403,7 @@ snapshots:
 
   setprototypeof@1.2.0: {}
 
-  shaka-player@4.16.61: {}
+  shaka-player@5.4.0: {}
 
   sharp@0.35.6(@types/node@26.6.12):
     dependencies:
