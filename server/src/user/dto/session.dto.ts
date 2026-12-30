@@ -2,7 +2,7 @@ export class SessionDto {
   id: string;
   deviceName: string;
   deviceType: string;
-  updatedAt: Date;
+  lastActiveAt: Date;
   expires: Date;
   current: boolean;
 }

@@ -1,28 +1,33 @@
+import type { MfaState } from '@nestjs/authentication';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Schema as MongooseSchema, Types } from 'mongoose';
-import { SESSION_EXPIRATION, SESSION_MAX_AGE } from '../constants/session';
+import { Schema as MongooseSchema } from 'mongoose';
+import { SESSION_IDLE_TTL } from '../constants/session';
 
-export type SessionDocument = Session & Document & { updatedAt: Date };
+/** `SessionRecord` of `@nestjs/authentication`, with `id` as `_id`. */
+@Schema({ versionKey: false })
+export class Session {
+  /** SHA-256 of the session token. The token itself is never stored. */
+  @Prop({ required: true, type: String })
+  _id: string;
 
-@Schema({ timestamps: true })
-export class Session extends Document {
-  @Prop({ index: { unique: true }, required: true })
-  refreshToken: string;
+  @Prop({ required: true, index: true })
+  userId: string;
 
-  @Prop({ required: true, type: MongooseSchema.Types.ObjectId })
-  userId: Types.ObjectId;
-
-  @Prop({ required: true, type: Date, expires: SESSION_EXPIRATION })
-  expiresAt: Date;
-
-  @Prop({ type: Date, immutable: true, expires: SESSION_MAX_AGE })
+  @Prop({ required: true, type: Date })
   createdAt: Date;
 
-  @Prop({ required: true })
-  deviceName: string;
+  /** Absolute expiry: activity never extends a session past this. */
+  @Prop({ required: true, type: Date, expires: 0 })
+  expiresAt: Date;
 
-  @Prop({ required: true })
-  deviceType: string;
+  @Prop({ required: true, type: Date, expires: SESSION_IDLE_TTL / 1000 })
+  lastActiveAt: Date;
+
+  @Prop({ type: String })
+  mfa?: MfaState;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  metadata?: Record<string, unknown>;
 }
 
 export const SessionSchema = SchemaFactory.createForClass(Session);

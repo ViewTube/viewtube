@@ -9,7 +9,7 @@ import {
   Query,
   Req
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { HistoryResponseDto } from './dto/history-response.dto';
@@ -17,7 +17,7 @@ import { VideoVisitDto } from './dto/video-visit.dto';
 import { HistoryService } from './history.service';
 
 @ApiTags('User')
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Private()
 @Controller('user/history')
 export class HistoryController {

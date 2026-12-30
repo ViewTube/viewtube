@@ -1,6 +1,5 @@
-import { Body, Controller, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { FastifyReply, FastifyRequest } from 'fastify';
 import { AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
 
@@ -11,25 +10,25 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @HttpCode(204)
   async login(
-    @Res({ passthrough: true }) reply: FastifyReply,
     @Body('username') username: string,
     @Body('password') password: string,
     @Body('deviceName') deviceName: string,
     @Body('deviceType') deviceType: string
-  ) {
+  ): Promise<void> {
     const user = await this.authService.validateUser(username, password);
     if (!user) {
       throw new UnauthorizedException('Invalid username or password');
     }
 
-    await this.authService.login(reply, user.id, deviceName, deviceType);
-    reply.code(204);
+    await this.authService.login(user.id, deviceName, deviceType);
   }
 
   @Public()
   @Post('logout')
-  logout(@Res() reply: FastifyReply, @Req() request: FastifyRequest) {
-    this.authService.logout(reply, request);
+  @HttpCode(204)
+  async logout(): Promise<void> {
+    await this.authService.logout();
   }
 }

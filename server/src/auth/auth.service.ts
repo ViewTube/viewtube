@@ -1,27 +1,17 @@
-import { SerializeOptions } from '@fastify/cookie';
+import { SignInService } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
-import { isHttps } from '@viewtube/shared';
 import bcrypt from 'bcryptjs';
-import { FastifyReply } from 'fastify';
-import { FastifyRequest } from 'fastify/types/request';
 import { Model } from 'mongoose';
 import { User } from 'server/user/schemas/user.schema';
-import { createRefreshToken } from './create-refresh-token';
-import { Session } from './schemas/session.schema';
-import { setAuthCookies } from './set-auth-cookies';
+import { toSessionDevice } from './session/session-device';
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectModel(User.name)
     private readonly UserModel: Model<User>,
-    @InjectModel(Session.name)
-    private readonly SessionModel: Model<Session>,
-    private jwtService: JwtService,
-    private configService: ConfigService
+    private signInService: SignInService
   ) {}
 
   async validateUser(username: string, pw: string) {
@@ -39,51 +29,14 @@ export class AuthService {
     }
   }
 
-  async logout(reply: FastifyReply, request: FastifyRequest) {
-    const refreshToken = request.cookies?.RefreshToken;
-
-    await this.SessionModel.findOneAndDelete({ refreshToken }).exec();
-
-    const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
-
-    const deleteCookie: SerializeOptions = {
-      httpOnly: true,
-      path: '/',
-      maxAge: 0,
-      secure: secure ?? undefined,
-      sameSite: secure ? 'none' : 'lax'
-    };
-
-    reply.setCookie('AccessToken', '', deleteCookie);
-    reply.setCookie('RefreshToken', '', deleteCookie);
-    reply.code(204).send();
+  async login(userId: string, deviceName: string, deviceType: string): Promise<void> {
+    await this.signInService.signIn(userId, {
+      method: 'password',
+      metadata: toSessionDevice(deviceName, deviceType)
+    });
   }
 
-  async login(reply: FastifyReply, userId: string, deviceName: string, deviceType: string) {
-    const payload = { sub: userId };
-    const refreshToken = await createRefreshToken();
-
-    const accessToken = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('VIEWTUBE_JWT_SECRET')
-    });
-
-    const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
-
-    const session = new this.SessionModel({
-      userId,
-      deviceName,
-      deviceType,
-      refreshToken,
-      expiresAt: Date.now()
-    });
-
-    await session.save();
-
-    setAuthCookies({
-      reply,
-      accessToken,
-      refreshToken,
-      secure
-    });
+  async logout(): Promise<void> {
+    await this.signInService.signOut();
   }
 }

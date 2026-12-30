@@ -32,8 +32,7 @@ type HTTPMethods =
   | 'options';
 
 export const useVtFetch = () => {
-  const refreshToken = useCookie('RefreshToken');
-  const accessToken = useCookie('AccessToken');
+  const sessionCookie = useSessionCookie();
   const settings = useCookie('settings');
   const nuxtApp = useNuxtApp();
 
@@ -61,8 +60,7 @@ export const useVtFetch = () => {
 
     if (import.meta.server && !options?.external) {
       const cookieHeader = Object.entries({
-        RefreshToken: refreshToken.value,
-        AccessToken: accessToken.value,
+        ...(sessionCookie && { [sessionCookie.name]: sessionCookie.value }),
         settings: settings.value
       })
         .map(([key, value]) => {
@@ -77,10 +75,7 @@ export const useVtFetch = () => {
     }
 
     if (import.meta.server && !options?.external && global?.nestApp) {
-      const requestUrl = withQuery(request.toString(), {
-        ...(requestOptions.query ?? {}),
-        ...(requestOptions.params ?? {})
-      });
+      const requestUrl = withQuery(request.toString(), requestOptions.query ?? {});
 
       const response = await global.nestApp.inject({
         method: (requestOptions.method ?? 'GET') as HTTPMethods,

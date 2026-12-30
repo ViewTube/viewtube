@@ -10,7 +10,7 @@ import {
   Query,
   Req
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ViewTubeRequest } from 'common/viewtube-request';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
@@ -21,7 +21,7 @@ import { SubscriptionStatusDto } from './dto/subscription-status.dto';
 import { SubscriptionsService } from './subscriptions.service';
 
 @ApiTags('User')
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Private()
 @Controller('user/subscriptions')
 export class SubscriptionsController {

@@ -1,13 +1,13 @@
 import { Body, Controller, Post, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import * as webPush from 'web-push';
 import { NotificationsService } from './notifications.service';
 
 @ApiTags('User')
-@ApiBearerAuth()
+@ApiCookieAuth()
 @Private()
 @Controller('user/notifications')
 export class NotificationsController {
@@ -16,7 +16,7 @@ export class NotificationsController {
     private notificationsService: NotificationsService
   ) {}
 
-  @ApiBearerAuth()
+  @ApiCookieAuth()
   @Post('subscribe')
   async subscribeToNotifications(
     @Body() subscription: webPush.PushSubscription,

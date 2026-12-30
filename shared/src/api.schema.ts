@@ -1129,7 +1129,7 @@ export interface components {
             deviceName: string;
             deviceType: string;
             /** Format: date-time */
-            updatedAt: string;
+            lastActiveAt: string;
             /** Format: date-time */
             expires: string;
             current: boolean;
@@ -1641,7 +1641,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1658,7 +1658,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1799,7 +1799,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SessionDto"];
+                };
             };
         };
     };

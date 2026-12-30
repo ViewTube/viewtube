@@ -1,7 +1,7 @@
 import { CacheModule } from '@nestjs/cache-manager';
 import { Logger, Module, ModuleMetadata } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { Session, SessionSchema } from 'server/auth/schemas/session.schema';
+import { SessionModule } from 'server/auth/session/session.module';
 import { CacheConfigService } from 'server/cache-config.service';
 import { HistoryModule } from './history/history.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -18,16 +18,12 @@ const moduleMetadata: ModuleMetadata = {
         name: User.name,
         schema: UserSchema,
         collection: 'users'
-      },
-      {
-        name: Session.name,
-        schema: SessionSchema,
-        collection: 'sessions'
       }
     ]),
     CacheModule.registerAsync({
       useClass: CacheConfigService
     }),
+    SessionModule,
     SubscriptionsModule,
     NotificationsModule,
     SettingsModule,
