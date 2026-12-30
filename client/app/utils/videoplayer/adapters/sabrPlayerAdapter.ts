@@ -8,13 +8,13 @@ import {
 } from 'googlevideo/sabr-streaming-adapter';
 import type { SabrFormat } from 'googlevideo/shared-types';
 import {
-  FormatKeyUtils,
-  isGoogleVideoURL,
+  createSegmentCacheKeyFromMetadata,
+  getUniqueFormatId,
   type CacheManager,
   type RequestMetadataManager
 } from 'googlevideo/utils';
 import shaka from 'shaka-player/dist/shaka-player.compiled';
-import { rewriteSabrHost } from '../proxy';
+import { isGoogleVideoURL, rewriteSabrHost } from '../proxy';
 
 /**
  * Marks a response with no media on a stream not flagged for attestation: the server pacing
@@ -32,8 +32,8 @@ export const SABR_ATTESTATION_REQUIRED = 'YouTube requires attestation for this 
  * youtubei.js names audio representations `itag[-audioTrackId][-drc][-vb]`, but
  * googlevideo's `getUniqueFormatId` stops at `-drc`, so voice-boost formats would not resolve.
  */
-const manifestFormatId = (format: SabrFormat & { isVb?: boolean }): string => {
-  const base = FormatKeyUtils.getUniqueFormatId(format);
+const manifestFormatId = (format: SabrFormat): string => {
+  const base = getUniqueFormatId(format);
   return !format.width && format.isVb ? `${base}-vb` : base;
 };
 
@@ -405,7 +405,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
   ): Promise<shaka.extern.Response | null> {
     if (!requestMetadata.byteRange || !this.cacheManager) return null;
 
-    const segmentKey = FormatKeyUtils.createSegmentCacheKeyFromMetadata(requestMetadata);
+    const segmentKey = createSegmentCacheKeyFromMetadata(requestMetadata);
     const cached = requestMetadata.isInit
       ? this.cacheManager.getInitSegment(segmentKey)
       : this.cacheManager.getSegment(segmentKey);
@@ -512,7 +512,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
       const segmentInfo = processor.getSegmentInfo();
 
       if (segmentInfo) {
-        contentLength ??= segmentInfo.mediaHeader.contentLength;
+        contentLength ??= segmentInfo.mediaHeader.segmentLengthBytes;
         loaded += segmentInfo.lastChunkSize || 0;
         segmentInfo.lastChunkSize = 0;
       }

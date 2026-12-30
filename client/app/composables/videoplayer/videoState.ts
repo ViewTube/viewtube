@@ -221,7 +221,7 @@ export const useVideoState = ({
     );
   };
 
-  const throttledSaveVideoPosition = useThrottleFn(saveVideoPosition, 5000);
+  const throttledSaveVideoPosition = useThrottleFn(saveVideoPosition, 5000, false);
 
   watch(
     () => videoState.currentTime,

@@ -5,7 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, RouterModule } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
-import { RedisOptions } from 'ioredis';
+import { QueueOptions } from 'bull';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CaptchaModule } from './auth/captcha/captcha.module';
@@ -36,8 +36,10 @@ const moduleMetadata: ModuleMetadata = {
     ConfigModule.forRoot({
       validationSchema,
       validationOptions: {
-        allowUnknown: true,
-        abortEarly: false
+        libraryOptions: {
+          allowUnknown: true,
+          abortEarly: false
+        }
       },
       cache: true,
       isGlobal: true
@@ -60,7 +62,7 @@ const moduleMetadata: ModuleMetadata = {
     }),
     BullModule.forRootAsync({
       useFactory: (configService: ConfigService) => {
-        const redisOptions: RedisOptions = {
+        const redisOptions: Exclude<QueueOptions['redis'], string> = {
           host: configService.get('VIEWTUBE_REDIS_HOST'),
           port: configService.get<number>('VIEWTUBE_REDIS_PORT')
         };

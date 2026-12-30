@@ -1041,21 +1041,21 @@ export interface components {
             theme: string;
             sponsorblockEnabled: boolean;
             /** @enum {string} */
-            sponsorblockSegmentSponsor: "skip" | "none" | "ask";
+            sponsorblockSegmentSponsor: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentIntro: "skip" | "none" | "ask";
+            sponsorblockSegmentIntro: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentOutro: "skip" | "none" | "ask";
+            sponsorblockSegmentOutro: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentInteraction: "skip" | "none" | "ask";
+            sponsorblockSegmentInteraction: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentSelfpromo: "skip" | "none" | "ask";
+            sponsorblockSegmentSelfpromo: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentMusicOfftopic: "skip" | "none" | "ask";
+            sponsorblockSegmentMusicOfftopic: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentPreview: "skip" | "none" | "ask";
+            sponsorblockSegmentPreview: "none" | "ask" | "skip";
             /** @enum {string} */
-            sponsorblockSegmentFiller: "skip" | "none" | "ask";
+            sponsorblockSegmentFiller: "none" | "ask" | "skip";
             autoplay: boolean;
             saveVideoHistory: boolean;
             showHomeSubscriptions: boolean;
@@ -1387,14 +1387,14 @@ export interface components {
         };
         SearchFiltersDto: {
             /** @enum {string} */
-            upload_date?: "hour" | "month" | "year" | "week" | "all" | "today";
+            upload_date?: "all" | "hour" | "today" | "week" | "month" | "year";
             /** @enum {string} */
-            type?: "video" | "channel" | "all" | "playlist" | "movie";
+            type?: "all" | "playlist" | "video" | "channel" | "movie";
             /** @enum {string} */
-            duration?: "long" | "medium" | "all" | "short";
+            duration?: "all" | "short" | "medium" | "long";
             /** @enum {string} */
-            sort_by?: "view_count" | "relevance" | "rating" | "upload_date";
-            features?: ("3d" | "location" | "360" | "live" | "hd" | "subtitles" | "creative_commons" | "purchased" | "4k" | "hdr" | "vr180")[];
+            sort_by?: "relevance" | "rating" | "upload_date" | "view_count";
+            features?: ("hd" | "subtitles" | "creative_commons" | "3d" | "live" | "purchased" | "4k" | "360" | "location" | "hdr" | "vr180")[];
         };
         VTSearchDto: {
             results: Record<string, never>[];
@@ -1426,7 +1426,8 @@ export interface components {
             videoCount?: number;
         };
         VTPlaylistDto: {
-            type: string;
+            /** @enum {string} */
+            type: "playlist";
             id: string;
             title: string;
             thumbnails?: components["schemas"]["VTThumbnailDto"][];
@@ -1447,7 +1448,7 @@ export interface components {
         VTChannelShelfDto: {
             title: string;
             /** @enum {string} */
-            type: "videos" | "channels" | "shorts" | "playlists";
+            type: "videos" | "shorts" | "playlists" | "channels";
             videos?: components["schemas"]["VTVideoDto"][];
             playlists?: components["schemas"]["VTPlaylistDto"][];
             channels?: components["schemas"]["VTChannelDto"][];
@@ -1486,9 +1487,9 @@ export interface components {
         };
         VTCommunityPostAttachmentDto: {
             /** @enum {string} */
-            type: "video" | "image" | "multiImage" | "poll" | "quiz";
+            type: "image" | "multiImage" | "poll" | "quiz" | "video";
             image?: components["schemas"]["VTThumbnailDto"][];
-            images: components["schemas"]["VTThumbnailDto"][][];
+            images?: components["schemas"]["VTThumbnailDto"][][];
             poll?: components["schemas"]["VTCommunityPostPollDto"];
             video?: components["schemas"]["VTVideoDto"];
         };
@@ -1562,7 +1563,8 @@ export interface components {
             continuation?: string;
         };
         VTPlaylistPageDto: {
-            type: string;
+            /** @enum {string} */
+            type: "playlist";
             id: string;
             title: string;
             thumbnails?: components["schemas"]["VTThumbnailDto"][];
@@ -1617,7 +1619,6 @@ export interface components {
             token: string;
             username: string;
             password: string;
-            /** @description Grant the admin role to this account instead of creating a new one */
             existingAccount: boolean;
             registrationEnabled: boolean;
             requireLoginEverywhere: boolean;
