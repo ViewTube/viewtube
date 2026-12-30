@@ -1,9 +1,16 @@
+import type { SendOptions } from '@fastify/static';
 import { Injectable } from '@nestjs/common';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import type { NodeHandler } from 'h3';
 import { resolveNuxtPath, resolveStaticFileList } from './nuxt.resolver';
 
 const importerFunction = new Function('module', 'return import(module)');
+
+const getCacheOptions = (pathname: string): SendOptions => {
+  if (pathname === '/_nuxt/builds/latest.json') return { maxAge: 0 };
+  if (pathname.startsWith('/_nuxt/')) return { maxAge: '365d', immutable: true };
+  return { maxAge: '1d' };
+};
 
 @Injectable()
 export class NuxtService {
@@ -28,12 +35,10 @@ export class NuxtService {
   }
 
   getPage(request: FastifyRequest, reply: FastifyReply): void {
-    if (this.staticFileList.some(el => el.replaceAll('\\', '/') === request.url)) {
-      let cacheTTL = 86400;
-      if (request.url.includes('_nuxt')) {
-        cacheTTL = 31536000;
-      }
-      reply.header('Cache-Control', `max-age=${cacheTTL}`).sendFile(request.url);
+    const [pathname] = request.url.split('?');
+
+    if (this.staticFileList.some(el => el.replaceAll('\\', '/') === pathname)) {
+      reply.sendFile(pathname, getCacheOptions(pathname));
     } else if (typeof this.nuxtListener === 'function') {
       this.nuxtListener(request.raw, reply.raw);
     } else {
