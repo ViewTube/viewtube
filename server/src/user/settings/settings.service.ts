@@ -90,7 +90,7 @@ export class SettingsService implements OnModuleInit {
     try {
       await this.SettingsModel.findOneAndUpdate(
         { username },
-        { $set: settings, $unset: { showHomeTrendingVideos: 1 } },
+        { $set: this.pickKnownSettings(settings), $unset: { showHomeTrendingVideos: 1 } },
         { upsert: true }
       ).exec();
     } catch {
@@ -118,6 +118,14 @@ export class SettingsService implements OnModuleInit {
         success = false;
       });
     return { success };
+  }
+
+  private pickKnownSettings(settings: Partial<SettingsDto>): Partial<SettingsDto> {
+    return Object.fromEntries(
+      Object.keys(this.defaultOptions)
+        .filter(settingsKey => settings?.[settingsKey] !== undefined)
+        .map(settingsKey => [settingsKey, settings[settingsKey]])
+    );
   }
 
   private getCompleteSettingsObject(
