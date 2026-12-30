@@ -5,7 +5,6 @@ import {
   InternalServerErrorException,
   NotFoundException
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { ZipArchive } from 'archiver';
 import bcrypt from 'bcryptjs';
@@ -44,14 +43,29 @@ export class UserService {
     private readonly SessionModel: Model<SessionDocument>,
     private settingsService: SettingsService,
     private historyService: HistoryService,
-    private subscriptionsService: SubscriptionsService,
-    private configService: ConfigService
+    private subscriptionsService: SubscriptionsService
   ) {}
 
   static getDateString(): string {
     const date = new Date();
 
     return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}_${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`;
+  }
+
+  async hasUsers(): Promise<boolean> {
+    return !!(await this.UserModel.exists({}));
+  }
+
+  async hasAdmin(): Promise<boolean> {
+    return !!(await this.UserModel.exists({ admin: true }));
+  }
+
+  async isAdmin(username: string): Promise<boolean> {
+    return !!(await this.UserModel.exists({ username, admin: true }));
+  }
+
+  async grantAdmin(username: string): Promise<void> {
+    await this.UserModel.updateOne({ username }, { admin: true }).exec();
   }
 
   async getProfile(username: string): Promise<UserprofileDto> {
@@ -65,13 +79,11 @@ export class UserService {
         });
       }
 
-      const adminUser = this.configService.get('VIEWTUBE_ADMIN_USER');
-
       return {
         username,
         profileImage: user.profileImage ? `/api/user/profile/image/${username}` : null,
         settings: userSettings,
-        admin: username === adminUser
+        admin: user.admin
       };
     }
   }
@@ -86,8 +98,6 @@ export class UserService {
 
       const videoStats = await this.historyService.getHistoryStats(username);
 
-      const adminUser = this.configService.get('VIEWTUBE_ADMIN_USER');
-
       return {
         username,
         profileImage: user.profileImage ? `/api/user/profile/image/${username}` : null,
@@ -96,7 +106,7 @@ export class UserService {
         totalVideosCount: videoStats.totalVideoCount,
         totalTimeString: humanizeDuration(videoStats.totalSeconds * 1000),
         subscribedChannelsCount,
-        admin: username === adminUser
+        admin: user.admin
       };
     }
   }
@@ -302,6 +312,10 @@ export class UserService {
 
   async deleteUserAndData(username: string) {
     if (username) {
+      if (await this.isAdmin(username)) {
+        throw new BadRequestException('The admin account cannot be deleted');
+      }
+
       const subscriptions = await this.subscriptionsService.deleteAllSubscribedChannels(username);
       const history = await this.historyService.deleteCompleteHistory(username);
       const settings = await this.settingsService.deleteSettings(username);

@@ -144,7 +144,5 @@
   - Inert on the current deployment (see above).
 - [wontfix] **In-process SSR via `global.nestApp.inject()`.** Skips a loopback round trip; the cost is that the
   client can't be deployed separately from the server. Correct for a single-container product, but a one-way door.
-- [wontfix] **Admin settings pushed into `process.env.NUXT_PUBLIC_*` at boot.** Toggling registration needs a
-  restart. Fine, just not obvious.
 - [wontfix] **`core/proxy` and the tsconfig strictness flags are pre-2023 code.** Read as legacy to be corrected,
   not as patterns to imitate elsewhere.

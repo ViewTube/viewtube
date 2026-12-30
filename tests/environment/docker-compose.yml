@@ -20,6 +20,7 @@ services:
       VIEWTUBE_DATABASE_HOST: viewtube-db-e2e
       VIEWTUBE_REDIS_HOST: viewtube-redis-e2e
       VIEWTUBE_DATA_DIRECTORY: /data
+      VIEWTUBE_SETUP_TOKEN: e2e-tests-setup-token
       PORT: 8466
 
   viewtube-db-e2e:

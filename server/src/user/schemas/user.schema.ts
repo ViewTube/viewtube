@@ -11,6 +11,9 @@ export class User extends Document {
 
   @Prop()
   password: string;
+
+  @Prop({ default: false })
+  admin: boolean;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

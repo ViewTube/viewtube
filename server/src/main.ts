@@ -15,7 +15,7 @@ import path from 'path';
 import { ConfigurationService } from 'server/core/configuration/configuration.service';
 import webPush from 'web-push';
 import { version } from '../../package.json';
-import { AdminService } from './admin/admin.service';
+import { AdminService, INSTANCE_STATE_CHANGED } from './admin/admin.service';
 import { AppClusterService } from './app-cluster.service';
 import { AppModule } from './app.module';
 import { logger } from './common/logger';
@@ -24,6 +24,7 @@ import { checkRedisConnection } from './common/redis.connection';
 import { registerFastifyPlugin } from './common/registerFastifyPlugin';
 import metadata from './metadata';
 import { NuxtService } from './nuxt/nuxt.service';
+import { SetupService } from './setup/setup.service';
 import { SubscriptionsService } from './user/subscriptions/subscriptions.service';
 
 declare const module: ModuleType;
@@ -47,16 +48,17 @@ const bootstrap = async () => {
 
   const configService = app.get(ConfigService);
   const adminService = app.get(AdminService);
-  const serverSettings = await adminService.getServerSettings();
-  const registrationEnabled = serverSettings.registrationEnabled;
-  global.requireLoginEverywhere = serverSettings.requireLoginEverywhere;
-  process.env.NUXT_PUBLIC_REGISTRATION_ENABLED = registrationEnabled.toString();
-  process.env.NUXT_PUBLIC_REQUIRE_LOGIN_EVERYWHERE =
-    serverSettings.requireLoginEverywhere.toString();
+  await adminService.applyInstanceState();
+  AppClusterService.onBroadcast(
+    INSTANCE_STATE_CHANGED,
+    () => void adminService.applyInstanceState()
+  );
 
   const isProduction = configService.get('NODE_ENV') === 'production';
   logger.log(`Running in ${isProduction ? 'production' : 'development'} mode`);
-  logger.log(`Registration is ${registrationEnabled ? 'enabled' : 'disabled'}`);
+  logger.log(
+    `Registration is ${process.env.NUXT_PUBLIC_REGISTRATION_ENABLED === 'true' ? 'enabled' : 'disabled'}`
+  );
   logger.log(`Login is required everywhere: ${global.requireLoginEverywhere}`);
 
   await checkRedisConnection();
@@ -163,6 +165,7 @@ const bootstrap = async () => {
     }
     if ((cluster.worker && cluster.worker.id === 1) || !AppClusterService.isClustered) {
       logger.log(`Server listening on ${_address}`);
+      void app.get(SetupService).logTokenIfRequired();
     }
   });
 

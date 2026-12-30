@@ -33,7 +33,9 @@ export default withNuxt([
     plugins: { cypress },
     languageOptions: {
       globals: {
-        Cypress: 'readonly'
+        Cypress: 'readonly',
+        before: 'readonly',
+        cy: 'readonly'
       }
     }
   }

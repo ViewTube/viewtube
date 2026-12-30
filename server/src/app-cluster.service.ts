@@ -23,12 +23,28 @@ export class AppClusterService {
 
   private static _clustered = null;
 
+  static broadcast(message: string): void {
+    if (cluster.isWorker) process.send(message);
+  }
+
+  static onBroadcast(message: string, listener: () => void): void {
+    if (!cluster.isWorker) return;
+    process.on('message', received => {
+      if (received === message) listener();
+    });
+  }
+
   static clusterize(bootstrap: () => void): void {
     if (cluster.isPrimary) {
       this.logger.log(`Primary node started: pid ${process.pid}`);
       for (let i = 0; i < cpuCount; i++) {
         cluster.fork();
       }
+      cluster.on('message', (sender, message) => {
+        Object.values(cluster.workers)
+          .filter(worker => worker.id !== sender.id)
+          .forEach(worker => worker.send(message));
+      });
       cluster.on('exit', (worker, code, _signal) => {
         this.logger.warn(`Worker ${worker.process.pid} died with code ${code}. Restarting worker.`);
         cluster.fork();

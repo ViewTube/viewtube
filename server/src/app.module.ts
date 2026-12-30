@@ -22,6 +22,7 @@ import { ProxyModule } from './core/proxy/proxy.module';
 import { SearchModule } from './core/search/search.module';
 import { validationSchema } from './env.validation';
 import { NuxtModule } from './nuxt/nuxt.module';
+import { SetupModule } from './setup/setup.module';
 import { HistoryModule } from './user/history/history.module';
 import { NotificationsModule } from './user/notifications/notifications.module';
 import { SettingsModule } from './user/settings/settings.module';
@@ -83,6 +84,7 @@ const moduleMetadata: ModuleMetadata = {
     UserModule,
     NuxtModule,
     AdminModule,
+    SetupModule,
     RouterModule.register(
       prefixApi([
         AuthModule,
@@ -101,7 +103,8 @@ const moduleMetadata: ModuleMetadata = {
         NotificationsModule,
         SettingsModule,
         SubscriptionsModule,
-        AdminModule
+        AdminModule,
+        SetupModule
       ])
     )
   ],

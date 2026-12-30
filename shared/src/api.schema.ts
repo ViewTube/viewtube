@@ -988,6 +988,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setup/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the setup token from the server log */
+        post: operations["SetupController_checkToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the admin account and the server settings */
+        post: operations["SetupController_completeSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1572,6 +1606,21 @@ export interface components {
         UserDto: {
             username: string;
             password: string;
+        };
+        SetupTokenDto: {
+            token: string;
+        };
+        SetupInfoDto: {
+            hasUsers: boolean;
+        };
+        SetupDto: {
+            token: string;
+            username: string;
+            password: string;
+            /** @description Grant the admin role to this account instead of creating a new one */
+            existingAccount: boolean;
+            registrationEnabled: boolean;
+            requireLoginEverywhere: boolean;
         };
     };
     responses: never;
@@ -3036,6 +3085,50 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserprofileDto"];
                 };
+            };
+        };
+    };
+    SetupController_checkToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupInfoDto"];
+                };
+            };
+        };
+    };
+    SetupController_completeSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

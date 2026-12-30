@@ -16,6 +16,9 @@ export class RegisterService {
   ) {}
 
   async registerUser(userRegistration: RegistrationDto) {
+    if (!(await this.userService.hasAdmin())) {
+      throw new HttpException('This server has not been set up yet', 403);
+    }
     const serverSettings = await this.ServerSettingsModel.findOne({ version: 1 }).exec();
     if (serverSettings?.registrationEnabled === false) {
       throw new HttpException('Admin has disabled registration for this server', 403);

@@ -115,8 +115,13 @@ request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
   `@BypassAuth()` decorators. See `server/src/auth/SESSION.md`.
 - `user/` — accounts, `settings`, `history`, `subscriptions` (a scheduled task polls subscribed
   channels), `notifications` (web-push).
-- `admin/` — server settings (registration toggle, require-login-everywhere) read at boot in
-  `main.ts` and pushed into `NUXT_PUBLIC_*` env vars, plus blocked videos and log access.
+- `admin/` — server settings (registration toggle, require-login-everywhere), plus blocked videos and
+  log access. `AdminService.applyInstanceState()` pushes the settings into `NUXT_PUBLIC_*` env vars at
+  boot and after every change; Nuxt reads them on each request, so no restart is needed. The admin role
+  is the `admin` field on the user document.
+- `setup/` — while no user has the admin role, every page redirects to `/setup` and registration is
+  closed. The wizard needs the token from the server log. In dev the redirect does not work, because
+  the client is a separate process: open `/setup` yourself.
 - Config: Joi-validated env (`env.validation.ts`); JWT and VAPID keys are auto-generated and
   persisted to the data directory by `ConfigurationService` if not provided. Redis holds both the
   cache-manager cache and the Bull queues (db 1). `VIEWTUBE_CLUSTERED` enables `AppClusterService`.
