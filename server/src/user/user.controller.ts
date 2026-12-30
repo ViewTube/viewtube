@@ -95,9 +95,8 @@ export class UserController {
     @Req() request: ViewTubeRequest,
     @Body('username') username: string
   ): Promise<{ subscriptions: boolean; history: boolean; settings: boolean; user: boolean }> {
-    const authenticatedUser = request.user.username;
-    if (authenticatedUser === username) {
-      return this.userService.deleteUserAndData(authenticatedUser);
+    if (request.user.username === username) {
+      return this.userService.deleteUserAndData(request.user);
     }
     throw new BadRequestException("username doesn't match");
   }

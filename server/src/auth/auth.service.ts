@@ -32,8 +32,7 @@ export class AuthService {
     try {
       const comparison = await bcrypt.compare(pw, user.password);
       if (comparison === true) {
-        const { username, profileImage } = user;
-        return { username, profileImage };
+        return { id: user._id.toString(), username: user.username };
       }
     } catch (_) {
       return null;
@@ -60,8 +59,8 @@ export class AuthService {
     reply.code(204).send();
   }
 
-  async login(reply: FastifyReply, username: string, deviceName: string, deviceType: string) {
-    const payload = { username };
+  async login(reply: FastifyReply, userId: string, deviceName: string, deviceType: string) {
+    const payload = { sub: userId };
     const rawToken = randomBytes(64).toString('hex');
     const hashedRefreshToken = await bcrypt.hash(rawToken, 3);
     const refreshToken = Buffer.from(hashedRefreshToken).toString('base64');
@@ -73,7 +72,7 @@ export class AuthService {
     const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
 
     const session = new this.SessionModel({
-      username,
+      userId,
       deviceName,
       deviceType,
       refreshToken,

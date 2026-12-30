@@ -26,6 +26,7 @@ import { Readable } from 'stream';
 import { SessionDto } from './dto/session.dto';
 import { UserprofileDetailsDto } from './dto/userprofile-details.dto';
 import { HistoryService } from './history/history.service';
+import { NotificationsService } from './notifications/notifications.service';
 import { profileImage } from './profile-image';
 import { User } from './schemas/user.schema';
 import { SettingsService } from './settings/settings.service';
@@ -43,7 +44,8 @@ export class UserService {
     private readonly SessionModel: Model<SessionDocument>,
     private settingsService: SettingsService,
     private historyService: HistoryService,
-    private subscriptionsService: SubscriptionsService
+    private subscriptionsService: SubscriptionsService,
+    private notificationsService: NotificationsService
   ) {}
 
   static getDateString(): string {
@@ -112,7 +114,7 @@ export class UserService {
   }
 
   async getSessions(request: ViewTubeRequest): Promise<Array<SessionDto>> {
-    const sessions = await this.SessionModel.find({ username: request.user?.username }).exec();
+    const sessions = await this.SessionModel.find({ userId: request.user.id }).exec();
 
     return sessions.map(session => ({
       id: session._id?.toString(),
@@ -147,7 +149,7 @@ export class UserService {
     const session = await this.SessionModel.findOneAndUpdate(
       {
         _id: sessionId,
-        username: request.user?.username
+        userId: request.user.id
       },
       {
         deviceName,
@@ -166,7 +168,7 @@ export class UserService {
   async deleteSession(request: ViewTubeRequest, sessionId: string) {
     await this.SessionModel.findOneAndDelete({
       _id: sessionId,
-      username: request.user?.username
+      userId: request.user.id
     }).exec();
   }
 
@@ -310,17 +312,19 @@ export class UserService {
     }
   }
 
-  async deleteUserAndData(username: string) {
+  async deleteUserAndData({ id, username }: ViewTubeRequest['user']) {
     if (username) {
       if (await this.isAdmin(username)) {
         throw new BadRequestException('The admin account cannot be deleted');
       }
 
+      await this.notificationsService.deleteAllNotifications(username);
+      await this.SessionModel.deleteMany({ userId: id }).exec();
       const subscriptions = await this.subscriptionsService.deleteAllSubscribedChannels(username);
       const history = await this.historyService.deleteCompleteHistory(username);
       const settings = await this.settingsService.deleteSettings(username);
       let userSuccess = true;
-      await this.UserModel.deleteOne({ username })
+      await this.UserModel.deleteOne({ _id: id })
         .exec()
         .catch(_ => {
           userSuccess = false;

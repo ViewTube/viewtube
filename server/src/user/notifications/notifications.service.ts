@@ -28,6 +28,11 @@ export class NotificationsService {
     return notificationsSubscription.save();
   }
 
+  async deleteAllNotifications(username: string): Promise<void> {
+    await this.NotificationsSubscriptionModel.deleteMany({ username }).exec();
+    await this.PushNotificationModel.deleteMany({ username }).exec();
+  }
+
   async sendNotification(username: string, jsonPayload: any): Promise<void> {
     const userSubscriptions = await this.NotificationsSubscriptionModel.find({ username })
       .lean()
