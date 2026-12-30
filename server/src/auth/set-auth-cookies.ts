@@ -3,7 +3,7 @@ import { JWT_EXPIRATION, SESSION_EXPIRATION } from './constants/session';
 
 type SetAuthCookiesArgs = {
   reply: FastifyReply;
-  accessToken: string;
+  accessToken?: string;
   refreshToken?: string;
   secure: boolean;
 };
@@ -13,13 +13,15 @@ export const setAuthCookies = ({
   refreshToken,
   secure
 }: SetAuthCookiesArgs) => {
-  reply.setCookie('AccessToken', accessToken, {
-    httpOnly: true,
-    path: '/',
-    maxAge: JWT_EXPIRATION,
-    secure: secure ?? undefined,
-    sameSite: secure ? 'none' : 'lax'
-  });
+  if (accessToken) {
+    reply.setCookie('AccessToken', accessToken, {
+      httpOnly: true,
+      path: '/',
+      maxAge: JWT_EXPIRATION,
+      secure: secure ?? undefined,
+      sameSite: secure ? 'none' : 'lax'
+    });
+  }
 
   if (refreshToken) {
     reply.setCookie('RefreshToken', refreshToken, {

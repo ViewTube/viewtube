@@ -6,6 +6,7 @@
 
   - Stored in DB
   - Used to generate new access token
+  - Expires 7 days after it was last used, and at most 1 year after the login
   - Can be revoked (by deleting from DB)
   - New one saved to DB for every device (session)
   - Belongs to a user id, not to a username
@@ -29,6 +30,11 @@
 
 - New refresh token
 - New access token
+
+## Password change
+
+Deletes all other sessions of the user. The current session stays, but gets a new refresh token, so a stolen copy of the
+old one stops working. Access tokens that were already issued work until they expire.
 
 ## Account deletion
 

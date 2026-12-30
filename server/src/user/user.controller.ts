@@ -105,9 +105,10 @@ export class UserController {
   @HttpCode(201)
   async changePassword(
     @Req() request: ViewTubeRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
     @Body('oldPassword') oldPassword: string,
     @Body('newPassword') newPassword: string
   ): Promise<void> {
-    await this.userService.changePassword(request.user.username, oldPassword, newPassword);
+    await this.userService.changePassword(request, reply, oldPassword, newPassword);
   }
 }

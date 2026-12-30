@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema, Types } from 'mongoose';
-import { SESSION_EXPIRATION } from '../constants/session';
+import { SESSION_EXPIRATION, SESSION_MAX_AGE } from '../constants/session';
 
-export type SessionDocument = Session & Document & { updatedAt: Date; createdAt: Date };
+export type SessionDocument = Session & Document & { updatedAt: Date };
 
 @Schema({ timestamps: true })
 export class Session extends Document {
@@ -14,6 +14,9 @@ export class Session extends Document {
 
   @Prop({ required: true, type: Date, expires: SESSION_EXPIRATION })
   expiresAt: Date;
+
+  @Prop({ type: Date, immutable: true, expires: SESSION_MAX_AGE })
+  createdAt: Date;
 
   @Prop({ required: true })
   deviceName: string;
