@@ -37,6 +37,19 @@ export const useVtFetch = () => {
   const settings = useCookie('settings');
   const nuxtApp = useNuxtApp();
 
+  const forwardCookies = (setCookie: string | Array<string> | undefined) => {
+    if (!setCookie?.length) return;
+
+    const pageResponse = nuxtApp.ssrContext.event.node.res;
+    const pageCookies = [pageResponse.getHeader('set-cookie') ?? []].flat() as Array<string>;
+    const cookies = new Map(
+      [...pageCookies, ...[setCookie].flat()].map(cookie => [cookie.split('=')[0], cookie])
+    );
+
+    pageResponse.setHeader('set-cookie', [...cookies.values()]);
+    pageResponse.setHeader('cache-control', 'private, no-store');
+  };
+
   const vtFetch = async <T = any, R extends ResponseType = 'json'>(
     request: FetchRequest,
     options?: FetchOptions
@@ -77,6 +90,8 @@ export const useVtFetch = () => {
         authority: 'nuxtApp'
       });
 
+      forwardCookies(response.headers['set-cookie']);
+
       const data = destr(response.body);
 
       // `inject` resolves for a 404 the same way it resolves for a 200, so without this an api
@@ -101,12 +116,7 @@ export const useVtFetch = () => {
     const response = await ofetch.raw(request, requestOptions);
 
     if (import.meta.server && !options?.external) {
-      const setCookies = response.headers.getSetCookie();
-      if (setCookies) {
-        setCookies.forEach(cookie => {
-          nuxtApp.ssrContext.event.node.res.setHeader('set-cookie', cookie);
-        });
-      }
+      forwardCookies(response.headers.getSetCookie());
     }
 
     return response._data as MappedType<R, T>;

@@ -102,7 +102,7 @@ export class PublicAuthGuard implements CanActivate {
     ).exec();
 
     const secure = this.configService.get('NODE_ENV') === 'production' && isHttps();
-    setAuthCookies({ reply, accessToken, secure });
+    setAuthCookies({ reply, accessToken, refreshToken, secure });
 
     return user;
   }
