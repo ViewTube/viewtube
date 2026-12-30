@@ -90,7 +90,7 @@ export class SettingsService implements OnModuleInit {
     try {
       await this.SettingsModel.findOneAndUpdate(
         { username },
-        { $set: this.pickKnownSettings(settings), $unset: { showHomeTrendingVideos: 1 } },
+        { $set: this.pickKnownSettings(settings) },
         { upsert: true }
       ).exec();
     } catch {
