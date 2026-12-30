@@ -97,17 +97,7 @@ export const useSettingsStore = defineStore(
   {
     persist: {
       serializer: {
-        deserialize: (value: string) => {
-          const settings = destr<Record<string, unknown>>(value);
-
-          // Settings stored before the rename still use the old key
-          if (settings && typeof settings === 'object' && 'showHomeTrendingVideos' in settings) {
-            settings.showHomePopularVideos ??= settings.showHomeTrendingVideos;
-            delete settings.showHomeTrendingVideos;
-          }
-
-          return settings;
-        },
+        deserialize: destr,
         serialize: JSON.stringify
       }
     }
