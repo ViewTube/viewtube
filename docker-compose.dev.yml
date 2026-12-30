@@ -5,7 +5,7 @@ services:
     networks:
       - viewtube-local
     ports:
-      - 27017:27017
+      - 127.0.0.1:27017:27017
 
   viewtube-redis-dev:
     container_name: viewtube-redis-dev
@@ -13,7 +13,7 @@ services:
     networks:
       - viewtube-local
     ports:
-      - 6379:6379
+      - 127.0.0.1:6379:6379
 
 networks:
   viewtube-local:
