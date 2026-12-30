@@ -12,7 +12,7 @@ should be read as legacy to correct rather than as a pattern to imitate.
 
 ## Commands
 
-Node >= 26.7 and pnpm >= 11.23 are required (`packageManager` pins pnpm 11.23.0).
+Node >= 26.7 and pnpm >= 11.23 are required (`packageManager` pins pnpm 12.31.0).
 
 ```bash
 pnpm install            # postinstall runs build:shared + build:metadata + nuxt:prepare (skipped when CI=true)

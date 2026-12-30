@@ -10,7 +10,7 @@ COPY shared/package.json ./shared/
 COPY client/package.json ./client/
 COPY client/scripts ./client/scripts
 
-RUN npm install -g pnpm@11.23.0
+RUN npm install -g pnpm@12.31.0
 
 RUN pnpm install --frozen-lockfile
 
