@@ -81,6 +81,8 @@ export class ConfigurationService {
     process.env.VIEWTUBE_PUBLIC_VAPID = this.publicVapidKey;
     process.env.VIEWTUBE_PRIVATE_VAPID = this.privateVapidKey;
 
+    process.env.VIEWTUBE_GENERATED_SETUP_TOKEN ??= crypto.randomBytes(16).toString('hex');
+
     if (hasNewKeys) {
       await this.saveConfiguration(savedConfiguration);
     }

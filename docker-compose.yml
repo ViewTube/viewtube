@@ -13,7 +13,6 @@ services:
     environment:
       VIEWTUBE_DATABASE_HOST: viewtube-db
       VIEWTUBE_REDIS_HOST: viewtube-redis
-      VIEWTUBE_ADMIN_USER: admin
 
   viewtube-db:
     image: mongo

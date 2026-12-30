@@ -5,6 +5,7 @@ import { createReadStream, existsSync } from 'fs';
 import { readdir, stat } from 'fs/promises';
 import { Model } from 'mongoose';
 import { basename, join, resolve } from 'path';
+import { AppClusterService } from 'server/app-cluster.service';
 import { proxyEnabled } from 'server/common/proxyAgent';
 import { vtFetch } from 'server/common/vtFetch';
 import { UserprofileDto } from '../user/dto/userprofile.dto';
@@ -15,6 +16,8 @@ import { LogsDto } from './dto/logs.dto';
 import { ServerSettingsDto } from './dto/server-settings.dto';
 import { BlockedVideo } from './schemas/blocked-video';
 import { ServerSettings } from './schemas/server-settings';
+
+export const INSTANCE_STATE_CHANGED = 'instance-state-changed';
 
 @Injectable()
 export class AdminService {
@@ -114,6 +117,27 @@ export class AdminService {
   }
 
   async updateServerSettings(newServerSettings: ServerSettingsDto): Promise<ServerSettingsDto> {
+    const settings = await this.saveServerSettings(newServerSettings);
+    await this.publishInstanceState();
+    return settings;
+  }
+
+  async applyInstanceState(): Promise<void> {
+    const { registrationEnabled, requireLoginEverywhere } = await this.getServerSettings();
+    const setupRequired = !(await this.userService.hasAdmin());
+
+    global.requireLoginEverywhere = requireLoginEverywhere;
+    process.env.NUXT_PUBLIC_REGISTRATION_ENABLED = String(registrationEnabled);
+    process.env.NUXT_PUBLIC_REQUIRE_LOGIN_EVERYWHERE = String(requireLoginEverywhere);
+    process.env.NUXT_PUBLIC_SETUP_REQUIRED = String(setupRequired);
+  }
+
+  async publishInstanceState(): Promise<void> {
+    await this.applyInstanceState();
+    AppClusterService.broadcast(INSTANCE_STATE_CHANGED);
+  }
+
+  async saveServerSettings(newServerSettings: ServerSettingsDto): Promise<ServerSettingsDto> {
     const previousSettings = await this.getServerSettings();
 
     const settingsToSet: ServerSettingsDto = {
@@ -125,6 +149,7 @@ export class AdminService {
       { version: 1 },
       { version: 1, ...settingsToSet },
       {
+        new: true,
         upsert: true
       }
     ).exec();

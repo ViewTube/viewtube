@@ -1,14 +1,16 @@
-import { CanActivate, ExecutionContext } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { ViewTubeRequest } from 'server/common/viewtube-request';
+import { UserService } from 'server/user/user.service';
 
+@Injectable()
 export class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const adminUser = process.env.VIEWTUBE_ADMIN_USER;
+  constructor(private userService: UserService) {}
 
-    if (!adminUser) return false;
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const { user } = context.switchToHttp().getRequest<ViewTubeRequest>();
 
-    const request = context.switchToHttp().getRequest();
-    const user = request.user;
+    if (!user?.username) return false;
 
-    return user.username === adminUser;
+    return this.userService.isAdmin(user.username);
   }
 }
