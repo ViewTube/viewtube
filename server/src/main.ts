@@ -7,7 +7,6 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { isHttps, SESSION_COOKIE_NAMES } from '@viewtube/shared';
 import cluster from 'cluster';
-import cookieParser from 'cookie-parser';
 import fs from 'fs';
 import { access, mkdir } from 'fs/promises';
 import path from 'path';
@@ -153,8 +152,6 @@ const bootstrap = async () => {
   }
 
   SwaggerModule.setup('/api', app, swaggerDocument);
-
-  app.use(cookieParser());
 
   app.enableShutdownHooks();
 
