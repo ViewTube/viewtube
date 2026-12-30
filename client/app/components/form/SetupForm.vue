@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import SwitchButton from '~/components/buttons/SwitchButton.vue';
 import FormInput from '~/components/form/FormInput.vue';
 import SubmitButton from '~/components/form/SubmitButton.vue';
@@ -143,6 +144,7 @@ const finishSetup = async () => {
         type="password"
         label="Password"
         :autocomplete="existingAccount ? 'current-password' : 'new-password'"
+        :minlength="existingAccount ? undefined : MIN_PASSWORD_LENGTH"
         enterkeyhint="next"
       />
       <FormInput
