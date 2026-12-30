@@ -110,6 +110,9 @@ const bootstrap = async () => {
   }
 
   await registerFastifyPlugin(app, FastifyCookie);
+  fastify.addHook('onSend', async (_request, reply) => {
+    if (reply.hasHeader('set-cookie')) reply.header('cache-control', 'private, no-store');
+  });
   await registerFastifyPlugin(app, FastifyMultipart);
 
   // NUXT
