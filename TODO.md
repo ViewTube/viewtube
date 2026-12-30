@@ -105,10 +105,6 @@
   `toVTVideoDto = (video: VideoSourceApproximation | any)` (`mapper/converter/video/vt-video.converter.ts:29`). The
   union collapses to `any` and disables checking at precisely the boundary the ~2400 lines of
   `*-source-approximation.ts` were written to protect. A one-line fix now that the rest have gone.
-- [ ] **[low] `dashjs` is a dependency nothing imports.** `client/package.json:32` pins `dashjs@5.2.1`; grep over
-  `client/app` finds no import — the DASH path is rx-player (`dashAdapter.ts`). Left over from an earlier player.
-  `knip` does not catch it because the client workspace is excluded (`knip.json`). Drop it, or bring the client into
-  `knip`'s reach so the next one is caught automatically.
 - [ ] **[low] `metadata.ts` churns nondeterministically.** Every `nest build` reorders string-literal union members
   (`["none","skip"]` <-> `["skip","none"]`), so this tracked generated file produces spurious diffs on every build.
   Either sort it post-generation or stop tracking it and generate in CI.
