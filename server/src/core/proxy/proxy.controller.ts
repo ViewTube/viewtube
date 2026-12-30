@@ -2,12 +2,14 @@ import { Controller, Get, Header, Headers, Query, Res, StreamableFile } from '@n
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
 import { IncomingHttpHeaders } from 'node:http';
+import { BypassAuth } from 'server/auth/decorators/bypass-auth.decorator';
 import { ProxyImageQueryDto } from './dto/proxy-image-query.dto';
 import { ProxyStreamQueryDto } from './dto/proxy-stream-query.dto';
 import { ProxyTextQueryDto } from './dto/proxy-text-query.dto';
 import { ProxyService } from './proxy.service';
 
 @ApiTags('Core')
+@BypassAuth()
 @Controller('proxy')
 export class ProxyController {
   constructor(private proxyService: ProxyService) {}
