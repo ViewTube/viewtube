@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import FormInput from '~/components/form/FormInput.vue';
 import SubmitButton from '~/components/form/SubmitButton.vue';
 import InformationHint from '~/components/hints/InformationHint.vue';
@@ -97,12 +98,20 @@ captchaStore.getCaptcha();
         :type="'username'"
         autofocus
       />
-      <FormInput :id="'password'" v-model="password" :label="'password'" :type="'password'" />
+      <FormInput
+        :id="'password'"
+        v-model="password"
+        :label="'password'"
+        :type="'password'"
+        autocomplete="new-password"
+        :minlength="MIN_PASSWORD_LENGTH"
+      />
       <FormInput
         :id="'repeat-password'"
         v-model="repeatPassword"
         :label="'Repeat password'"
         :type="'password'"
+        autocomplete="new-password"
       />
       <div class="captcha-container">
         <div class="captcha-box">

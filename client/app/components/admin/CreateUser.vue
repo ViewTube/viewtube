@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import { useMessagesStore } from '~/store/messages';
 
 const username = ref('');
@@ -45,7 +46,14 @@ const createUserAdmin = async () => {
 
   <form id="create-user" class="create-user-form" method="post" @submit.prevent="createUserAdmin">
     <FormInput id="username" v-model="username" type="username" label="Username" />
-    <FormInput id="password" v-model="password" type="password" label="Password" />
+    <FormInput
+      id="password"
+      v-model="password"
+      type="password"
+      label="Password"
+      autocomplete="new-password"
+      :minlength="MIN_PASSWORD_LENGTH"
+    />
     <FormSubmitButton :label="'Create user'" />
   </form>
 </template>

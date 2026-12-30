@@ -23,12 +23,15 @@
           v-model="newPassword"
           :label="'New Password'"
           :type="'password'"
+          autocomplete="new-password"
+          :minlength="MIN_PASSWORD_LENGTH"
         />
         <FormInput
           :id="'newPasswordConfirm'"
           v-model="newPasswordConfirm"
           :label="'Confirm new password'"
           :type="'password'"
+          autocomplete="new-password"
         />
         <FormSubmitButton :label="'Change password'" />
       </form>
@@ -38,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import '~/assets/styles/popup.scss';
 import { useMessagesStore } from '~/store/messages';
 import { useUserStore } from '~/store/user';
@@ -78,16 +82,17 @@ const changePassword = () => {
       messagesStore.createMessage({
         type: 'info',
         title: 'Password changed',
-        message: 'Your password has been changed'
+        message: 'Your password has been changed and all other devices have been logged out'
       });
       loading.value = false;
+      refreshNuxtData('user/sessions');
       emit('passwordChangeClose');
     })
     .catch(error => {
       messagesStore.createMessage({
         type: 'error',
         title: 'Password change failed',
-        message: error.message
+        message: error?.data?.message ?? 'Unknown error'
       });
       loading.value = false;
     });

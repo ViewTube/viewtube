@@ -6,6 +6,7 @@ const props = defineProps<{
   id: string;
   autofocus?: boolean;
   autocomplete?: string;
+  minlength?: number;
   enterkeyhint?: 'next' | 'done';
 }>();
 
@@ -48,6 +49,7 @@ defineExpose({ focus: () => inputRef.value?.focus() });
       :type="type"
       :name="autocompleteTag"
       required
+      :minlength="minlength"
       :value="modelValue"
       :autofocus="autofocus"
       :enterkeyhint="enterkeyhint"
