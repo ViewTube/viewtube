@@ -1,4 +1,3 @@
-import { sanitizeHtmlString } from 'server/common/sanitize-html';
 import { VTCommentDto } from 'server/mapper/dto/comments/vt-comment.dto';
 import { VTCommentsHeaderDto } from 'server/mapper/dto/comments/vt-comments-header.dto';
 import { parseRelativeTime } from 'server/mapper/utils/parse-relative-time';
@@ -23,7 +22,7 @@ export const extractCommentViews = (comments: YTNodes.CommentView[]): Array<VTCo
   return comments?.map(comment => {
     return {
       id: comment?.comment_id,
-      content: sanitizeHtmlString(comment?.content?.text),
+      content: comment?.content?.text,
       author: {
         id: comment?.author?.id,
         name: comment?.author?.name,

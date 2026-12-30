@@ -5,7 +5,6 @@ import { FastifyReply } from 'fastify';
 import fs from 'fs';
 import path from 'path';
 import { innertubeClient } from 'server/common/innertube/innertube';
-import { sanitizeHtmlString } from 'server/common/sanitize-html';
 import sharp from 'server/common/sharp';
 import {
   toVTChannelAboutDto,
@@ -149,12 +148,7 @@ export class ChannelsService {
       this.logger.debug(`Channel ${channelId} has no about tab`);
     }
 
-    const channelPage = toVTChannelPageDto(channel as never, about);
-
-    return {
-      ...channelPage,
-      description: sanitizeHtmlString(channelPage.description)
-    };
+    return toVTChannelPageDto(channel as never, about);
   }
 
   async getChannelStats(channelId: string): Promise<VTChannelAboutDto> {
@@ -169,9 +163,7 @@ export class ChannelsService {
     // quietly swallowed into an empty one
     try {
       const about = await this.getAboutMetadata(channel);
-      const stats = toVTChannelAboutDto(about);
-
-      return { ...stats, description: sanitizeHtmlString(stats.description) };
+      return toVTChannelAboutDto(about);
     } catch (error) {
       channelUpstreamFailed('stats', error);
     }
@@ -524,11 +516,7 @@ export class ChannelsService {
   }
 
   private postsOf(parsed: ParsedFeedResponse) {
-    const posts = toVTCommunityPostDtoList(
-      collectFeedNodes(parsed, YTNodes.BackstagePost) as never
-    );
-
-    return posts.map(post => ({ ...post, text: sanitizeHtmlString(post.text) }));
+    return toVTCommunityPostDtoList(collectFeedNodes(parsed, YTNodes.BackstagePost) as never);
   }
 
   getTinyThumbnail(reply: FastifyReply, id: string): void {
