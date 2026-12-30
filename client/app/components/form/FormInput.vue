@@ -5,6 +5,8 @@ const props = defineProps<{
   label: string;
   id: string;
   autofocus?: boolean;
+  autocomplete?: string;
+  enterkeyhint?: 'next' | 'done';
 }>();
 
 defineEmits<{ (e: 'update:modelValue', value: string): void }>();
@@ -28,7 +30,11 @@ const hasText = computed((): boolean => {
   return props.modelValue && props.modelValue.length > 0;
 });
 
-const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? 'all');
+const autocompleteTag = computed(
+  (): string => props.autocomplete ?? autocompleteTags[props.type] ?? 'all'
+);
+
+defineExpose({ focus: () => inputRef.value?.focus() });
 </script>
 
 <template>
@@ -44,6 +50,9 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
       required
       :value="modelValue"
       :autofocus="autofocus"
+      :enterkeyhint="enterkeyhint"
+      :spellcheck="type === 'username' ? false : undefined"
+      :autocapitalize="type === 'username' ? 'none' : undefined"
       @input="(e: any) => $emit('update:modelValue', e.target.value)"
     />
     <VTIcon v-if="type === 'username'" class="form-input-icon" name="mdi:account-outline" />
