@@ -61,10 +61,7 @@ Features
 Where does ViewTube get the data from?
 </h2>
 
-ViewTube does not use the official YouTube API. It instead scrapes the data from the website using a combination of custom built tools and the following open source libraries.
-
-- [YouTube.js](https://github.com/LuanRT/YouTube.js)
-- [node-ytpl](https://github.com/TimeForANinja/node-ytpl)
+ViewTube does not use the official YouTube API. It instead scrapes the data from the website using a combination of its own tools and [YouTube.js](https://github.com/LuanRT/YouTube.js).
 
 <h2 align="center">
 <sub>

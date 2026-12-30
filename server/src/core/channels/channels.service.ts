@@ -28,7 +28,7 @@ import { extractAvailableFilters, extractFilterToken, extractSortToken } from '.
 import { channelNotFound, channelUpstreamFailed, isChannelGone } from './channel-errors';
 import {
   collectFeedNodes,
-  extractFeedContinuation,
+  extractChannelFeedContinuation,
   isRejectedFeedResponse,
   ParsedFeedResponse
 } from './channel-feed';
@@ -305,7 +305,7 @@ export class ChannelsService {
 
     return {
       videos,
-      continuation: extractFeedContinuation(parsed),
+      continuation: extractChannelFeedContinuation(parsed),
       appliedSort: sort,
       appliedFilter: filter,
       availableFilters: extractAvailableFilters(parsed)
@@ -383,7 +383,7 @@ export class ChannelsService {
 
     return {
       videos: this.feedVideosOf(current),
-      continuation: extractFeedContinuation(current),
+      continuation: extractChannelFeedContinuation(current),
       appliedSort,
       appliedFilter,
       availableFilters
@@ -399,7 +399,7 @@ export class ChannelsService {
 
     return {
       videos: this.feedVideosOf(parsed),
-      continuation: extractFeedContinuation(parsed)
+      continuation: extractChannelFeedContinuation(parsed)
     };
   }
 
@@ -417,7 +417,7 @@ export class ChannelsService {
 
       return {
         playlists: this.playlistsOf(page),
-        continuation: extractFeedContinuation(page)
+        continuation: extractChannelFeedContinuation(page)
       };
     } catch (error) {
       channelUpstreamFailed('playlists', error);
@@ -436,7 +436,7 @@ export class ChannelsService {
 
     return {
       playlists: this.playlistsOf(parsed),
-      continuation: extractFeedContinuation(parsed)
+      continuation: extractChannelFeedContinuation(parsed)
     };
   }
 
@@ -465,7 +465,7 @@ export class ChannelsService {
       return {
         videos: this.feedVideosOf(page),
         playlists: this.playlistsOf(page),
-        continuation: extractFeedContinuation(page)
+        continuation: extractChannelFeedContinuation(page)
       };
     } catch (error) {
       channelUpstreamFailed('search', error);
@@ -482,7 +482,7 @@ export class ChannelsService {
     return {
       videos: this.feedVideosOf(parsed),
       playlists: this.playlistsOf(parsed),
-      continuation: extractFeedContinuation(parsed)
+      continuation: extractChannelFeedContinuation(parsed)
     };
   }
 
@@ -500,7 +500,7 @@ export class ChannelsService {
 
       return {
         posts: this.postsOf(page),
-        continuation: extractFeedContinuation(page)
+        continuation: extractChannelFeedContinuation(page)
       };
     } catch (error) {
       channelUpstreamFailed('community', error);
@@ -519,7 +519,7 @@ export class ChannelsService {
 
     return {
       posts: this.postsOf(parsed),
-      continuation: extractFeedContinuation(parsed)
+      continuation: extractChannelFeedContinuation(parsed)
     };
   }
 

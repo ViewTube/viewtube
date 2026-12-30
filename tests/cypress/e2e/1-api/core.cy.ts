@@ -145,12 +145,37 @@ describe('Core API tests', () => {
 
   it('GET playlist', () => {
     const playlistId = 'PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj';
-    cy.request<ApiDto<'PlaylistResultDto'>>({
+    cy.request<ApiDto<'VTPlaylistPageDto'>>({
       method: 'GET',
       url: `${apiUrl}/playlists/${playlistId}`
-    }).then(response => {
-      expect(response.status).to.eq(200);
-      expect(response.body.id).to.eq(playlistId);
+    }).then(({ status, body }) => {
+      expect(status).to.eq(200);
+      expect(body.id).to.eq(playlistId);
+      expect(body.videos).to.have.length.at.least(1);
+
+      cy.request<ApiDto<'VTPlaylistVideosDto'>>({
+        method: 'GET',
+        url: `${apiUrl}/playlists/continuation`,
+        qs: { continuation: body.continuation }
+      }).then(next => {
+        expect(next.status).to.eq(200);
+        expect(next.body.videos).to.have.length.at.least(1);
+        expect(next.body.videos[0].id).not.to.eq(body.videos[0].id);
+      });
+    });
+  });
+
+  it('GET playlist rejects anything but an id or a continuation token', () => {
+    const requestOptions = JSON.stringify({ requestOptions: { hostname: '127.0.0.1' } });
+
+    [
+      'WL',
+      'RDdQw4w9WgXcQ',
+      `continuation?continuation=${encodeURIComponent(requestOptions)}`
+    ].forEach(path => {
+      cy.request({ url: `${apiUrl}/playlists/${path}`, failOnStatusCode: false })
+        .its('status')
+        .should('eq', 400);
     });
   });
 });

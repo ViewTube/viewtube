@@ -1173,7 +1173,7 @@ export interface components {
             content: Record<string, never>;
         };
         VTAuthorDto: {
-            id: string;
+            id?: string;
             name: string;
             thumbnails?: components["schemas"]["VTThumbnailDto"][];
             isVerified?: boolean;
@@ -1527,49 +1527,27 @@ export interface components {
             comments: components["schemas"]["VTCommentDto"][];
             continuation?: string;
         };
-        PlaylistImageDto: {
-            url: string | null;
-            width: number;
-            height: number;
-        };
-        PlaylistItemDto: {
-            title: string;
-            index: number;
+        VTPlaylistPageDto: {
+            type: string;
             id: string;
-            shortUrl: string;
-            url: string;
-            author: {
-                name: string;
-                url: string;
-                channelID: string;
-            };
-            thumbnails: components["schemas"]["PlaylistImageDto"][];
-            bestThumbnail: components["schemas"]["PlaylistImageDto"];
-            isLive: boolean;
-            duration: string | null;
-            durationSec: number | null;
-        };
-        PlaylistResultDto: {
-            id: string;
-            url: string;
             title: string;
-            estimatedItemCount: number;
-            views: number;
-            thumbnails: components["schemas"]["PlaylistImageDto"][];
-            bestThumbnail: components["schemas"]["PlaylistImageDto"];
-            lastUpdated: string;
-            description: string | null;
-            /** @enum {string} */
-            visibility: "unlisted" | "everyone";
-            author: {
-                name: string;
-                url: string;
-                avatars: components["schemas"]["PlaylistImageDto"][];
-                bestAvatar: components["schemas"]["PlaylistImageDto"];
-                channelID: string;
+            thumbnails?: components["schemas"]["VTThumbnailDto"][];
+            author?: components["schemas"]["VTAuthorDto"];
+            videoCount?: number;
+            description?: string;
+            viewCount?: number;
+            lastUpdated?: {
+                /** Format: date-time */
+                date?: string;
+                text?: string;
             };
-            items: components["schemas"]["PlaylistItemDto"][];
-            continuation: Record<string, never> | null;
+            isUnlisted?: boolean;
+            videos: components["schemas"]["VTVideoDto"][];
+            continuation?: string;
+        };
+        VTPlaylistVideosDto: {
+            videos: components["schemas"]["VTVideoDto"][];
+            continuation?: string;
         };
         InfoDto: {
             serverIpV4: string;
@@ -2817,9 +2795,7 @@ export interface operations {
     };
     PlaylistsController_getPlaylist: {
         parameters: {
-            query: {
-                pages: number;
-            };
+            query?: never;
             header?: never;
             path: {
                 playlistId: string;
@@ -2833,7 +2809,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PlaylistResultDto"];
+                    "application/json": components["schemas"]["VTPlaylistPageDto"];
                 };
             };
         };
@@ -2841,7 +2817,7 @@ export interface operations {
     PlaylistsController_getPlaylistContinuation: {
         parameters: {
             query: {
-                continuationData: string[];
+                continuation: string;
             };
             header?: never;
             path?: never;
@@ -2854,7 +2830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["VTPlaylistVideosDto"];
                 };
             };
         };
