@@ -6,12 +6,15 @@ import {
   ChannelPageApproximation
 } from './channel-page-source-approximation';
 import {
+  extractAboutDescription,
   extractChannelArtist,
   extractChannelBanners,
+  extractChannelDescription,
   extractChannelHandle,
   extractChannelId,
   extractChannelJoinedDate,
   extractChannelLinks,
+  extractChannelLocation,
   extractChannelName,
   extractChannelSubscribers,
   extractChannelSubscriberText,
@@ -34,7 +37,7 @@ export const toVTChannelPageDto = (
     id: extractChannelId(channel),
     name: extractChannelName(channel),
     handle: extractChannelHandle(channel),
-    description: about?.description ?? channel?.metadata?.description,
+    description: extractChannelDescription(channel, about),
     thumbnails: extractChannelThumbnails(channel),
     banners: extractChannelBanners(channel),
     subscribers: extractChannelSubscribers(channel),
@@ -52,10 +55,10 @@ export const toVTChannelPageDto = (
 
 export const toVTChannelAboutDto = (about: AboutChannelApproximation): VTChannelAboutDto => {
   return {
-    description: about?.description,
+    description: extractAboutDescription(about),
     joinedDate: extractChannelJoinedDate(about),
     viewCount: extractChannelViewCount(about),
-    location: about?.country,
+    location: extractChannelLocation(about),
     subscribers: about?.subscriber_count ? parseShortenedNumber(about.subscriber_count) : undefined,
     videoCount: about?.video_count ? parseShortenedNumber(about.video_count) : undefined,
     links: extractChannelLinks(about)

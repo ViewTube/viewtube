@@ -1,6 +1,5 @@
 import { getSecondsFromTimestamp, getTimestampFromSeconds } from '@viewtube/shared';
 import dayjs from 'dayjs';
-import { sanitizeHtmlString } from 'server/common/sanitize-html';
 import { toVTVideoDtoList } from 'server/mapper/converter/video/vt-video-node.converter';
 import { VTEndscreenChannelDto } from 'server/mapper/dto/endscreen/vt-endscreen-channel.dto';
 import { VTEndscreenVideoDto } from 'server/mapper/dto/endscreen/vt-endscreen-video.dto';
@@ -50,7 +49,7 @@ export const extractDescription = (videoInfo: VideoInfoSourceApproximation) => {
   const descriptionParts = videoInfo?.secondary_info?.description?.runs;
   if (!descriptionParts) return videoInfo?.basic_info?.short_description;
 
-  const descriptionText = descriptionParts
+  return descriptionParts
     .map(part => {
       if (!part.endpoint) {
         return part.text;
@@ -75,8 +74,6 @@ export const extractDescription = (videoInfo: VideoInfoSourceApproximation) => {
       }
     })
     .join('');
-
-  return sanitizeHtmlString(descriptionText);
 };
 
 export const extractThumbnails = (

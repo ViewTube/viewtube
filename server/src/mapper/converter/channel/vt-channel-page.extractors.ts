@@ -66,6 +66,25 @@ export const extractChannelHandle = (channel: ChannelPageApproximation): string 
   return handlePart ?? getHandleFromUrl(channel?.metadata?.vanity_channel_url);
 };
 
+const extractPlainText = (value: AboutChannelApproximation['description']): string => {
+  return typeof value === 'string' ? value : value?.text;
+};
+
+export const extractAboutDescription = (about: AboutChannelApproximation): string => {
+  return extractPlainText(about?.description);
+};
+
+export const extractChannelDescription = (
+  channel: ChannelPageApproximation,
+  about: AboutChannelApproximation
+): string => {
+  return extractAboutDescription(about) ?? channel?.metadata?.description;
+};
+
+export const extractChannelLocation = (about: AboutChannelApproximation): string => {
+  return extractPlainText(about?.country);
+};
+
 export const extractChannelThumbnails = (
   channel: ChannelPageApproximation
 ): Array<VTThumbnailDto> => {

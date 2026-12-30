@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { innertubeClient } from 'server/common/innertube/innertube';
 import { isInvalidArgument } from 'server/common/innertube/innertube-errors';
-import { sanitizeHtmlString } from 'server/common/sanitize-html';
 import { toVTPlaylistPageDto } from 'server/mapper/converter/playlist/vt-playlist-page.converter';
 import { toVTVideoDtoList } from 'server/mapper/converter/video/vt-video-node.converter';
 import { VTPlaylistPageDto } from 'server/mapper/dto/vt-playlist-page.dto';
@@ -25,7 +24,6 @@ export class PlaylistsService {
 
       return {
         ...playlistPage,
-        description: sanitizeHtmlString(playlistPage.description),
         continuation: extractPlaylistContinuation(playlist)
       };
     } catch (error) {

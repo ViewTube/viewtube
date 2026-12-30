@@ -70,11 +70,12 @@ export type ChannelLinkApproximation = {
 
 /**
  * `aboutChannelViewModel`, which replaced `channelAboutFullMetadataRenderer`. Everything here is
- * a plain string except `joined_date`, which stayed a Text node.
+ * a plain string except `joined_date`, which stayed a Text node. Channels still served the old
+ * renderer have Text nodes for the description and country too.
  */
 export type AboutChannelApproximation = {
-  description?: string;
-  country?: string;
+  description?: string | TextApproximation;
+  country?: string | TextApproximation;
   subscriber_count?: string;
   view_count?: string;
   video_count?: string;
