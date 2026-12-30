@@ -76,14 +76,23 @@ const deleteAccount = () => {
     method: 'DELETE',
     body: { username: repeatedUsername.value },
     credentials: 'include'
-  }).then(_ => {
-    logout();
-    messagesStore.createMessage({
-      type: 'info',
-      title: 'Deleted account',
-      message: `Successfully deleted account ${repeatedUsername.value}`
-    });
-  });
+  }).then(
+    _ => {
+      logout();
+      messagesStore.createMessage({
+        type: 'info',
+        title: 'Deleted account',
+        message: `Successfully deleted account ${repeatedUsername.value}`
+      });
+    },
+    reason => {
+      messagesStore.createMessage({
+        type: 'error',
+        title: 'Error deleting account',
+        message: reason?.data?.message ?? 'Unknown error'
+      });
+    }
+  );
 };
 const onProfileImageChange = (e: any) => {
   profileImageLoading.value = true;

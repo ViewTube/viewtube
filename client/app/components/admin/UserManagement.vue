@@ -19,9 +19,7 @@ const onRegistrationEnabledChange = async (value: boolean) => {
   messagesStore.createMessage({
     type: 'info',
     title: 'Server settings updated',
-    message: `Public registration ${
-      value ? 'enabled' : 'disabled'
-    }. Restart the server for the changes to take effect.`
+    message: `Public registration ${value ? 'enabled' : 'disabled'}`
   });
 };
 
@@ -37,9 +35,7 @@ const onRequireLoginEverywhereChange = async (value: boolean) => {
   messagesStore.createMessage({
     type: 'info',
     title: 'Server settings updated',
-    message: `Require login everywhere ${
-      value ? 'enabled' : 'disabled'
-    }. Restart the server for the changes to take effect.`
+    message: `Require login everywhere ${value ? 'enabled' : 'disabled'}`
   });
 };
 </script>
@@ -47,14 +43,14 @@ const onRequireLoginEverywhereChange = async (value: boolean) => {
 <template>
   <div v-if="data" class="user-management">
     <ButtonsSwitchButton
-      label="Enable public registration (restart required)"
+      label="Enable public registration"
       :value="data.registrationEnabled"
       small-label="Anyone can create an account"
       small-label-negative="Accounts can only be created by the admin"
       @valuechange="onRegistrationEnabledChange"
     />
     <ButtonsSwitchButton
-      label="Require login everywhere (restart required)"
+      label="Require login everywhere"
       :value="data.requireLoginEverywhere"
       small-label="Users must be logged in to access the site"
       small-label-negative="Users can access the site without being logged in"

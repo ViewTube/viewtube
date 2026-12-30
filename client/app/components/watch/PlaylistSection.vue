@@ -329,7 +329,6 @@ defineExpose({ playNextVideo });
           overflow: hidden;
           white-space: nowrap;
           text-overflow: ellipsis;
-          overflow: hidden;
         }
         .title {
           font-size: 1rem;

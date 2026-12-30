@@ -9,6 +9,7 @@ export default defineNuxtConfig({
       githubHint: false,
       registrationEnabled: true,
       requireLoginEverywhere: false,
+      setupRequired: false,
       additionalMeta: '{}'
     }
   },
