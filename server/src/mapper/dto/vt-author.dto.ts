@@ -1,7 +1,7 @@
 import { VTThumbnailDto } from './vt-thumbnail.dto';
 
 export class VTAuthorDto {
-  id: string;
+  id?: string;
   name: string;
   thumbnails?: Array<VTThumbnailDto>;
   isVerified?: boolean;

@@ -9,9 +9,9 @@
     `127.0.0.1`, so every server-rendered page would share one bucket and 429 itself under moderate traffic. The
     `authority: 'nuxtApp'` already set on those calls is the hook to key the exemption off.
 - [ ] **[high] No video id validation before hitting YouTube.** `/api/videos/zz` spends a full innertube round trip
-  learning that a two-character id can't exist. Playlists already reject locally (`ytpl.validateID`,
-  `playlists.service.ts:18`) and `isChannelId` (`core/channels/channel-identifier.ts:14`) exists for channels. An
-  11-character charset check on the video route costs nothing and removes the cheapest id spam.
+  learning that a two-character id can't exist. Playlists already reject locally (`isPlaylistId`,
+  `core/playlists/playlist-identifier.ts`) and `isChannelId` (`core/channels/channel-identifier.ts:14`) exists for
+  channels. An 11-character charset check on the video route costs nothing and removes the cheapest id spam.
 - [ ] **[high] Failures are never cached, so every bad id is a fresh upstream call.** `CacheInterceptor` stores only on
   the success path (`next.handle().pipe(tap(...))`); `tap`'s next callback doesn't fire for thrown exceptions, so the
   `@CacheTTL`s on every core controller do nothing for a 404. `ApiExceptionFilter` answers errors `no-store`, so a
@@ -25,13 +25,6 @@
     interceptor with `catchError` rather than the exception filter (which only sees the way out).
   - Note the interceptor is `@nestjs/cache-manager`'s, not ours — there is no `CacheInterceptor` in `server/src`, only
     imports of it. Fixing this means subclassing or replacing it, not editing repo code.
-- [ ] **[high] `ytpl` no longer parses YouTube, so every playlist is a 502.** Still on `ytpl@2.3.0`
-  (`playlists.service.ts:8,15,22,70`); not migrated. Confirmed outside the app:
-  `node -e "require('ytpl')('UUuAXFkgsw1L7xaCfnd5JJOw')"` throws
-  `TypeError: Cannot read properties of undefined (reading 'contents')` from `ytpl/lib/main.js` for a playlist that
-  exists. Was invisible before the error taxonomy landed (reported as 500 with empty body; now 502 with a logged
-  reason). Library is unmaintained — `core/playlists` wants moving to youtubei.js like `channels` was, which would
-  also give it the `has_*` probes the taxonomy prefers over catching.
 - [ ] **[high] Playlist author links point at the playlist, not the channel.**
   `client/app/components/list/PlaylistEntry.vue:113` picks its link by shape:
   `typeof playlist.author === 'string'` gives `/channel/{authorId}`, anything else falls through to

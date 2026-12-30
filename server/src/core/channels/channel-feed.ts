@@ -33,7 +33,7 @@ export const collectFeedNodes = (
   return memosOf(parsed).flatMap(memo => memo?.getType(type) ?? []);
 };
 
-export const extractFeedContinuation = (parsed: ParsedFeedResponse): string => {
+export const extractChannelFeedContinuation = (parsed: ParsedFeedResponse): string => {
   return collectFeedNodes(parsed, YTNodes.ContinuationItem)
     .map(node => node as YTNodes.ContinuationItem)
     .find(item => item?.endpoint?.payload?.token)?.endpoint?.payload?.token;

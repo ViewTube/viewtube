@@ -8,6 +8,7 @@
  * change still fails loudly.
  */
 import { BadGatewayException, Logger, NotFoundException } from '@nestjs/common';
+import { isInvalidArgument } from 'server/common/innertube/innertube-errors';
 
 const logger = new Logger('ChannelErrors');
 
@@ -28,20 +29,10 @@ export const channelUpstreamFailed = (operation: string, error?: { message?: str
 };
 
 /**
- * youtubei.js types a missing or terminated channel as `ChannelError`. An id YouTube itself rejects
- * arrives as a plain request failure carrying an INVALID_ARGUMENT body.
+ * youtubei.js types a missing or terminated channel as `ChannelError`, while an id YouTube itself
+ * rejects is an invalid argument.
  */
 export const isChannelGone = (error: {
   constructor?: { name?: string };
   info?: unknown;
-}): boolean => {
-  if (error?.constructor?.name === 'ChannelError') return true;
-
-  if (typeof error?.info !== 'string') return false;
-
-  try {
-    return JSON.parse(error.info)?.error?.status === 'INVALID_ARGUMENT';
-  } catch {
-    return false;
-  }
-};
+}): boolean => error?.constructor?.name === 'ChannelError' || isInvalidArgument(error);

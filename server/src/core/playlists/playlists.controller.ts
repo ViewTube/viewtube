@@ -1,8 +1,8 @@
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { Controller, Get, Param, Query, UseInterceptors } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { ContinueResult } from 'ytpl';
-import { PlaylistResultDto } from './dto/playlist-result.dto';
+import { VTPlaylistPageDto } from 'server/mapper/dto/vt-playlist-page.dto';
+import { VTPlaylistVideosDto } from 'server/mapper/dto/vt-playlist-videos.dto';
 import { PlaylistsService } from './playlists.service';
 
 @ApiTags('Core')
@@ -13,17 +13,15 @@ export class PlaylistsController {
 
   @Get(':playlistId')
   @CacheTTL(600000)
-  getPlaylist(
-    @Param('playlistId') playlistId: string,
-    @Query('pages') pages: number
-  ): Promise<PlaylistResultDto> {
-    return this.playlistsService.getPlaylist(playlistId, pages);
+  getPlaylist(@Param('playlistId') playlistId: string): Promise<VTPlaylistPageDto> {
+    return this.playlistsService.getPlaylist(playlistId);
   }
 
   @Get('continuation')
+  @CacheTTL(600000)
   getPlaylistContinuation(
-    @Query('continuationData') continuationData: Array<any>
-  ): Promise<ContinueResult> {
-    return this.playlistsService.continuePlaylist(continuationData);
+    @Query('continuation') continuation: string
+  ): Promise<VTPlaylistVideosDto> {
+    return this.playlistsService.getPlaylistContinuation(continuation);
   }
 }

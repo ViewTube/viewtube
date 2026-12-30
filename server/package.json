@@ -64,8 +64,7 @@
     "web-push": "3.6.7",
     "winston": "3.19.0",
     "winston-daily-rotate-file": "5.0.0",
-    "youtubei.js": "18.0.0",
-    "ytpl": "2.3.0"
+    "youtubei.js": "18.0.0"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.24",
