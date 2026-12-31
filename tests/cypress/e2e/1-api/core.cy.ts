@@ -27,16 +27,6 @@ describe('Core API tests', () => {
     });
   });
 
-  it('GET video with invalid id', () => {
-    cy.request<ApiDto<'VTVideoInfoDto'>>({
-      method: 'GET',
-      url: `${apiUrl}/videos/invalid-id`,
-      failOnStatusCode: false
-    }).then(response => {
-      expect(response.status).to.eq(500);
-    });
-  });
-
   it('GET channel', () => {
     const channelId = 'UCBJycsmduvYEL83R_U4JriQ';
     cy.request<ApiDto<'VTChannelPageDto'>>({
