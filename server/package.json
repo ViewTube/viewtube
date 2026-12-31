@@ -39,7 +39,7 @@
     "cache-manager": "7.2.12",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
-    "cron": "4.4.0",
+    "cron": "4.4.2",
     "cron-time-generator": "2.0.3",
     "dayjs": "1.11.23",
     "destr": "2.0.5",
