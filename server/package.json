@@ -77,6 +77,6 @@
     "redis": "6.4.0",
     "rimraf": "6.1.7",
     "socks": "2.8.11",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   }
 }

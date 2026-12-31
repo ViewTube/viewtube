@@ -55,7 +55,7 @@
     "cross-env": "10.1.0",
     "nuxi": "4.2.0",
     "sass-embedded": "1.109.0",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vue-tsc": "3.4.5"
   }
 }

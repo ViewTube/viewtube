@@ -45,7 +45,7 @@
     "knip": "6.59.0",
     "prettier": "3.10.3",
     "prettier-plugin-organize-imports": "4.3.0",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "packageManager": "pnpm@12.31.0"
 }
