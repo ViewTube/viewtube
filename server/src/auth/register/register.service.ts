@@ -4,7 +4,7 @@ import { Model } from 'mongoose';
 import { ServerSettings } from 'server/admin/schemas/server-settings';
 import { UserService } from '../../user/user.service';
 import { CaptchaService } from '../captcha/captcha.service';
-import { RegistrationDto } from './dto/registration.dto';
+import { RegistrationRequestDto } from './dto/registration-request.dto';
 
 @Injectable()
 export class RegisterService {
@@ -15,7 +15,7 @@ export class RegisterService {
     private readonly ServerSettingsModel: Model<ServerSettings>
   ) {}
 
-  async registerUser(userRegistration: RegistrationDto) {
+  async registerUser(userRegistration: RegistrationRequestDto) {
     if (!(await this.userService.hasAdmin())) {
       throw new HttpException('This server has not been set up yet', 403);
     }

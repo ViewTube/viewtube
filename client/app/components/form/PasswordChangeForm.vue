@@ -44,12 +44,10 @@
 import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
 import '~/assets/styles/popup.scss';
 import { useMessagesStore } from '~/store/messages';
-import { useUserStore } from '~/store/user';
 
 const emit = defineEmits(['passwordChangeClose']);
 
 const messagesStore = useMessagesStore();
-const userStore = useUserStore();
 const { apiUrl } = useApiUrl();
 const { vtFetch } = useVtFetch();
 
@@ -72,7 +70,6 @@ const changePassword = () => {
   vtFetch(`${apiUrl.value}user/profile/password`, {
     method: 'POST',
     body: {
-      username: userStore.username,
       oldPassword: oldPassword.value,
       newPassword: newPassword.value
     },

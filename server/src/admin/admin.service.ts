@@ -8,8 +8,8 @@ import { basename, join, resolve } from 'path';
 import { AppClusterService } from 'server/app-cluster.service';
 import { proxyEnabled } from 'server/common/proxyAgent';
 import { vtFetch } from 'server/common/vtFetch';
+import { CreateUserRequestDto } from '../user/dto/create-user-request.dto';
 import { UserprofileDto } from '../user/dto/userprofile.dto';
-import { UserDto } from '../user/user.dto';
 import { UserService } from '../user/user.service';
 import { InfoDto } from './dto/info.dto';
 import { LogsDto } from './dto/logs.dto';
@@ -98,7 +98,7 @@ export class AdminService {
     };
   }
 
-  async createUser(user: UserDto): Promise<UserprofileDto> {
+  async createUser(user: CreateUserRequestDto): Promise<UserprofileDto> {
     const createdUser = await this.userService.create(user);
     return createdUser;
   }
@@ -116,7 +116,9 @@ export class AdminService {
     return serverSettings.toObject();
   }
 
-  async updateServerSettings(newServerSettings: ServerSettingsDto): Promise<ServerSettingsDto> {
+  async updateServerSettings(
+    newServerSettings: Partial<ServerSettingsDto>
+  ): Promise<ServerSettingsDto> {
     const settings = await this.saveServerSettings(newServerSettings);
     await this.publishInstanceState();
     return settings;
@@ -137,7 +139,9 @@ export class AdminService {
     AppClusterService.broadcast(INSTANCE_STATE_CHANGED);
   }
 
-  async saveServerSettings(newServerSettings: ServerSettingsDto): Promise<ServerSettingsDto> {
+  async saveServerSettings(
+    newServerSettings: Partial<ServerSettingsDto>
+  ): Promise<ServerSettingsDto> {
     const previousSettings = await this.getServerSettings();
 
     const settingsToSet: ServerSettingsDto = {

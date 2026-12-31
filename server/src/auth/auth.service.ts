@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import bcrypt from 'bcryptjs';
 import { Model } from 'mongoose';
 import { User } from 'server/user/schemas/user.schema';
-import { toSessionDevice } from './session/session-device';
+import { SessionDevice } from './session/session-device';
 
 @Injectable()
 export class AuthService {
@@ -29,10 +29,10 @@ export class AuthService {
     }
   }
 
-  async login(userId: string, deviceName: string, deviceType: string): Promise<void> {
+  async login(userId: string, device: SessionDevice): Promise<void> {
     await this.signInService.signIn(userId, {
       method: 'password',
-      metadata: toSessionDevice(deviceName, deviceType)
+      metadata: device
     });
   }
 

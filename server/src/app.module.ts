@@ -2,7 +2,7 @@ import { BullModule } from '@nestjs/bull';
 import { CacheModule } from '@nestjs/cache-manager';
 import { Logger, Module, ModuleMetadata, Type } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_FILTER, RouterModule } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE, RouterModule } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 import { QueueOptions } from 'bull';
@@ -12,6 +12,7 @@ import { CaptchaModule } from './auth/captcha/captcha.module';
 import { RegisterModule } from './auth/register/register.module';
 import { CacheConfigService } from './cache-config.service';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter';
+import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 import { AutocompleteModule } from './core/autocomplete/autocomplete.module';
 import { ChannelsModule } from './core/channels/channels.module';
 import { CommentsModule } from './core/comments/comments.module';
@@ -115,6 +116,10 @@ const moduleMetadata: ModuleMetadata = {
     {
       provide: APP_FILTER,
       useClass: ApiExceptionFilter
+    },
+    {
+      provide: APP_PIPE,
+      useClass: RequestValidationPipe
     }
   ]
 };

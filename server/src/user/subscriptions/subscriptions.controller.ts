@@ -15,6 +15,7 @@ import { ViewTubeRequest } from 'common/viewtube-request';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
 import { Common } from 'server/core/common';
+import { SubscribeMultipleRequestDto } from './dto/subscribe-multiple-request.dto';
 import { SubscribedChannelsResponseDto } from './dto/subscribed-channels-response.dto';
 import { SubscriptionFeedResponseDto } from './dto/subscription-feed-response.dto';
 import { SubscriptionStatusDto } from './dto/subscription-status.dto';
@@ -102,7 +103,7 @@ export class SubscriptionsController {
   @Post('multiple')
   createMultipleSubscriptions(
     @Req() request: ViewTubeRequest,
-    @Body('channels') channels: Array<{ channelId: string; name: string }>
+    @Body() { channels }: SubscribeMultipleRequestDto
   ): Promise<{
     successful: Array<SubscriptionStatusDto>;
     failed: Array<SubscriptionStatusDto>;
