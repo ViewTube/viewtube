@@ -1,12 +1,12 @@
-import { CSP_NONCE_HEADER } from '@viewtube/shared';
-
 export default defineNuxtPlugin(({ ssrContext }) => {
-  const nonce = ssrContext.event.node.req.headers[CSP_NONCE_HEADER];
-  if (typeof nonce !== 'string') return;
+  const nonce = useCspNonce();
+  if (!nonce) return;
 
   ssrContext.head.hooks.hook('tags:afterResolve', ({ tags }) => {
     for (const tag of tags) {
-      if (tag.tag === 'script') tag.props.nonce = nonce;
+      if (['script', 'style'].includes(tag.tag) || tag.props.rel === 'modulepreload') {
+        tag.props.nonce = nonce;
+      }
     }
   });
 });

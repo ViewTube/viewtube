@@ -1,6 +1,6 @@
 import type { ApiDto } from '@viewtube/shared';
 import { getVideoInfo } from '~/utils/api/videos';
-import { proxyManifest, rewriteSabrHost, toManifestDataUri } from '~/utils/videoplayer/proxy';
+import { rewriteSabrHost, toManifestDataUri } from '~/utils/videoplayer/proxy';
 import { isHlsSupportedNatively } from '~/utils/videoplayer/support';
 import { SSR_SOURCE_REASON, type PlayerSource } from '~/utils/videoplayer/types';
 import { useIsIOS } from './isIOS';
@@ -19,29 +19,13 @@ const buildSabrSource = (sabr: SabrBlock, videoPlaybackProxy: string): PlayerSou
 });
 
 export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
-  const config = useRuntimeConfig();
   const { isIOSOnIPhone } = useIsIOS();
   // Hoisted: calling this inside the computed would build a new computed each evaluation.
   const { videoPlaybackProxy } = useProxyUrls();
 
-  const configuredProxy = computed(() => {
-    const configured = config.public.videoplaybackProxy;
-    return typeof configured === 'string' && configured.length > 0 ? configured : null;
-  });
-
-  // Manifest segment URLs keep their /videoplayback path, so this is a proxy origin.
-  const proxyOrigin = computed(() => configuredProxy.value ?? `${window.location.origin}/api`);
-
-  // SABR posts to the full videoplayback path; a configured proxy takes this traffic too.
-  const sabrEndpoint = computed(() =>
-    configuredProxy.value
-      ? `${configuredProxy.value.replace(/\/+$/, '')}/videoplayback`
-      : videoPlaybackProxy
-  );
-
   const source = computed<PlayerSource>(() => {
-    // isHlsSupportedNatively and proxyOrigin both touch browser globals, and embed/[id].vue
-    // renders the player without waiting for the fetch to settle.
+    // Everything below needs browser globals, and embed/[id].vue renders the player without
+    // waiting for the fetch to settle.
     if (!import.meta.client) return { kind: 'none', reason: SSR_SOURCE_REASON };
 
     const currentVideo = video.value;
@@ -54,14 +38,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     }
 
     if (currentVideo.sabr) {
-      return buildSabrSource(currentVideo.sabr, sabrEndpoint.value);
-    }
-
-    if (currentVideo.dashManifest) {
-      return {
-        kind: 'dash',
-        manifest: proxyManifest(currentVideo.dashManifest, proxyOrigin.value)
-      };
+      return buildSabrSource(currentVideo.sabr, videoPlaybackProxy);
     }
 
     return {
@@ -80,7 +57,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     const refreshed = await getVideoInfo(id);
     if (!refreshed?.sabr) return null;
 
-    return buildSabrSource(refreshed.sabr, sabrEndpoint.value);
+    return buildSabrSource(refreshed.sabr, videoPlaybackProxy);
   };
 
   return { source, refreshSource };

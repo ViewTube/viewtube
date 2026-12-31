@@ -7,7 +7,7 @@ carries:
 | Source         | Adapter                                 | Used for                                                |
 | -------------- | --------------------------------------- | ------------------------------------------------------- |
 | `sabr`         | `sabrAdapter` (Shaka + googlevideo)     | VOD                                                     |
-| `dash`         | `dashAdapter` (rx-player)               | Videos with a plain manifest and no SABR                |
+| `dash`         | `dashAdapter` (rx-player)               | Disabled, to be removed                                 |
 | `hls`/`native` | `hlsAdapter` (hls.js) / `nativeAdapter` | Live; unreachable while YouTube serves no live manifest |
 
 Adapters write into one `PlayerState` (`types.ts`). `elementState.ts` mirrors the media element's
@@ -22,8 +22,8 @@ answered with a UMP stream.
 1. The server (`server/src/core/videos/sabr.builder.ts`) adds a `sabr` block to the video DTO: a
    DASH manifest with `sabr://` BaseURLs, the deciphered streaming URL, the ustreamer config, the
    formats and the innertube client info.
-2. `videoSource.ts` points the streaming URL at `/api/videoplayback` (or
-   `NUXT_PUBLIC_VIDEOPLAYBACK_PROXY`), keeping the original host in `__host`.
+2. `videoSource.ts` points the streaming URL at `/api/videoplayback`, keeping the original host in
+   `__host`.
 3. Shaka loads the manifest. googlevideo's `SabrStreamingAdapter` turns each segment request into
    a protobuf POST, and `ShakaSabrPlayerAdapter` registers as Shaka's http/https/sabr scheme handler
    so it can decode the UMP response into media before Shaka sees it.

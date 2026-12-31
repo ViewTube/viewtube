@@ -142,8 +142,8 @@ composables under `composables/videoplayer/` and interchangeable playback backen
 `utils/videoplayer/adapters/`, chosen in `videoSource.ts` from what the DTO carries rather than by
 device support. **SABR (Shaka) is the VOD path** — YouTube stopped putting segment URLs in
 `adaptive_formats`, so the server ships a `sabr` block and the client turns each segment into a
-protobuf POST through `/api/videoplayback`. `dashAdapter` (rx-player) is the fallback when a video
-has a plain manifest; `hlsAdapter` / `nativeAdapter` are live-only and currently unreachable,
+protobuf POST through `/api/videoplayback`. `dashAdapter` (rx-player) is disabled and
+will be removed; `hlsAdapter` / `nativeAdapter` are live-only and currently unreachable,
 because YouTube serves no live manifest to any client. How SABR playback works, and why some videos
 stop after about a minute (YouTube's attestation gate, not an adapter bug), is in
 [client/app/utils/videoplayer/README.md](client/app/utils/videoplayer/README.md).

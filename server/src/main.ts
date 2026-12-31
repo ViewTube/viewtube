@@ -5,9 +5,8 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { CSP_NONCE_HEADER, SESSION_COOKIE_NAMES } from '@viewtube/shared';
+import { SESSION_COOKIE_NAMES } from '@viewtube/shared';
 import cluster from 'cluster';
-import { randomUUID } from 'crypto';
 import fs from 'fs';
 import { access, mkdir } from 'fs/promises';
 import path from 'path';
@@ -18,6 +17,7 @@ import { AdminService, INSTANCE_STATE_CHANGED } from './admin/admin.service';
 import { AppClusterService } from './app-cluster.service';
 import { AppModule } from './app.module';
 import { registerSessionCookieHooks } from './auth/session/session-cookie';
+import { contentSecurityPolicy, registerCspNonce } from './common/content-security-policy';
 import { logger } from './common/logger';
 import { ModuleType } from './common/module.type';
 import { checkRedisConnection } from './common/redis.connection';
@@ -97,21 +97,9 @@ const bootstrap = async () => {
 
   const allowedOrigin = configService.get<string>('VIEWTUBE_CORS_ORIGIN');
 
-  fastify.addHook('onRequest', async request => {
-    request.raw.headers[CSP_NONCE_HEADER] = randomUUID();
-  });
-
+  registerCspNonce(fastify);
   await registerFastifyPlugin(app, FastifyHelmet, {
-    contentSecurityPolicy: {
-      useDefaults: true,
-      directives: {
-        defaultSrc: [`'self'`, `blob:`, `data:`, '*.viewtube.io'],
-        scriptSrc: [`'self'`, `blob:`, request => `'nonce-${request.headers[CSP_NONCE_HEADER]}'`],
-        scriptSrcAttr: null,
-        // Breaks instances on plain http
-        upgradeInsecureRequests: null
-      }
-    },
+    contentSecurityPolicy,
     crossOriginResourcePolicy: { policy: allowedOrigin ? 'cross-origin' : 'same-origin' },
     // Applies to every service on the same host name, so it is up to the reverse proxy
     strictTransportSecurity: false

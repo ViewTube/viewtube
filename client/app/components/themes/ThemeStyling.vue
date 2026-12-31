@@ -1,6 +1,6 @@
 <template>
   <!-- prettier-ignore -->
-  <component :is="'style'">
+  <component :is="'style'" :nonce="nonce">
     :root { 
       --bgcolor-main: {{ currentTheme['bgcolor-main'] }};
       --bgcolor-alt: {{ currentTheme['bgcolor-alt'] }};
@@ -40,6 +40,7 @@ import { useSettingsStore } from '~/store/settings';
 const popupStore = usePopupStore();
 const { currentTheme } = useCurrentTheme();
 const settingsStore = useSettingsStore();
+const nonce = useCspNonce();
 
 const clientColorScheme = usePreferredColorScheme();
 
