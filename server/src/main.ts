@@ -30,7 +30,9 @@ import { SubscriptionsService } from './user/subscriptions/subscriptions.service
 declare const module: ModuleType;
 
 const bootstrap = async () => {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
+  // A reverse proxy connects from a private address. Anyone else could forge `X-Forwarded-For`.
+  const adapter = new FastifyAdapter({ trustProxy: ['loopback', 'linklocal', 'uniquelocal'] });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
     logger
   });
