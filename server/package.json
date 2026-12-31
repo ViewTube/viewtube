@@ -50,7 +50,7 @@
     "humanize-duration": "3.36.1",
     "ioredis": "6.2.0",
     "joi": "18.3.2",
-    "mongoose": "9.13.7",
+    "mongoose": "9.14.2",
     "nest-winston": "2.0.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
