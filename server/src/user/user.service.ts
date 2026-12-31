@@ -18,13 +18,14 @@ import { Model } from 'mongoose';
 import path from 'path';
 import { SESSION_IDLE_TTL } from 'server/auth/constants/session';
 import { MongoSessionStore } from 'server/auth/session/mongo-session.store';
-import { SessionDevice, toSessionDevice } from 'server/auth/session/session-device';
+import { SessionDevice } from 'server/auth/session/session-device';
 import sharp from 'server/common/sharp';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
 import { Common } from 'server/core/common';
 import { UserprofileDto } from 'server/user/dto/userprofile.dto';
 import { Readable } from 'stream';
+import { CreateUserRequestDto } from './dto/create-user-request.dto';
 import { SessionDto } from './dto/session.dto';
 import { UserprofileDetailsDto } from './dto/userprofile-details.dto';
 import { HistoryService } from './history/history.service';
@@ -33,7 +34,6 @@ import { profileImage } from './profile-image';
 import { User } from './schemas/user.schema';
 import { SettingsService } from './settings/settings.service';
 import { SubscriptionsService } from './subscriptions/subscriptions.service';
-import { UserDto } from './user.dto';
 
 const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
@@ -140,14 +140,9 @@ export class UserService {
   async renameSession(
     { user, session }: ViewTubeRequest,
     sessionId: string,
-    deviceName: string,
-    deviceType: string
+    device: SessionDevice
   ): Promise<SessionDto> {
-    const renamedSession = await this.sessionStore.updateMetadata(
-      sessionId,
-      user.id,
-      toSessionDevice(deviceName, deviceType)
-    );
+    const renamedSession = await this.sessionStore.updateMetadata(sessionId, user.id, device);
     if (!renamedSession) throw new NotFoundException('Session not found');
 
     return toSessionDto(renamedSession, session);
@@ -255,7 +250,7 @@ export class UserService {
     }
   }
 
-  async create(user: UserDto): Promise<UserprofileDto> {
+  async create(user: CreateUserRequestDto): Promise<UserprofileDto> {
     if (!user.username || !user.password) {
       throw new HttpException('Username and password are required', 400);
     }

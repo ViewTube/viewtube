@@ -76,7 +76,7 @@ export const useSettingsStore = defineStore(
 
       if (userStore.isLoggedIn) {
         // Use reactive to unwrap properties
-        const { settingsSaving: _, ...settingsToSave } = reactive(state);
+        const { settingsSaving: _, defaultTheme: __, ...settingsToSave } = reactive(state);
         await vtFetch(`${apiUrl.value}user/settings`, {
           method: 'PUT',
           body: settingsToSave

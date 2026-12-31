@@ -10,7 +10,7 @@ import { AuthService } from 'server/auth/auth.service';
 import { logger } from 'server/common/logger';
 import { UserService } from 'server/user/user.service';
 import { SetupInfoDto } from './dto/setup-info.dto';
-import { SetupDto } from './dto/setup.dto';
+import { SetupRequestDto } from './dto/setup-request.dto';
 
 const sha256 = (value: string): Buffer => crypto.createHash('sha256').update(value).digest();
 
@@ -37,20 +37,13 @@ export class SetupService {
     return { hasUsers: await this.userService.hasUsers() };
   }
 
-  async completeSetup(setup: SetupDto): Promise<void> {
-    await this.assertSetupAllowed(setup?.token);
+  async completeSetup(setup: SetupRequestDto): Promise<void> {
+    await this.assertSetupAllowed(setup.token);
 
     const { username, password, existingAccount, registrationEnabled, requireLoginEverywhere } =
       setup;
 
-    if (typeof username !== 'string' || typeof password !== 'string') {
-      throw new BadRequestException('Username and password are required');
-    }
-    if (typeof registrationEnabled !== 'boolean' || typeof requireLoginEverywhere !== 'boolean') {
-      throw new BadRequestException('Server settings are required');
-    }
-
-    if (existingAccount === true) {
+    if (existingAccount) {
       if (!(await this.authService.validateUser(username, password))) {
         throw new BadRequestException('Invalid username or password');
       }
@@ -71,10 +64,7 @@ export class SetupService {
     const expectedToken =
       process.env.VIEWTUBE_SETUP_TOKEN || process.env.VIEWTUBE_GENERATED_SETUP_TOKEN;
 
-    if (
-      typeof token !== 'string' ||
-      !crypto.timingSafeEqual(sha256(token), sha256(expectedToken))
-    ) {
+    if (!crypto.timingSafeEqual(sha256(token), sha256(expectedToken))) {
       throw new ForbiddenException('The setup token is incorrect');
     }
   }

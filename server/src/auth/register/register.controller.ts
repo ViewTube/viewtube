@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../decorators/public.decorator';
-import { RegistrationDto } from './dto/registration.dto';
+import { RegistrationRequestDto } from './dto/registration-request.dto';
 import { RegisterService } from './register.service';
 
 @ApiTags('Auth')
@@ -16,7 +16,7 @@ export class RegisterController {
   })
   @Public()
   @Post('register')
-  registerUser(@Body() user: RegistrationDto): Promise<any> {
+  registerUser(@Body() user: RegistrationRequestDto): Promise<any> {
     return this.registerService.registerUser(user);
   }
 }

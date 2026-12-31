@@ -11,12 +11,14 @@ import {
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { AdminGuard } from 'server/auth/guards/admin.guard';
+import { CreateUserRequestDto } from 'server/user/dto/create-user-request.dto';
 import { UserprofileDto } from 'server/user/dto/userprofile.dto';
-import { UserDto } from 'server/user/user.dto';
 import { AdminService } from './admin.service';
+import { BlockVideoRequestDto } from './dto/block-video-request.dto';
 import { InfoDto } from './dto/info.dto';
 import { LogsDto } from './dto/logs.dto';
 import { ServerSettingsDto } from './dto/server-settings.dto';
+import { UpdateServerSettingsRequestDto } from './dto/update-server-settings-request.dto';
 
 @ApiTags('Admin')
 @UseGuards(AdminGuard)
@@ -37,7 +39,9 @@ export class AdminController {
   }
 
   @Post('server-settings')
-  updateServerSettings(@Body() serverSettings: ServerSettingsDto): Promise<ServerSettingsDto> {
+  updateServerSettings(
+    @Body() serverSettings: UpdateServerSettingsRequestDto
+  ): Promise<ServerSettingsDto> {
     return this.adminService.updateServerSettings(serverSettings);
   }
 
@@ -62,7 +66,7 @@ export class AdminController {
   }
 
   @Post('blocked-videos')
-  async create(@Body() videoId: string): Promise<string> {
+  async create(@Body() { videoId }: BlockVideoRequestDto): Promise<string> {
     return this.adminService.blockVideoId(videoId);
   }
 
@@ -72,7 +76,7 @@ export class AdminController {
   }
 
   @Post('users')
-  async createUser(@Body() user: UserDto): Promise<UserprofileDto> {
+  async createUser(@Body() user: CreateUserRequestDto): Promise<UserprofileDto> {
     return this.adminService.createUser(user);
   }
 }

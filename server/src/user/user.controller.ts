@@ -18,7 +18,10 @@ import { FastifyReply } from 'fastify';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { UserprofileDto } from 'server/user/dto/userprofile.dto';
+import { ChangePasswordRequestDto } from './dto/change-password-request.dto';
+import { DeleteUserRequestDto } from './dto/delete-user-request.dto';
 import { SessionDto } from './dto/session.dto';
+import { UpdateSessionRequestDto } from './dto/update-session-request.dto';
 import { UserprofileDetailsDto } from './dto/userprofile-details.dto';
 import { UserService } from './user.service';
 
@@ -53,10 +56,9 @@ export class UserController {
   updateSession(
     @Req() request: ViewTubeRequest,
     @Param('id') id: string,
-    @Body('deviceName') deviceName: string,
-    @Body('deviceType') deviceType: string
+    @Body() { deviceName, deviceType }: UpdateSessionRequestDto
   ): Promise<SessionDto> {
-    return this.userService.renameSession(request, id, deviceName, deviceType);
+    return this.userService.renameSession(request, id, { deviceName, deviceType });
   }
 
   @Delete('sessions/:id')
@@ -93,7 +95,7 @@ export class UserController {
   @Delete()
   deleteUser(
     @Req() request: ViewTubeRequest,
-    @Body('username') username: string
+    @Body() { username }: DeleteUserRequestDto
   ): Promise<{ subscriptions: boolean; history: boolean; settings: boolean; user: boolean }> {
     if (request.user.username === username) {
       return this.userService.deleteUserAndData(request.user);
@@ -105,8 +107,7 @@ export class UserController {
   @HttpCode(201)
   async changePassword(
     @Req() request: ViewTubeRequest,
-    @Body('oldPassword') oldPassword: string,
-    @Body('newPassword') newPassword: string
+    @Body() { oldPassword, newPassword }: ChangePasswordRequestDto
   ): Promise<void> {
     await this.userService.changePassword(request, oldPassword, newPassword);
   }

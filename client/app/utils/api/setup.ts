@@ -9,7 +9,7 @@ export const checkSetupToken = (token: string) => {
   });
 };
 
-export const completeSetup = (setup: ApiDto<'SetupDto'>) => {
+export const completeSetup = (setup: ApiDto<'SetupRequestDto'>) => {
   const { apiUrl } = useApiUrl();
 
   return vtClientFetch(`${apiUrl.value}setup`, {

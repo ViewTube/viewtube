@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Put, Req } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { SettingsDto } from './dto/settings.dto';
+import { UpdateSettingsRequestDto } from './dto/update-settings-request.dto';
 import { SettingsService } from './settings.service';
 
 @ApiTags('User')
@@ -14,7 +15,7 @@ export class SettingsController {
   @ApiCookieAuth()
   @Put()
   @HttpCode(204)
-  setSettings(@Body() settings: Partial<SettingsDto>, @Req() request: any): Promise<void> {
+  setSettings(@Body() settings: UpdateSettingsRequestDto, @Req() request: any): Promise<void> {
     return this.settingsService.setSettings(settings, request.user.username);
   }
 

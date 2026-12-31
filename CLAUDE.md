@@ -168,6 +168,12 @@ The steps span three workspaces, so the whole path in one place:
    `@nestjs/swagger` CLI plugin infers the schema from the TypeScript types, which is what
    `server/src/metadata.ts` records. An untyped or `any` return will silently produce a useless
    schema.
+   - Names: request bodies end in `RequestDto`, query strings in `QueryDto`, responses in `Dto` or
+     `ResponseDto`.
+   - Every field of a request DTO needs a `class-validator` decorator. `RequestValidationPipe`
+     removes the fields that have none, and logs their names outside production.
+   - Take the whole DTO (`@Body() body: LoginRequestDto`): single fields like `@Body('username')`
+     are not validated.
 2. **Controller** — annotate with `@ApiTags(...)` and `@Controller('<feature>')`, and give the
    handler an explicit `Promise<SomeDto>` return type. Auth is opt-out, not opt-in:
    `SessionGuard` runs globally, so reach for `@Public()`, `@Private()` or `@BypassAuth()`

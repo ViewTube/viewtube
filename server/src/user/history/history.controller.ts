@@ -13,6 +13,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { HistoryResponseDto } from './dto/history-response.dto';
+import { VideoVisitRequestDto } from './dto/video-visit-request.dto';
 import { VideoVisitDto } from './dto/video-visit.dto';
 import { HistoryService } from './history.service';
 
@@ -38,8 +39,7 @@ export class HistoryController {
   setVideoVisit(
     @Req() request: ViewTubeRequest,
     @Param('id') videoId: string,
-    @Body('progressSeconds') progressSeconds: number,
-    @Body('lengthSeconds') lengthSeconds: number
+    @Body() { progressSeconds, lengthSeconds }: VideoVisitRequestDto
   ) {
     const date = new Date();
     return this.historyService.setVideoVisit(

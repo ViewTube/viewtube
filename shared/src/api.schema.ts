@@ -1026,7 +1026,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        RegistrationDto: {
+        LoginRequestDto: {
+            username: string;
+            password: string;
+            deviceName: string;
+            deviceType: string;
+        };
+        RegistrationRequestDto: {
             username: string;
             password: string;
             captchaToken: string;
@@ -1134,6 +1140,18 @@ export interface components {
             expires: string;
             current: boolean;
         };
+        UpdateSessionRequestDto: {
+            deviceName: string;
+            deviceType: string;
+        };
+        DeleteUserRequestDto: {
+            /** @description Has to match the user that is logged in. */
+            username: string;
+        };
+        ChangePasswordRequestDto: {
+            oldPassword: string;
+            newPassword: string;
+        };
         ChannelBasicInfoDto: {
             authorId: string;
             author: string;
@@ -1161,9 +1179,67 @@ export interface components {
             name?: string;
             isSubscribed: boolean;
         };
+        ChannelToSubscribeDto: {
+            channelId: string;
+            name: string;
+        };
+        SubscribeMultipleRequestDto: {
+            channels: components["schemas"]["ChannelToSubscribeDto"][];
+        };
+        NotificationsSubscriptionKeys: {
+            p256dh: string;
+            auth: string;
+        };
+        PushSubscriptionRequestDto: {
+            endpoint: string;
+            expirationTime?: number;
+            keys: components["schemas"]["NotificationsSubscriptionKeys"];
+        };
+        UpdateSettingsRequestDto: {
+            chapters?: boolean;
+            theme?: string;
+            sponsorblockEnabled?: boolean;
+            /** @enum {string} */
+            sponsorblockSegmentSponsor?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentIntro?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentOutro?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentInteraction?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentSelfpromo?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentMusicOfftopic?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentPreview?: "none" | "ask" | "skip";
+            /** @enum {string} */
+            sponsorblockSegmentFiller?: "none" | "ask" | "skip";
+            autoplay?: boolean;
+            saveVideoHistory?: boolean;
+            showHomeSubscriptions?: boolean;
+            showHomePopularVideos?: boolean;
+            showRecommendedVideos?: boolean;
+            alwaysLoopVideo?: boolean;
+            hideComments?: boolean;
+            videoSpeedAsList?: boolean;
+            autoplayNextVideo?: boolean;
+            audioModeDefault?: boolean;
+            defaultVideoSpeed?: number;
+            maxVideoQuality?: string;
+            defaultAudioQuality?: string;
+            autoAdjustAudioQuality?: boolean;
+            autoAdjustVideoQuality?: boolean;
+            rewriteYouTubeURLs?: boolean;
+            hideShortsFromSearch?: boolean;
+        };
         HistoryResponseDto: {
             videos: components["schemas"]["VideoVisitDetailsDto"][];
             videoCount: number;
+        };
+        VideoVisitRequestDto: {
+            progressSeconds?: number;
+            lengthSeconds?: number;
         };
         VideoVisitDto: {
             videoId: string;
@@ -1595,6 +1671,10 @@ export interface components {
             registrationEnabled: boolean;
             requireLoginEverywhere: boolean;
         };
+        UpdateServerSettingsRequestDto: {
+            registrationEnabled?: boolean;
+            requireLoginEverywhere?: boolean;
+        };
         LogFileDto: {
             name: string;
             size: number;
@@ -1605,17 +1685,20 @@ export interface components {
             logFiles: components["schemas"]["LogFileDto"][];
             location: string;
         };
-        UserDto: {
+        BlockVideoRequestDto: {
+            videoId: string;
+        };
+        CreateUserRequestDto: {
             username: string;
             password: string;
         };
-        SetupTokenDto: {
+        SetupTokenRequestDto: {
             token: string;
         };
         SetupInfoDto: {
             hasUsers: boolean;
         };
-        SetupDto: {
+        SetupRequestDto: {
             token: string;
             username: string;
             password: string;
@@ -1639,7 +1722,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequestDto"];
+            };
+        };
         responses: {
             204: {
                 headers: {
@@ -1675,7 +1762,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegistrationDto"];
+                "application/json": components["schemas"]["RegistrationRequestDto"];
             };
         };
         responses: {
@@ -1793,7 +1880,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSessionRequestDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -1901,7 +1992,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteUserRequestDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -1918,7 +2013,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequestDto"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -2044,7 +2143,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscribeMultipleRequestDto"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -2061,7 +2164,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequestDto"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -2097,7 +2204,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSettingsRequestDto"];
+            };
+        };
         responses: {
             204: {
                 headers: {
@@ -2175,7 +2286,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoVisitRequestDto"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -2934,7 +3049,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ServerSettingsDto"];
+                "application/json": components["schemas"]["UpdateServerSettingsRequestDto"];
             };
         };
         responses: {
@@ -3014,7 +3129,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": string;
+                "application/json": components["schemas"]["BlockVideoRequestDto"];
             };
         };
         responses: {
@@ -3077,7 +3192,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserDto"];
+                "application/json": components["schemas"]["CreateUserRequestDto"];
             };
         };
         responses: {
@@ -3100,7 +3215,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetupTokenDto"];
+                "application/json": components["schemas"]["SetupTokenRequestDto"];
             };
         };
         responses: {
@@ -3123,7 +3238,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetupDto"];
+                "application/json": components["schemas"]["SetupRequestDto"];
             };
         };
         responses: {

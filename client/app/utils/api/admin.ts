@@ -3,7 +3,7 @@ export const addBlockedVideo = (videoId: string) => {
 
   return vtClientFetch<string>(`${apiUrl.value}admin/blocked-videos`, {
     method: 'POST',
-    body: JSON.stringify(videoId)
+    body: { videoId }
   });
 };
 

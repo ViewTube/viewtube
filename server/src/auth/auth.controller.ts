@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs
 import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
+import { LoginRequestDto } from './dto/login-request.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -12,17 +13,14 @@ export class AuthController {
   @Post('login')
   @HttpCode(204)
   async login(
-    @Body('username') username: string,
-    @Body('password') password: string,
-    @Body('deviceName') deviceName: string,
-    @Body('deviceType') deviceType: string
+    @Body() { username, password, deviceName, deviceType }: LoginRequestDto
   ): Promise<void> {
     const user = await this.authService.validateUser(username, password);
     if (!user) {
       throw new UnauthorizedException('Invalid username or password');
     }
 
-    await this.authService.login(user.id, deviceName, deviceType);
+    await this.authService.login(user.id, { deviceName, deviceType });
   }
 
   @Public()

@@ -22,6 +22,7 @@ import { ChannelBasicInfo } from 'server/core/channels/schemas/channel-basic-inf
 import { VideoBasicInfoDto } from 'server/core/videos/dto/video-basic-info.dto';
 import { VideoBasicInfo } from 'server/core/videos/schemas/video-basic-info.schema';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ChannelToSubscribeDto } from './dto/subscribe-multiple-request.dto';
 import { SubscribedChannelsResponseDto } from './dto/subscribed-channels-response.dto';
 import { SubscriptionFeedResponseDto } from './dto/subscription-feed-response.dto';
 import { SubscriptionStatusDto } from './dto/subscription-status.dto';
@@ -292,7 +293,7 @@ export class SubscriptionsService {
 
   async subscribeToMultipleChannels(
     username: string,
-    channels: Array<{ channelId: string; name: string }>
+    channels: Array<ChannelToSubscribeDto>
   ): Promise<{
     successful: Array<SubscriptionStatusDto>;
     failed: Array<SubscriptionStatusDto>;
