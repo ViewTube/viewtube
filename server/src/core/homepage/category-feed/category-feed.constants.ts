@@ -10,7 +10,6 @@ export const SOURCE_TIMEOUT_MS = 8000;
 export const MAX_HOME_FEED_VIDEOS = 42;
 export const MIN_ACCEPTABLE_VIDEOS = 12;
 export const MIN_CATEGORY_VIDEOS = 8;
-export const MIN_REAL_HOME_FEED_VIDEOS = 8;
 
 /**
  * YouTube retired the trending page, these topic channels are what is left of the

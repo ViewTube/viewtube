@@ -102,7 +102,7 @@ request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
   `homepage`, `autocomplete`, plus two passthroughs: `proxy` (images) and `videoplayback`
   (stream proxy, `@BypassAuth()`).
 - `common/innertube/` — the single shared `youtubei.js` `Innertube` client, recreated every 10
-  minutes, with po_token/visitor_data/cookie overridable by env.
+  minutes, with po_token/visitor_data overridable by env.
 - `common/vtFetch.ts` + `common/proxyAgent.ts` — undici-based fetch used for all outbound YouTube
   traffic, optionally through a SOCKS/HTTP proxy.
 - `mapper/` — **the layer that absorbs YouTube instability.** Raw `youtubei.js` nodes are turned
