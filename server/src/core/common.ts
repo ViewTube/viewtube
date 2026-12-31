@@ -5,16 +5,10 @@ export class Common {
   public static readonly youtubeVideoUrl: string = 'https://youtube.com/watch?v=';
 
   public static convertSortParams<T>(sort: string): Sorting<T> {
-    if (!sort.match(/.*:.*.,?/gi)) return {};
-
-    const sortArray = sort.split(',');
     const sorting: Sorting<T> = {};
-    sortArray.forEach(el => {
-      if (el.match(/.*:.*./gi)) {
-        const [prop, val] = el.split(':');
-        const propVal = parseInt(val);
-        sorting[prop] = propVal;
-      }
+    sort.split(',').forEach(el => {
+      const [prop, val] = el.split(':');
+      if (val) sorting[prop] = parseInt(val);
     });
     return sorting;
   }
