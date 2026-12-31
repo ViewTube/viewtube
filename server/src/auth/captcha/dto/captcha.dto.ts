@@ -1,4 +1,15 @@
+export class CaptchaParametersDto {
+  algorithm: string;
+  nonce: string;
+  salt: string;
+  cost: number;
+  memoryCost: number;
+  keyLength: number;
+  keyPrefix: string;
+  expiresAt: number;
+}
+
 export class CaptchaDto {
-  token: string;
-  captchaImage: string;
+  parameters: CaptchaParametersDto;
+  signature: string;
 }

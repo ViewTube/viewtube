@@ -48,7 +48,7 @@ export interface paths {
         /**
          * Register a new user
          * @description Request a captcha through the /auth/captcha endpoint,
-         *         and pass its token and solution alongside the new user's credentials.
+         *         solve it, and pass the solution alongside the new user's credentials.
          */
         post: operations["RegisterController_registerUser"];
         delete?: never;
@@ -64,7 +64,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a captcha */
+        /**
+         * Get a captcha
+         * @description An ALTCHA proof-of-work challenge, see https://altcha.org/docs/
+         */
         get: operations["CaptchaController_getCaptcha"];
         put?: never;
         post?: never;
@@ -1035,12 +1038,24 @@ export interface components {
         RegistrationRequestDto: {
             username: string;
             password: string;
-            captchaToken: string;
-            captchaSolution: string;
+            /** @description Base64 encoded JSON object with the `challenge` and its `solution` */
+            captcha: string;
+            /** @description Honeypot: people can't see this field, so only bots fill it in */
+            website?: string;
+        };
+        CaptchaParametersDto: {
+            algorithm: string;
+            nonce: string;
+            salt: string;
+            cost: number;
+            memoryCost: number;
+            keyLength: number;
+            keyPrefix: string;
+            expiresAt: number;
         };
         CaptchaDto: {
-            token: string;
-            captchaImage: string;
+            parameters: components["schemas"]["CaptchaParametersDto"];
+            signature: string;
         };
         SettingsDto: {
             chapters: boolean;

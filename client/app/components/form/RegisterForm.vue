@@ -4,7 +4,6 @@ import FormInput from '~/components/form/FormInput.vue';
 import SubmitButton from '~/components/form/SubmitButton.vue';
 import InformationHint from '~/components/hints/InformationHint.vue';
 import Spinner from '~/components/Spinner.vue';
-import { useCaptchaStore } from '~/store/captcha';
 import { useMessagesStore } from '~/store/messages';
 import { useUserStore } from '~/store/user';
 
@@ -13,7 +12,6 @@ const props = defineProps<{
 }>();
 
 const route = useRoute();
-const captchaStore = useCaptchaStore();
 const messagesStore = useMessagesStore();
 const userStore = useUserStore();
 const router = useRouter();
@@ -22,13 +20,9 @@ const loading = ref(false);
 const username = ref('');
 const password = ref('');
 const repeatPassword = ref('');
-const captchaSolution = ref('');
+const website = ref('');
 const statusMessage = ref('');
 const formWiggle = ref(false);
-
-const captchaImage = computed(() => {
-  return captchaStore.image;
-});
 
 watch(password, () => {
   checkRepeatPasswords();
@@ -43,7 +37,7 @@ const register = async () => {
   } else {
     loading.value = true;
 
-    const user = await userStore.register(username.value, password.value, captchaSolution.value);
+    const user = await userStore.register(username.value, password.value, website.value);
     if (user && !user.error && user.username) {
       messagesStore.createMessage({
         type: 'info',
@@ -63,7 +57,6 @@ const register = async () => {
       });
       loading.value = false;
       wiggleRegisterForm();
-      captchaStore.getCaptcha();
     }
   }
 };
@@ -80,8 +73,6 @@ const checkRepeatPasswords = () => {
     statusMessage.value = '';
   }
 };
-
-captchaStore.getCaptcha();
 </script>
 
 <template>
@@ -113,17 +104,17 @@ captchaStore.getCaptcha();
         :type="'password'"
         autocomplete="new-password"
       />
-      <div class="captcha-container">
-        <div class="captcha-box">
-          <img class="captcha-image" :src="captchaImage" alt="Captcha image" />
-        </div>
+      <div class="website" aria-hidden="true">
+        <label for="website">Website</label>
+        <input
+          id="website"
+          v-model="website"
+          type="text"
+          name="website"
+          tabindex="-1"
+          autocomplete="off"
+        />
       </div>
-      <FormInput
-        :id="'image-captcha'"
-        v-model="captchaSolution"
-        :label="'Captcha'"
-        :type="'text'"
-      />
       <SubmitButton :label="'Sign up'" />
     </form>
   </div>
@@ -204,26 +195,10 @@ captchaStore.getCaptcha();
     box-sizing: border-box;
     transition: opacity 300ms variables.$intro-easing;
 
-    .captcha-container {
-      width: calc(100% - 40px);
-      display: flex;
-      margin: 20px 20px;
-      height: auto;
-
-      .captcha-box {
-        border: 2px solid var(--bgcolor-alt-light);
-        width: 100%;
-        background-color: transparent;
-        color: var(--subtitle-color-light);
-        border-radius: 4px;
-        overflow: hidden;
-
-        .captcha-image {
-          width: 100%;
-          filter: var(--darkness);
-          margin: -10px 0;
-        }
-      }
+    // A honeypot for bots, which often skip fields with `display: none`
+    .website {
+      position: absolute;
+      left: -9999px;
     }
   }
 }

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { UAParser } from 'ua-parser-js';
-import { useCaptchaStore } from '~/store/captcha';
+import { solveCaptcha } from '~/utils/api/captcha';
 import { useSettingsStore } from './settings';
 
 type User = {
@@ -91,9 +91,8 @@ export const useUserStore = defineStore('user', {
       }
     },
 
-    async register(username: string, password: string, captchaSolution: string) {
+    async register(username: string, password: string, website: string) {
       const { apiUrl } = useApiUrl();
-      const captchaStore = useCaptchaStore();
       const { vtFetch } = useVtFetch();
       let registerResult;
       try {
@@ -103,8 +102,8 @@ export const useUserStore = defineStore('user', {
           body: {
             username,
             password,
-            captchaToken: captchaStore.token,
-            captchaSolution
+            captcha: await solveCaptcha(),
+            website
           }
         });
       } catch (error: any) {

@@ -13,9 +13,11 @@
     "build:metadata": "node ./buildMetadata.mjs"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.1",
     "@pinia/nuxt": "1.0.4",
     "@viewtube/shared": "workspace:*",
     "@vueuse/core": "15.1.0",
+    "altcha-lib": "2.10.0",
     "dayjs": "1.11.23",
     "destr": "2.0.5",
     "googlevideo": "5.2.0",

@@ -1,4 +1,4 @@
-import { IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 export class RegistrationRequestDto {
   @IsString()
@@ -7,9 +7,12 @@ export class RegistrationRequestDto {
   @IsString()
   password: string;
 
+  /** Base64 encoded JSON object with the `challenge` and its `solution` */
   @IsString()
-  captchaToken: string;
+  captcha: string;
 
+  /** Honeypot: people can't see this field, so only bots fill it in */
+  @IsOptional()
   @IsString()
-  captchaSolution: string;
+  website?: string;
 }

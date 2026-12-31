@@ -23,17 +23,12 @@ export class RegisterService {
     if (serverSettings?.registrationEnabled === false) {
       throw new HttpException('Admin has disabled registration for this server', 403);
     }
-    const captchaVerified: boolean = await this.captchaService.validateCaptcha(
-      userRegistration.captchaToken,
-      userRegistration.captchaSolution
-    );
-    if (!captchaVerified) {
-      throw new HttpException(
-        'Captcha invalid. Possible causes:\n- Solution is incorrect.\n- Timeout has expired\n- Captcha has been submitted multiple times',
-        403
-      );
+    if (userRegistration.website) {
+      throw new HttpException('Registration failed, please try again', 403);
     }
-    this.captchaService.deleteCaptcha(userRegistration.captchaToken);
+    if (!(await this.captchaService.redeemCaptcha(userRegistration.captcha))) {
+      throw new HttpException('The captcha is invalid or has expired, please try again', 403);
+    }
     return this.userService.create({
       username: userRegistration.username,
       password: userRegistration.password

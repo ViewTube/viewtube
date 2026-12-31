@@ -12,7 +12,10 @@ export class CaptchaController {
 
   @Get('captcha')
   @Public()
-  @ApiOperation({ summary: 'Get a captcha' })
+  @ApiOperation({
+    summary: 'Get a captcha',
+    description: 'An ALTCHA proof-of-work challenge, see https://altcha.org/docs/'
+  })
   getCaptcha(): Promise<CaptchaDto> {
     return this.captchaService.getCaptcha();
   }
