@@ -87,13 +87,17 @@ const searchRedirect = (searchValue: string) => {
   searchFieldRef.value.blur();
 };
 
-watch(searchValue, async () => {
-  const autocompleteResponse = await vtFetch<[]>(
-    `${apiUrl.value}autocomplete?q=${searchValue.value}`
-  );
+watchDebounced(
+  searchValue,
+  async () => {
+    const autocompleteResponse = await vtFetch<[]>(
+      `${apiUrl.value}autocomplete?q=${searchValue.value}`
+    );
 
-  autocompleteValues.value = [searchValue.value].concat(autocompleteResponse);
-});
+    autocompleteValues.value = [searchValue.value].concat(autocompleteResponse);
+  },
+  { debounce: 300 }
+);
 
 watch(
   () => route.query,
@@ -104,6 +108,7 @@ watch(
 
 watch(searchValue, newValue => {
   localSearchValue.value = newValue;
+  autocompleteValues.value = [newValue, ...autocompleteValues.value.slice(1)];
 });
 
 updateSearchValueFromUrl();
