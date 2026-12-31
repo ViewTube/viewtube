@@ -2,23 +2,23 @@ import type { ApiDto } from '@viewtube/shared';
 
 type UserHistoryParams = {
   limit: number;
-  start: number;
-  searchTerm: string;
+  currentPage: Ref<number>;
+  searchTerm: Ref<string>;
 };
 
-export const useGetUserHistory = ({ searchTerm, limit, start }: UserHistoryParams) => {
+export const useGetUserHistory = ({ searchTerm, limit, currentPage }: UserHistoryParams) => {
   const { apiUrl } = useApiUrl();
   const { vtFetch } = useVtFetch();
 
-  let filterString = '';
-  if (searchTerm) {
-    filterString = `&filter=${searchTerm}`;
-  }
-
-  const urlPart = `user/history?limit=${limit}&start=${start}${filterString}&sort=DESC`;
-
-  return useLazyAsyncData<ApiDto<'HistoryResponseDto'>>(urlPart, () =>
-    vtFetch(`${apiUrl.value}${urlPart}`)
+  return useLazyAsyncData<ApiDto<'HistoryResponseDto'>>('user/history', () =>
+    vtFetch(`${apiUrl.value}user/history`, {
+      query: {
+        limit,
+        start: (currentPage.value - 1) * limit,
+        sort: 'DESC',
+        filter: searchTerm.value
+      }
+    })
   );
 };
 
@@ -81,20 +81,19 @@ export const useGetUserSubscriptionChannels = (
   const { apiUrl } = useApiUrl();
   const { vtFetch } = useVtFetch();
 
-  const url = computed(() => {
-    let filterString = '';
-    const searchTerm = unref(config.searchTerm);
-    if (searchTerm) {
-      filterString = `&filter=${searchTerm}`;
-    }
-
-    const limit = unref(config.limit ?? 20);
-    const start = (unref(config.currentPage ?? 1) - 1) * limit;
-    return `${apiUrl.value}user/subscriptions/channels?limit=${limit}&start=${start}&sort=author:1${filterString}`;
-  });
-
   return useLazyAsyncData<ApiDto<'SubscribedChannelsResponseDto'>>(
     'user/subscriptions/channels',
-    () => vtFetch(url.value)
+    () => {
+      const limit = unref(config.limit ?? 20);
+
+      return vtFetch(`${apiUrl.value}user/subscriptions/channels`, {
+        query: {
+          limit,
+          start: (unref(config.currentPage ?? 1) - 1) * limit,
+          sort: 'author:1',
+          filter: unref(config.searchTerm)
+        }
+      });
+    }
   );
 };
