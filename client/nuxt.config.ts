@@ -5,7 +5,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       vapidKey: process.env.VIEWTUBE_PUBLIC_VAPID,
-      videoplaybackProxy: '',
       githubHint: false,
       registrationEnabled: true,
       requireLoginEverywhere: false,
