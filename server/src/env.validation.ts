@@ -29,7 +29,6 @@ export const validationSchema = Joi.object({
   // These are not required for ViewTube to run
   VIEWTUBE_SETUP_TOKEN: Joi.string().min(16).optional(),
   VIEWTUBE_CORS_ORIGIN: Joi.string().optional(),
-  VIEWTUBE_YOUTUBE_COOKIE: Joi.string().optional(),
   VIEWTUBE_PO_TOKEN: Joi.string().optional(),
   VIEWTUBE_VISITOR_DATA: Joi.string().optional()
 });
