@@ -3,7 +3,6 @@ import Joi from 'joi';
 export const validationSchema = Joi.object({
   // These have a usable default value
   PORT: Joi.number().default(8066),
-  VIEWTUBE_SECURE: Joi.boolean().default(false),
 
   VIEWTUBE_LOCATION: Joi.string().optional(),
   VIEWTUBE_SPONSORBLOCK_URL: Joi.string()

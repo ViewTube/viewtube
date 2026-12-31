@@ -24,13 +24,3 @@ export const getTimestampFromSeconds = (seconds: number): string => {
 
   return `${padTime(hours)}:${padTime(minutes)}:${padTime(secondsLeft)}`;
 };
-
-/**
- * Checks if the VIEWTUBE_SECURE environment variable is set to true.
- * @returns {boolean}
- */
-export const isHttps = (): boolean => {
-  if (typeof process.env.VIEWTUBE_SECURE === 'boolean') return process.env.VIEWTUBE_SECURE;
-  if (process.env.VIEWTUBE_SECURE === 'true') return true;
-  return false;
-};

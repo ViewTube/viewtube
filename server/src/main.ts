@@ -5,8 +5,9 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { isHttps, SESSION_COOKIE_NAMES } from '@viewtube/shared';
+import { CSP_NONCE_HEADER, SESSION_COOKIE_NAMES } from '@viewtube/shared';
 import cluster from 'cluster';
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 import { access, mkdir } from 'fs/promises';
 import path from 'path';
@@ -16,6 +17,7 @@ import { version } from '../../package.json';
 import { AdminService, INSTANCE_STATE_CHANGED } from './admin/admin.service';
 import { AppClusterService } from './app-cluster.service';
 import { AppModule } from './app.module';
+import { registerSessionCookieHooks } from './auth/session/session-cookie';
 import { logger } from './common/logger';
 import { ModuleType } from './common/module.type';
 import { checkRedisConnection } from './common/redis.connection';
@@ -93,20 +95,29 @@ const bootstrap = async () => {
   const subscriptionsService = app.get(SubscriptionsService);
   void subscriptionsService.initializeSubscriptionTask();
 
-  // Disables helment on non-https instances
-  if (isHttps()) {
-    await registerFastifyPlugin(app, FastifyHelmet, {
-      contentSecurityPolicy: {
-        useDefaults: true,
-        directives: {
-          defaultSrc: [`'self'`, `blob:`, `data:`, '*.viewtube.io'],
-          scriptSrc: [`'self'`, `blob:`],
-          scriptSrcAttr: null
-        }
-      }
-    });
-  }
+  const allowedOrigin = configService.get<string>('VIEWTUBE_CORS_ORIGIN');
 
+  fastify.addHook('onRequest', async request => {
+    request.raw.headers[CSP_NONCE_HEADER] = randomUUID();
+  });
+
+  await registerFastifyPlugin(app, FastifyHelmet, {
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        defaultSrc: [`'self'`, `blob:`, `data:`, '*.viewtube.io'],
+        scriptSrc: [`'self'`, `blob:`, request => `'nonce-${request.headers[CSP_NONCE_HEADER]}'`],
+        scriptSrcAttr: null,
+        // Breaks instances on plain http
+        upgradeInsecureRequests: null
+      }
+    },
+    crossOriginResourcePolicy: { policy: allowedOrigin ? 'cross-origin' : 'same-origin' },
+    // Applies to every service on the same host name, so it is up to the reverse proxy
+    strictTransportSecurity: false
+  });
+
+  registerSessionCookieHooks(fastify);
   fastify.addHook('onSend', async (_request, reply) => {
     if (reply.hasHeader('set-cookie')) reply.header('cache-control', 'private, no-store');
   });
@@ -126,7 +137,6 @@ const bootstrap = async () => {
   const port = configService.get<number>('PORT');
 
   // CORS
-  const allowedOrigin = configService.get<string>('VIEWTUBE_CORS_ORIGIN');
   if (isProduction && allowedOrigin) {
     app.enableCors({
       origin: allowedOrigin,
