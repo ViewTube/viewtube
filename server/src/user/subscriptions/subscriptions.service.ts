@@ -17,6 +17,7 @@ import { AppClusterService } from 'server/app-cluster.service';
 import { escapeRegExp } from 'server/common/escapeRegExp';
 import { General } from 'server/common/general.schema';
 import { Sorting } from 'server/common/sorting.type';
+import { isChannelId } from 'server/core/channels/channel-identifier';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
 import { ChannelBasicInfo } from 'server/core/channels/schemas/channel-basic-info.schema';
 import { VideoBasicInfoDto } from 'server/core/videos/dto/video-basic-info.dto';
@@ -305,80 +306,47 @@ export class SubscriptionsService {
     const user = await this.SubscriptionModel.findOne({ username }).exec();
     const subscriptions = user?.subscriptions ?? [];
 
-    channels
-      .filter(channel => {
-        if (subscriptions.find(e => e.channelId === channel.channelId)) {
-          existing.push({ channelId: channel.channelId, isSubscribed: true });
-          return false;
-        }
-        return true;
-      })
-      .forEach(async channel => {
-        if (
-          channel?.channelId &&
-          typeof channel?.channelId === 'string' &&
-          channel?.channelId !== '[object Object]' &&
-          channel?.channelId.startsWith('UC') &&
-          channel?.channelId.length === 24 &&
-          channel?.name &&
-          typeof channel?.name === 'string' &&
-          channel?.name !== '[object Object]'
-        ) {
-          if (!subscriptions.find(e => e.channelId === channel.channelId)) {
-            subscriptions.push({
-              channelId: channel.channelId,
-              createdAt: new Date()
-            });
+    channels.forEach(({ channelId }) => {
+      if (!isChannelId(channelId)) {
+        failed.push({ channelId, isSubscribed: false });
+      } else if (subscriptions.some(e => e.channelId === channelId)) {
+        existing.push({ channelId, isSubscribed: true });
+      } else {
+        subscriptions.push({ channelId, createdAt: new Date() });
+        successful.push({ channelId, isSubscribed: true });
+      }
+    });
 
-            successful.push({
-              channelId: channel.channelId,
-              name: channel.name,
-              isSubscribed: true
-            });
-          } else {
-            existing.push({
-              channelId: channel.channelId,
-              name: channel.name,
-              isSubscribed: true
-            });
-          }
-        } else {
-          failed.push({
-            channelId: channel.channelId,
-            name: channel.name,
-            isSubscribed: false
-          });
-        }
-      });
+    if (successful.length > 0) {
+      await this.SubscriptionModel.findOneAndUpdate(
+        { username },
+        { username, subscriptions },
+        { upsert: true }
+      )
+        .exec()
+        .catch(_ => {
+          throw new InternalServerErrorException('Error updating subscriptions');
+        });
 
-    this.SubscriptionModel.findOneAndUpdate(
-      { username },
-      { username, subscriptions },
-      { upsert: true }
-    )
-      .exec()
-      .catch(_ => {
-        throw new InternalServerErrorException('Error updating subscriptions');
-      });
-
-    const channelsUpdate = successful.map(channel => {
-      const channelInfo = {
-        authorId: channel.channelId,
-        author: channel.name
-      };
-
-      return {
+      // Channel info is shared between all users, so the real name only ever comes from YouTube.
+      // Until the job below has fetched it, the id stands in, so that the channel is listed.
+      const channelPlaceholders = successful.map(({ channelId }) => ({
         updateOne: {
-          filter: { authorId: channelInfo.authorId },
-          update: { $set: channelInfo },
+          filter: { authorId: channelId },
+          update: { $setOnInsert: { author: channelId } },
           upsert: true
         }
-      };
-    });
+      }));
 
-    await this.ChannelBasicInfoModel.bulkWrite(channelsUpdate).catch(_ => {
-      throw new InternalServerErrorException('Error updating channel info');
-    });
+      await this.ChannelBasicInfoModel.bulkWrite(channelPlaceholders).catch(_ => {
+        throw new InternalServerErrorException('Error updating channel info');
+      });
+
+      this.subscriptionsQueue.add({
+        userSubscriptions: [{ subscriptions: successful.map(({ channelId }) => ({ channelId })) }],
+        silent: true
+      });
+    }
 
     return { successful, failed, existing };
   }
