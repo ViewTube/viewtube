@@ -254,7 +254,7 @@ onBeforeUnmount((): void => {
 
 .clickaway-div {
   position: fixed;
-  background-color: #0000008f;
+  background-color: variables.$backdrop-color;
   left: 0;
   top: 0;
   bottom: 0;
@@ -274,7 +274,7 @@ onBeforeUnmount((): void => {
 
 .nav {
   margin: auto 10px auto 5px;
-  color: var(--theme-color);
+  color: var(--theme-color-text);
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -294,7 +294,7 @@ onBeforeUnmount((): void => {
       border-radius: 3px;
 
       .account-name {
-        color: var(--theme-color);
+        color: var(--theme-color-text);
         padding: 0 0 0 4px;
         @media screen and (max-width: variables.$mobile-width) {
           display: none;
@@ -325,7 +325,7 @@ onBeforeUnmount((): void => {
         }
 
         .vt-icon {
-          fill: var(--theme-color);
+          fill: var(--theme-color-text);
         }
       }
     }
@@ -333,7 +333,7 @@ onBeforeUnmount((): void => {
 
   a:not(.nav-btn):not(.menu-btn) {
     text-decoration: none;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     transition: color 300ms variables.$intro-easing;
     margin: 0 6px;
     display: flex;
@@ -352,7 +352,7 @@ onBeforeUnmount((): void => {
 
   .nav-btn {
     text-decoration: none;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     transition:
       color 300ms variables.$intro-easing,
       border 300ms variables.$intro-easing;
@@ -376,11 +376,11 @@ onBeforeUnmount((): void => {
     }
 
     &:hover {
-      border: 2px solid var(--theme-color);
+      border: 2px solid var(--theme-color-text);
     }
 
     &:focus {
-      border: 2px solid var(--theme-color);
+      border: 2px solid var(--theme-color-text);
 
       &::after {
         display: none !important;
@@ -394,7 +394,7 @@ onBeforeUnmount((): void => {
     border-radius: 3px;
 
     &:hover {
-      border: 2px solid var(--theme-color);
+      border: 2px solid var(--theme-color-text);
     }
   }
 }

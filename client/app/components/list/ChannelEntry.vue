@@ -163,10 +163,12 @@ const channelNameToImgString = (): string => {
     z-index: 11;
 
     .title-container {
+      max-width: 100%;
       display: flex;
       flex-direction: row;
 
       .channel-entry-title {
+        min-width: 0;
         text-decoration: none;
         margin: 0;
         font-size: 0.9rem;
@@ -179,6 +181,7 @@ const channelNameToImgString = (): string => {
       }
 
       .vt-icon {
+        flex-shrink: 0;
         width: 16px;
         height: 16px;
         top: 6px;

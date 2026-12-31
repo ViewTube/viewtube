@@ -94,7 +94,7 @@ const hasStats = computed(() =>
 
   .channel-stats {
     .highlight {
-      color: var(--theme-color);
+      color: var(--theme-color-text);
     }
   }
 

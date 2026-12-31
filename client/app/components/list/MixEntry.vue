@@ -20,7 +20,7 @@
           preserveAspectRatio="xMidYMid meet"
           focusable="false"
           class="mix-icon"
-          fill="#fff"
+          fill="currentColor"
         >
           <g>
             <path

@@ -114,7 +114,7 @@ const switchId = useId();
       background-repeat: no-repeat;
 
       &:focus {
-        outline: solid 2px var(--theme-color) !important;
+        outline: solid 2px var(--theme-color-text) !important;
       }
     }
 

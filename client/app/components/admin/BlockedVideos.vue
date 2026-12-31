@@ -95,7 +95,7 @@ const removeVideo = async (videoId: string) => {
 
         &:focus {
           outline: none;
-          border-color: var(--theme-color);
+          border-color: var(--theme-color-text);
         }
       }
     }

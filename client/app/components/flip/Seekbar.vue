@@ -170,7 +170,7 @@ const getHoverPositionByWidth = (elWidth: number) => {
   .flip-seekbar {
     width: calc(100% - 30px);
     margin: auto;
-    background-color: var(--line-color);
+    background-color: variables.$video-line-color;
     height: 4px;
     border-radius: 25px;
     position: relative;
@@ -185,7 +185,7 @@ const getHoverPositionByWidth = (elWidth: number) => {
     }
 
     .flip-seekbar-buffer {
-      background-color: var(--line-accent-color);
+      background-color: variables.$video-line-accent-color;
       width: v-bind(bufferWidth);
     }
 

@@ -41,7 +41,7 @@ const onInput = (e: Event) => {
 
   &.value {
     .small-search-box {
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
 
     label {
@@ -66,7 +66,7 @@ const onInput = (e: Event) => {
     transition: border 300ms variables.$intro-easing;
 
     &:focus {
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
   }
 }

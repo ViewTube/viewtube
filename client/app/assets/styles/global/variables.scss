@@ -1,11 +1,5 @@
 $header-height: 60px;
-$bottom-overlay-height: 60px;
-$video-seekbar-height: 20px;
-$video-seekbar-line-height: 3px;
-$video-controls-height: $video-seekbar-height - $video-seekbar-line-height;
 $video-player-gradient: linear-gradient(to bottom, rgba(0, 0, 0, 0.94), transparent);
-
-$home-offset: 200px;
 
 $main-width: 1400px;
 $mobile-width: 700px;
@@ -29,13 +23,6 @@ $outro-easing: cubic-bezier(0.71, 0.21, 1, 0.46);
 $dynamic-easing: cubic-bezier(0.76, 0.09, 0.3, 0.89);
 $overshoot-easing: cubic-bezier(0.175, 0.885, 0.32, 1.275);
 
-$alt-easing: cubic-bezier(0.08, 0.75, 0.31, 0.96);
-
-$theme-color-gradient-vertical: linear-gradient(
-  to top,
-  var(--theme-color-light),
-  var(--theme-color)
-);
 $theme-color-primary-gradient: linear-gradient(
   to right,
   var(--theme-color),
@@ -46,10 +33,9 @@ $bgcolor-gradient: linear-gradient(to right, var(--bgcolor-alt), var(--bgcolor-a
 
 $video-thmb-overlay-bgcolor: rgba(0, 0, 0, 0.714);
 $video-thmb-overlay-textcolor: #fff;
-
-$player-height: calc((9 / 16) * 100vw);
-$player-max-height: calc(100vh - 169px);
+$video-line-color: rgba(255, 255, 255, 0.2);
+$video-line-accent-color: rgba(255, 255, 255, 0.4);
+$video-line-accent-color-dark: rgba(255, 255, 255, 0.6);
+$backdrop-color: #0000007c;
 
 $search-box-width: 800px;
-
-$title-color-fake-gradient: linear-gradient(to right, var(--title-color), var(--title-color));

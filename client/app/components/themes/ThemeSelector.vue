@@ -47,7 +47,6 @@
             }"
           />
         </div>
-        <span class="prev-gradient" :style="{ opacity: theme['gradient-opacity'] }" />
       </div>
       <span class="theme-title">{{ theme.name }}</span>
     </a>
@@ -74,7 +73,7 @@ const onThemeChange = (element: { value: any }) => {
 
 const getBorderThemeColor = (theme: { [x: string]: any; value: string }): string => {
   return theme.value === (settingsStore.theme ?? settingsStore.defaultTheme)
-    ? theme['theme-color']
+    ? theme['theme-color-text']
     : 'transparent';
 };
 
@@ -130,21 +129,6 @@ const getBorderStyle = (theme: { [x: string]: any; value: string }): string => {
       pointer-events: none;
       user-select: none;
 
-      .prev-gradient {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 80%;
-        background: linear-gradient(
-          165deg,
-          rgba(241, 87, 10, 0.705) 0%,
-          rgba(116, 21, 10, 0.801) 28%,
-          rgba(18, 18, 18, 1) 69%,
-          rgba(18, 18, 18, 1) 100%
-        );
-      }
-
       .prev-header {
         width: 100%;
         height: 20px;
@@ -190,8 +174,8 @@ const getBorderStyle = (theme: { [x: string]: any; value: string }): string => {
     .theme-title {
       position: absolute;
       bottom: 0;
-      color: #fff;
-      background: linear-gradient(to bottom, #00000000 -0%, #000 80%);
+      color: variables.$video-thmb-overlay-textcolor;
+      background: linear-gradient(to bottom, transparent, #000 80%);
       width: 100%;
       padding: 2px 5px;
       z-index: 10;

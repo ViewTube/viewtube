@@ -179,7 +179,7 @@ const videoViewsText = computed(() => {
       props.video.viewCount === 1 ? 'view' : 'views'
     }`;
   } else if (props.video.views) {
-    `${props.video.views.toLocaleString('en-US')} ${props.video.views === 1 ? 'view' : 'views'}`;
+    return `${props.video.views.toLocaleString('en-US')} ${props.video.views === 1 ? 'view' : 'views'}`;
   }
   return '0 views';
 });
@@ -261,7 +261,7 @@ const videoViewsText = computed(() => {
         <VTIcon name="mdi:information" />
       </div>
     </div>
-    <input v-if="video.description" id="show-description" type="checkbox" name="show-description" />
+    <input v-if="video.description" class="show-description" type="checkbox" />
     <nuxt-link
       class="video-entry-thmb"
       :to="{
@@ -306,7 +306,7 @@ const videoViewsText = computed(() => {
           preserveAspectRatio="xMidYMid meet"
           focusable="false"
           class="live-icon"
-          fill="#fff"
+          fill="currentColor"
         >
           <g>
             <path
@@ -424,7 +424,6 @@ const videoViewsText = computed(() => {
     position: absolute;
     top: 10px;
     left: 10px;
-    // background-color: #34363b;
     z-index: 10;
     transition-duration: 300ms;
     transition-timing-function: variables.$intro-easing;
@@ -449,6 +448,7 @@ const videoViewsText = computed(() => {
     margin: 5px;
     opacity: 0;
     transform: scale(0.8);
+    color: variables.$video-thmb-overlay-textcolor;
     background-color: variables.$video-thmb-overlay-bgcolor;
     border-radius: 5px;
     box-sizing: border-box;
@@ -458,7 +458,7 @@ const videoViewsText = computed(() => {
       transform 200ms variables.$intro-easing;
   }
 
-  #show-description {
+  .show-description {
     position: absolute;
     top: 42px;
     right: 2px;
@@ -469,11 +469,11 @@ const videoViewsText = computed(() => {
     cursor: pointer;
   }
 
-  #show-description:checked + .video-entry-thmb .video-entry-length {
+  .show-description:checked + .video-entry-thmb .video-entry-length {
     transform: scale(0);
   }
 
-  #show-description:checked + .video-entry-thmb .thmb-image-container {
+  .show-description:checked + .video-entry-thmb .thmb-image-container {
     &.rich-thumbnail {
       display: none;
     }
@@ -531,7 +531,7 @@ const videoViewsText = computed(() => {
         transform: translateY(-50%);
         color: variables.$video-thmb-overlay-textcolor;
         overflow: visible;
-        background-color: #0000009f;
+        background-color: variables.$video-thmb-overlay-bgcolor;
         box-sizing: border-box;
         font-size: 1rem;
         opacity: 0;
@@ -598,7 +598,7 @@ const videoViewsText = computed(() => {
       left: 0;
       width: 100%;
       height: 4px;
-      background-color: var(--line-color);
+      background-color: variables.$video-line-color;
 
       .watch-progress {
         height: 100%;

@@ -21,6 +21,7 @@ const props = withDefaults(
 );
 
 const runtimeConfig = useRuntimeConfig();
+const { currentTheme } = useCurrentTheme();
 
 const safelyReturn = (prop: ConditionalPropType, returnValue: string | null = ''): string => {
   if (
@@ -65,7 +66,7 @@ useHead(destr(runtimeConfig.public.additionalMeta));
 
       <Meta v-if="videoString" property="og:video" :content="videoString" />
 
-      <Meta name="theme-color" content="#121212" />
+      <Meta name="theme-color" :content="currentTheme['bgcolor-main']" />
 
       <Meta property="twitter:card" content="summary_large_image" />
 

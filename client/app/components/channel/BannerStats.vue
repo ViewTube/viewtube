@@ -26,7 +26,7 @@ defineProps<{
 <style lang="scss" scoped>
 .stats {
   display: flex;
-  color: var(--theme-color);
+  color: var(--theme-color-text);
 
   .artist {
     color: var(--theme-color-alt);

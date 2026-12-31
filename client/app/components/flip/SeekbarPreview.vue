@@ -180,7 +180,7 @@ const currentSponsorBlockSegmentColor = computed(() => {
     background-image: linear-gradient(
       -20deg,
       v-bind(currentSponsorBlockSegmentColor),
-      rgba(0, 0, 0, 0) 30%
+      transparent 30%
     );
     transition: opacity 200ms variables.$intro-easing;
     opacity: 0;

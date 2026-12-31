@@ -50,7 +50,7 @@ const onDismiss = () => {
 
   &:hover {
     .github-hint-inner {
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
   }
 
@@ -58,7 +58,7 @@ const onDismiss = () => {
     padding: 12px 18px;
     border-radius: 10px;
     overflow: hidden;
-    border: 2px solid #30363d;
+    border: 2px solid var(--bgcolor-alt-light);
     transition: border-color 200ms variables.$intro-easing;
     cursor: pointer;
 
@@ -81,7 +81,7 @@ const onDismiss = () => {
 
     .star-icon {
       position: absolute;
-      color: var(--theme-color);
+      color: var(--theme-color-text);
 
       &-1 {
         left: 150px;

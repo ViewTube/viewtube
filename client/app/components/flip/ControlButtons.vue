@@ -77,7 +77,7 @@ const videoLengthText = computed(() => {
   height: 60px;
   padding: 10px 10px 0 10px;
   pointer-events: auto;
-  color: #fefefe;
+  color: variables.$video-thmb-overlay-textcolor;
   position: relative;
 
   @media screen and (max-width: variables.$mobile-width) {

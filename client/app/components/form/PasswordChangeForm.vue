@@ -23,12 +23,14 @@
           v-model="newPassword"
           :label="'New Password'"
           :type="'password'"
+          :autocomplete="'new-password'"
         />
         <FormInput
           :id="'newPasswordConfirm'"
           v-model="newPasswordConfirm"
           :label="'Confirm new password'"
           :type="'password'"
+          :autocomplete="'new-password'"
         />
         <FormSubmitButton :label="'Change password'" />
       </form>
@@ -102,7 +104,7 @@ const changePassword = () => {
   .form-title {
     margin: 20px 0 0 0;
     font-size: 2rem;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     font-family: variables.$default-font;
   }
 

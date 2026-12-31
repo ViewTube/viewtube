@@ -33,6 +33,8 @@ export default defineNuxtConfig({
     typeCheck: 'build'
   },
 
+  ignore: process.env.NUXT_BUILD === 'true' ? ['app/pages/dev/**'] : [],
+
   css: ['~/assets/fonts/expletus.css', '~/assets/fonts/notosans.css', 'tippy.js/dist/tippy.css'],
 
   vite: {

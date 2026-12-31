@@ -74,7 +74,7 @@ const selectText = (event: MouseEvent) => {
 
     .location {
       font-family: monospace;
-      color: var(--theme-color);
+      color: var(--theme-color-text);
       font-size: 1rem;
       white-space: nowrap;
     }

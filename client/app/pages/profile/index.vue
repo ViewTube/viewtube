@@ -240,10 +240,10 @@ const logout = async () => {
             <BadgeButton download class="action" :href="`${apiUrl}user/export`"
               ><VTIcon name="mdi:database-export-outline" />Export data</BadgeButton
             >
-            <BadgeButton class="action" :click="onLogoutPopup" style="color: #ef4056"
+            <BadgeButton class="action" :click="onLogoutPopup" style="color: var(--danger-color)"
               ><VTIcon name="mdi:logout-variant" />Sign out</BadgeButton
             >
-            <BadgeButton class="action" :click="onDeleteAccount" style="color: #ef4056"
+            <BadgeButton class="action" :click="onDeleteAccount" style="color: var(--danger-color)"
               ><VTIcon name="mdi:delete-alert" />Delete account</BadgeButton
             >
           </div>
@@ -342,16 +342,16 @@ const logout = async () => {
   }
 
   .delete-account-btn {
-    color: var(--error-color-red);
-    border-color: var(--error-color-red);
+    color: var(--danger-color);
+    border-color: var(--danger-color);
     transition:
       color 300ms variables.$intro-easing,
       background-color 300ms variables.$intro-easing;
 
     &:hover {
-      color: unset;
-      border-color: var(--error-color-red);
-      background-color: var(--error-color-red);
+      color: var(--bgcolor-main);
+      border-color: var(--danger-color);
+      background-color: var(--danger-color);
     }
   }
 }
@@ -469,7 +469,7 @@ const logout = async () => {
             right: 10px;
             height: 40px;
             width: 40px;
-            background-color: #00000059;
+            background-color: variables.$video-thmb-overlay-bgcolor;
             border-radius: 5px;
             opacity: 0;
             pointer-events: none;
@@ -479,8 +479,7 @@ const logout = async () => {
             .vt-icon {
               width: 100%;
               height: 100%;
-              filter: var(--darkness);
-              background-color: var(--bgcolor-main);
+              background-color: variables.$video-thmb-overlay-textcolor;
             }
           }
 
@@ -572,7 +571,7 @@ const logout = async () => {
           transition: border 300ms variables.$intro-easing;
 
           &:hover {
-            border: 2px solid var(--theme-color);
+            border: 2px solid var(--theme-color-text);
           }
 
           .chevron-icon {

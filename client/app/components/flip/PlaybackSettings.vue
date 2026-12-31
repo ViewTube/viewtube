@@ -107,7 +107,7 @@ const setVideoSpeed = (speed: number) => {
     transition: border 300ms variables.$intro-easing;
 
     &:focus {
-      border: 2px solid var(--theme-color);
+      border: 2px solid var(--theme-color-text);
     }
   }
 }

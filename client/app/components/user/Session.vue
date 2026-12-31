@@ -196,7 +196,7 @@ const editSession = (newName: string, newDeviceType: string) => {
   }
 
   &.current {
-    border: solid 2px var(--theme-color);
+    border: solid 2px var(--theme-color-text);
     box-shadow: variables.$medium-shadow;
   }
 
@@ -223,12 +223,12 @@ const editSession = (newName: string, newDeviceType: string) => {
 
   .session-remove {
     margin: auto 0 auto 0;
-    color: var(--error-color-red);
+    color: var(--danger-color);
   }
 
   .session-icon {
     font-size: 1rem;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     margin: auto 12px auto 12px;
   }
 
@@ -242,7 +242,7 @@ const editSession = (newName: string, newDeviceType: string) => {
 
     .session-last-used {
       font-size: 0.8rem;
-      color: var(--text-color-alt);
+      color: var(--subtitle-color-light);
     }
   }
 }

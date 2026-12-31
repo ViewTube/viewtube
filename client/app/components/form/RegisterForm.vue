@@ -97,12 +97,19 @@ captchaStore.getCaptcha();
         :type="'username'"
         autofocus
       />
-      <FormInput :id="'password'" v-model="password" :label="'password'" :type="'password'" />
+      <FormInput
+        :id="'password'"
+        v-model="password"
+        :label="'password'"
+        :type="'password'"
+        :autocomplete="'new-password'"
+      />
       <FormInput
         :id="'repeat-password'"
         v-model="repeatPassword"
         :label="'Repeat password'"
         :type="'password'"
+        :autocomplete="'new-password'"
       />
       <div class="captcha-container">
         <div class="captcha-box">
@@ -147,7 +154,7 @@ captchaStore.getCaptcha();
   .register-title {
     margin: 20px 0 0 0;
     font-size: 2rem;
-    color: var(--theme-color);
+    color: var(--theme-color-text);
     font-family: variables.$default-font;
   }
 
@@ -156,7 +163,7 @@ captchaStore.getCaptcha();
     line-height: 20px;
 
     &.error-message-display {
-      color: var(--error-color-red);
+      color: var(--danger-color);
     }
   }
 

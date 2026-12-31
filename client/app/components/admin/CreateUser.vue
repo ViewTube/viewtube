@@ -44,8 +44,20 @@ const createUserAdmin = async () => {
   <SectionSubtitle title="Create new user" />
 
   <form id="create-user" class="create-user-form" method="post" @submit.prevent="createUserAdmin">
-    <FormInput id="username" v-model="username" type="username" label="Username" />
-    <FormInput id="password" v-model="password" type="password" label="Password" />
+    <FormInput
+      id="username"
+      v-model="username"
+      type="username"
+      label="Username"
+      autocomplete="off"
+    />
+    <FormInput
+      id="password"
+      v-model="password"
+      type="password"
+      label="Password"
+      autocomplete="new-password"
+    />
     <FormSubmitButton :label="'Create user'" />
   </form>
 </template>

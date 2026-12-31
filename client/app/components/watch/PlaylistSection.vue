@@ -257,7 +257,7 @@ defineExpose({ playNextVideo });
           border-radius: 25px;
 
           &.enabled {
-            color: var(--theme-color);
+            color: var(--theme-color-text);
           }
         }
 

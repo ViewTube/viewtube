@@ -126,7 +126,7 @@ span.links {
     background-repeat: no-repeat;
 
     &:hover {
-      color: var(--theme-color);
+      color: var(--theme-color-text);
       background-size: 100% 2px;
     }
   }
@@ -175,13 +175,20 @@ button,
   &:focus {
     outline: none;
     &::after {
-      box-shadow: 0 0 0 2px var(--theme-color);
+      box-shadow: 0 0 0 2px var(--theme-color-text);
     }
   }
 }
 
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 input:focus {
-  outline: solid 2px var(--theme-color);
+  outline: solid 2px var(--theme-color-text);
 }
 
 textarea:focus {
@@ -191,13 +198,6 @@ textarea:focus {
 a {
   text-decoration: none;
   color: unset;
-}
-.monospace {
-  display: inline-block;
-  background-color: #0000004d;
-  padding: 2px 5px;
-  font-family: monospace;
-  border-radius: 4px;
 }
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

@@ -4,8 +4,8 @@
 
 <style lang="scss">
 .information-hint {
-  border: 2px solid #4caf4f5e;
-  background-color: #4caf4f1e;
+  border: 2px solid color-mix(in srgb, var(--success-color) 37%, transparent);
+  background-color: color-mix(in srgb, var(--success-color) 12%, transparent);
   padding: 8px;
   display: flex;
   border-radius: 5px;

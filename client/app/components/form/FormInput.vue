@@ -5,6 +5,7 @@ const props = defineProps<{
   label: string;
   id: string;
   autofocus?: boolean;
+  autocomplete?: string;
 }>();
 
 defineEmits<{ (e: 'update:modelValue', value: string): void }>();
@@ -17,18 +18,19 @@ onMounted(() => {
   }
 });
 
-const autocompleteTags = {
+const defaultAutocomplete = {
   email: 'email',
   username: 'username',
-  password: 'current-password',
-  all: 'on'
+  password: 'current-password'
 };
 
 const hasText = computed((): boolean => {
   return props.modelValue && props.modelValue.length > 0;
 });
 
-const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? 'all');
+const autocompleteValue = computed(
+  (): string => props.autocomplete ?? defaultAutocomplete[props.type] ?? 'off'
+);
 </script>
 
 <template>
@@ -38,9 +40,9 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
       ref="inputRef"
       class="input"
       :class="{ 'focus-content': hasText }"
-      :autocomplete="autocompleteTag"
+      :autocomplete="autocompleteValue"
       :type="type"
-      :name="autocompleteTag"
+      :name="id"
       required
       :value="modelValue"
       :autofocus="autofocus"
@@ -65,8 +67,8 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
     color: var(--title-color);
   }
 
-  .input:not(:valid) + .form-input-icon {
-    color: var(--error-color-red);
+  .input:user-invalid + .form-input-icon {
+    color: var(--danger-color);
   }
 
   .input {
@@ -86,7 +88,7 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
 
     &:focus {
       outline: none;
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
 
     &:focus,
@@ -96,7 +98,7 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
 
     &:not(:valid) {
       box-shadow: none;
-      // border-color: var(--error-color-red)
+      // border-color: var(--danger-color)
     }
   }
 
@@ -122,7 +124,7 @@ const autocompleteTag = computed((): string => autocompleteTags[props.type] ?? '
   }
 
   .input:focus ~ .input-label {
-    color: var(--theme-color);
+    color: var(--theme-color-text);
   }
 }
 </style>

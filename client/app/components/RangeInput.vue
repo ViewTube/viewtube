@@ -80,7 +80,7 @@ const onPointerUp = (e: PointerEvent) => {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    background-color: var(--line-color);
+    background-color: variables.$video-line-color;
     width: 100%;
     height: 4px;
     border-radius: 25px;

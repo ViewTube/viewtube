@@ -24,22 +24,11 @@ useHead({
   }
 });
 
-const appRef = ref(null);
-
-const getThemeClass = (): string => {
-  if ((process as any).browser) {
-    return `theme--${settingsStore.theme}`;
-  }
-  return 'theme--default';
-};
-
-if (appRef.value) {
-  appRef.value.classList.add(getThemeClass());
-}
+const themeClass = computed(() => `theme--${settingsStore.theme ?? settingsStore.defaultTheme}`);
 </script>
 
 <template>
-  <div id="app" ref="appRef" class="layout" :hydrated="hydrated">
+  <div id="app" class="layout" :class="themeClass" :hydrated="hydrated">
     <ThemeStyling />
     <MainHeader class="main-header" />
     <slot />

@@ -52,7 +52,7 @@ const selectIcon = (newIcon: string) => {
       }
 
       &.current {
-        border: 2px solid var(--theme-color);
+        border: 2px solid var(--theme-color-text);
       }
     }
   }

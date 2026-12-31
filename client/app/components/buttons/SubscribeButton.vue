@@ -158,7 +158,7 @@ const unsubscribe = (): void => {
     box-sizing: border-box;
 
     .minus {
-      background-color: #fff;
+      background-color: var(--title-color);
       width: 12px;
       height: 3px;
       position: absolute;
@@ -169,7 +169,7 @@ const unsubscribe = (): void => {
 
     &.expanded {
       transform: rotate(-90deg);
-      border-color: var(--theme-color);
+      border-color: var(--theme-color-text);
     }
   }
 
@@ -288,6 +288,7 @@ const unsubscribe = (): void => {
       &:after {
         content: 'UNSUBSCRIBE';
         font-family: variables.$default-font;
+        color: var(--title-color);
         background: var(--bgcolor-alt-light);
       }
     }

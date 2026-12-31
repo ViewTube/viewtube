@@ -252,11 +252,11 @@ refreshQuery();
             }
 
             input:checked ~ p {
-              color: var(--theme-color);
+              color: var(--theme-color-text);
             }
 
             input:checked ~ .check {
-              border: solid 3px var(--theme-color);
+              border: solid 3px var(--theme-color-text);
               background-color: var(--theme-color);
             }
 

@@ -91,7 +91,7 @@ const posterThumbnail = computed(() => {
     top: calc(50% - 50px);
     left: calc(50% - 50px);
     font-size: 4rem;
-    color: #fff;
+    color: variables.$video-thmb-overlay-textcolor;
     text-shadow: variables.$low-shadow;
     filter: drop-shadow(0 4px 12px var(--theme-color-alt));
     animation: play-icon-animation 400ms variables.$intro-easing;
