@@ -1,5 +1,6 @@
 import type { SendOptions } from '@fastify/static';
 import { Injectable } from '@nestjs/common';
+import { VISITOR_ADDRESS_HEADER } from '@viewtube/shared';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import type { NodeHandler } from 'h3';
 import { resolveNuxtPath, resolveStaticFileList } from './nuxt.resolver';
@@ -40,6 +41,8 @@ export class NuxtService {
     if (this.staticFileList.some(el => el.replaceAll('\\', '/') === pathname)) {
       reply.sendFile(pathname, getCacheOptions(pathname));
     } else if (typeof this.nuxtListener === 'function') {
+      // Always overwritten, so that visitors can't choose their address
+      request.raw.headers[VISITOR_ADDRESS_HEADER] = request.ip;
       this.nuxtListener(request.raw, reply.raw);
     } else {
       reply.code(404).send({

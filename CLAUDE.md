@@ -91,10 +91,12 @@ so `/api/*` is Nest and everything else is Nuxt.
 
 During SSR the client does **not** make an HTTP round trip: `useVtFetch`
 (`client/app/composables/vtFetch.ts`) detects `global.nestApp` and calls `nestApp.inject()` in
-process, forwarding auth cookies manually and replaying `set-cookie` onto the SSR response. On the
-client it falls through to `ofetch`. `useApiUrl` returns `/api/` except during dev SSR, where it
-returns `http://localhost:${API_DEV_PORT}/api/`. Anything that must always be a real browser
-request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
+process, forwarding auth cookies manually and replaying `set-cookie` onto the SSR response. These
+calls run under the visitor's address, which `NuxtService` hands over in `VISITOR_ADDRESS_HEADER`, so
+`request.ip` is the visitor there too. On the client it falls through to `ofetch`. `useApiUrl`
+returns `/api/` except during dev SSR, where it returns `http://localhost:${API_DEV_PORT}/api/`.
+Anything that must always be a real browser request uses `vtClientFetch`
+(`client/app/utils/vtClientFetch.ts`).
 
 ### Server layout
 

@@ -4,10 +4,10 @@
   relay through the operator's SOCKS proxy. Also the only defence against id spam — a non-existent video id costs a full
   innertube round trip (`videos.service.ts` → `client.getInfo`), and innertube calls are what attract blocks. Caching
   can't cover random ids.
-  - Whatever guard goes in **must exempt the in-process SSR path**: `useVtFetch` reaches the api via
-    `global.nestApp.inject()` (`client/app/composables/vtFetch.ts`) and arrives carrying `light-my-request`'s default
-    `127.0.0.1`, so every server-rendered page would share one bucket and 429 itself under moderate traffic. The
-    `authority: 'nuxtApp'` already set on those calls is the hook to key the exemption off.
+  - Count by `request.ip`, and don't exempt page rendering: scraping pages costs as much as using the api. The api calls
+    of a page carry the address of the visitor who asked for it (`VISITOR_ADDRESS_HEADER`).
+  - Direct IPv4 connections show up as `::ffff:203.0.113.7`, and one IPv6 visitor has a whole /64, so neither can be
+    used as a key as is.
 - [ ] **[high] No video id validation before hitting YouTube.** `/api/videos/zz` spends a full innertube round trip
   learning that a two-character id can't exist. Playlists already reject locally (`isPlaylistId`,
   `core/playlists/playlist-identifier.ts`) and `isChannelId` (`core/channels/channel-identifier.ts:14`) exists for
