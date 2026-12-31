@@ -14,6 +14,7 @@ import { CronJob } from 'cron';
 import CronTime from 'cron-time-generator';
 import { Model } from 'mongoose';
 import { AppClusterService } from 'server/app-cluster.service';
+import { escapeRegExp } from 'server/common/escapeRegExp';
 import { General } from 'server/common/general.schema';
 import { Sorting } from 'server/common/sorting.type';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
@@ -161,14 +162,12 @@ export class SubscriptionsService {
     if (user) {
       const userChannelIds = user.subscriptions?.map(e => e.channelId);
       if (userChannelIds) {
-        const channelCount = await this.ChannelBasicInfoModel.countDocuments({
+        const channelQuery = {
           authorId: { $in: userChannelIds },
-          author: { $regex: `.*${filter}.*`, $options: 'i' }
-        }).exec();
-        const channels = await this.ChannelBasicInfoModel.find({
-          authorId: { $in: userChannelIds },
-          author: { $regex: `.*${filter}.*`, $options: 'i' }
-        })
+          author: { $regex: escapeRegExp(filter), $options: 'i' }
+        };
+        const channelCount = await this.ChannelBasicInfoModel.countDocuments(channelQuery).exec();
+        const channels = await this.ChannelBasicInfoModel.find(channelQuery)
           .sort(sort)
           .skip(parseInt(start?.toString()))
           .limit(parseInt(limit?.toString()))
