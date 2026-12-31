@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { VideoBasicInfoDto } from 'server/core/videos/dto/video-basic-info.dto';
 import * as webPush from 'web-push';
+import { isPushServiceEndpoint } from './push-endpoint';
 import { NotificationsSubscription } from './schemas/notifications-subscription.schema';
 import { PushNotification } from './schemas/push-notification.schema';
 
@@ -42,6 +43,8 @@ export class NotificationsService {
     const payload = JSON.stringify(jsonPayload);
 
     userSubscriptions.forEach(subscription => {
+      if (!isPushServiceEndpoint(subscription.endpoint)) return;
+
       webPush
         .sendNotification(subscription, payload)
         .then(

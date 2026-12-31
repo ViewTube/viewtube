@@ -89,14 +89,15 @@ const subscribeToNotifications = (val: any) => {
           userVisibleOnly: true,
           applicationServerKey: vapidKey
         })
-        .then(subscription => {
+        .then(subscription =>
           vtFetch(`${apiUrl.value}user/notifications/subscribe`, {
             method: 'POST',
             body: subscription,
             credentials: 'include'
-          }).then(() => {
-            notificationsEnabled.value = true;
-          });
+          })
+        )
+        .then(() => {
+          notificationsEnabled.value = true;
         })
         .catch(err => {
           notificationsEnabled.value = false;
@@ -104,7 +105,7 @@ const subscribeToNotifications = (val: any) => {
           messagesStore.createMessage({
             type: 'error',
             title: 'Error subscribing to notifications',
-            message: err.message
+            message: err.data?.message ?? err.message
           });
         });
     } else {
