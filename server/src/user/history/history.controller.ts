@@ -12,6 +12,7 @@ import {
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
+import { HistoryQueryDto } from './dto/history-query.dto';
 import { HistoryResponseDto } from './dto/history-response.dto';
 import { VideoVisitRequestDto } from './dto/video-visit-request.dto';
 import { VideoVisitDto } from './dto/video-visit.dto';
@@ -27,12 +28,9 @@ export class HistoryController {
   @Get()
   getHistory(
     @Req() request: ViewTubeRequest,
-    @Query('limit') limit = 30,
-    @Query('start') start = 0,
-    @Query('sort') sortString: 'ASC' | 'DESC' = 'ASC',
-    @Query('filter') filter = ''
+    @Query() { limit, start, sort, filter }: HistoryQueryDto
   ): Promise<HistoryResponseDto> {
-    return this.historyService.getHistory(request.user.username, limit, start, sortString, filter);
+    return this.historyService.getHistory(request.user.username, limit, start, sort, filter);
   }
 
   @Post(':id')

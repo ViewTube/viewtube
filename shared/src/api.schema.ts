@@ -2028,10 +2028,10 @@ export interface operations {
     SubscriptionsController_getSubscribedChannels: {
         parameters: {
             query?: {
-                filter?: string;
                 sort?: string;
-                start?: unknown;
-                limit?: unknown;
+                filter?: string;
+                limit?: number;
+                start?: number;
             };
             header?: never;
             path?: never;
@@ -2052,8 +2052,8 @@ export interface operations {
     SubscriptionsController_getSubscriptionVideos: {
         parameters: {
             query?: {
-                start?: unknown;
-                limit?: unknown;
+                limit?: number;
+                start?: number;
             };
             header?: never;
             path?: never;
@@ -2218,8 +2218,11 @@ export interface operations {
     };
     HistoryController_getHistory: {
         parameters: {
-            query: {
-                sort: string;
+            query?: {
+                limit?: number;
+                start?: number;
+                sort?: "ASC" | "DESC";
+                filter?: string;
             };
             header?: never;
             path?: never;

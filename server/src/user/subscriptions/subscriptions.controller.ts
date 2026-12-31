@@ -10,12 +10,14 @@ import {
   Query,
   Req
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { ViewTubeRequest } from 'common/viewtube-request';
 import { Private } from 'server/auth/decorators/private.decorator';
+import { PaginationQueryDto } from 'server/common/dto/pagination-query.dto';
 import { ChannelBasicInfoDto } from 'server/core/channels/dto/channel-basic-info.dto';
 import { Common } from 'server/core/common';
 import { SubscribeMultipleRequestDto } from './dto/subscribe-multiple-request.dto';
+import { SubscribedChannelsQueryDto } from './dto/subscribed-channels-query.dto';
 import { SubscribedChannelsResponseDto } from './dto/subscribed-channels-response.dto';
 import { SubscriptionFeedResponseDto } from './dto/subscription-feed-response.dto';
 import { SubscriptionStatusDto } from './dto/subscription-status.dto';
@@ -32,26 +34,9 @@ export class SubscriptionsController {
   ) {}
 
   @Get('channels')
-  @ApiQuery({ name: 'limit', required: false, example: 30 })
-  @ApiQuery({ name: 'start', required: false, example: 0 })
-  @ApiQuery({
-    name: 'sort',
-    type: String,
-    example: 'author:1,authorVerified:-1',
-    required: false
-  })
-  @ApiQuery({
-    name: 'filter',
-    type: String,
-    example: 'linu',
-    required: false
-  })
   getSubscribedChannels(
     @Req() request: ViewTubeRequest,
-    @Query('limit') limit = 30,
-    @Query('start') start = 0,
-    @Query('sort') sort = '',
-    @Query('filter') filter = ''
+    @Query() { limit, start, sort, filter }: SubscribedChannelsQueryDto
   ): Promise<SubscribedChannelsResponseDto> {
     const sortObj = Common.convertSortParams<ChannelBasicInfoDto>(sort);
     return this.subscriptionsService.getSubscribedChannels(
@@ -64,12 +49,9 @@ export class SubscriptionsController {
   }
 
   @Get('videos')
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'start', required: false })
   async getSubscriptionVideos(
     @Req() request: ViewTubeRequest,
-    @Query('limit') limit = 30,
-    @Query('start') start = 0
+    @Query() { limit, start }: PaginationQueryDto
   ): Promise<SubscriptionFeedResponseDto> {
     let feed = null;
     try {
