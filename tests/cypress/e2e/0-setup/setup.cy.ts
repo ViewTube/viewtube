@@ -12,7 +12,7 @@ describe('Setup tests', () => {
     cy.request({
       method: 'POST',
       url: `${apiUrl}/auth/register`,
-      body: { username: 'admin', password: 'password', captchaToken: '', captchaSolution: '' },
+      body: { username: 'admin', password: 'password', captcha: '' },
       failOnStatusCode: false
     }).then(({ status, body }) => {
       expect(status).to.eq(403);

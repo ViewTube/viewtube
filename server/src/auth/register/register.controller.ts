@@ -12,7 +12,7 @@ export class RegisterController {
   @ApiOperation({
     summary: 'Register a new user',
     description: `Request a captcha through the /auth/captcha endpoint,
-    and pass its token and solution alongside the new user's credentials.`
+    solve it, and pass the solution alongside the new user's credentials.`
   })
   @Public()
   @Post('register')
