@@ -1,4 +1,13 @@
-import { Controller, Get, Header, Headers, Query, Res, StreamableFile } from '@nestjs/common';
+import {
+  applyDecorators,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Query,
+  Res,
+  StreamableFile
+} from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
 import { IncomingHttpHeaders } from 'node:http';
@@ -8,6 +17,12 @@ import { ProxyStreamQueryDto } from './dto/proxy-stream-query.dto';
 import { ProxyTextQueryDto } from './dto/proxy-text-query.dto';
 import { ProxyService } from './proxy.service';
 
+const UntrustedContent = () =>
+  applyDecorators(
+    Header('X-Content-Type-Options', 'nosniff'),
+    Header('Content-Security-Policy', 'sandbox')
+  );
+
 @ApiTags('Core')
 @BypassAuth()
 @Controller('proxy')
@@ -15,6 +30,7 @@ export class ProxyController {
   constructor(private proxyService: ProxyService) {}
 
   @Get('image')
+  @UntrustedContent()
   @ApiOkResponse({
     description: 'The proxied image, streamed from YouTube.',
     content: { 'image/*': { schema: { type: 'string', format: 'binary' } } }
@@ -25,6 +41,7 @@ export class ProxyController {
   }
 
   @Get('text')
+  @UntrustedContent()
   @ApiOkResponse({
     description: 'The proxied timedtext document, streamed from YouTube.',
     content: { 'text/xml': { schema: { type: 'string', format: 'binary' } } }
@@ -35,6 +52,7 @@ export class ProxyController {
   }
 
   @Get('stream')
+  @UntrustedContent()
   @ApiOkResponse({
     description:
       'The proxied stream, or an hls manifest rewritten to point back at this endpoint.',

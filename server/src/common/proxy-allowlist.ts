@@ -1,15 +1,13 @@
-const DEFAULT_IMAGE_HOST_SUFFIXES = [
+const IMAGE_HOST_SUFFIXES = [
   'ytimg.com',
   'ggpht.com',
-  'googleusercontent.com',
-  'gstatic.com',
-  'google.com',
-  'youtube.com'
+  'yt3.googleusercontent.com',
+  'gstatic.com'
 ];
 
 const STREAM_HOST_SUFFIXES = ['googlevideo.com', 'youtube.com'];
 
-export const imageHostSuffixes = (): Array<string> => DEFAULT_IMAGE_HOST_SUFFIXES
+export const imageHostSuffixes = (): Array<string> => IMAGE_HOST_SUFFIXES;
 
 export const streamHostSuffixes = (): Array<string> => STREAM_HOST_SUFFIXES;
 
@@ -32,7 +30,7 @@ export const parseProxyTarget = (rawUrl: string, suffixes: Array<string>): Proxy
     return { error: 'url parameter is not a valid URL' };
   }
 
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+  if (url.protocol !== 'https:') {
     return { error: `protocol ${url.protocol} is not supported` };
   }
 

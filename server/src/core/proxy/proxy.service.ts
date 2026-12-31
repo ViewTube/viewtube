@@ -18,7 +18,16 @@ import { ProxyStreamQueryDto } from './dto/proxy-stream-query.dto';
 
 type UpstreamResponse = Awaited<ReturnType<typeof vtFetch>>;
 
-const imageContentTypes = ['image/'];
+// No image/svg+xml: an SVG opened directly can run scripts on this origin.
+const imageContentTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'image/x-icon',
+  'image/vnd.microsoft.icon'
+];
 const xmlContentTypes = ['text/xml', 'application/xml', 'application/ttml+xml'];
 
 const identityEncoding = { 'accept-encoding': 'identity' };
@@ -46,12 +55,8 @@ export class ProxyService {
     allowedTypes: Array<string>,
     fallbackType: string
   ): StreamableFile {
-    const contentType = response.headers['content-type'];
-    const type =
-      typeof contentType === 'string' &&
-      allowedTypes.some(allowed => contentType.startsWith(allowed))
-        ? contentType
-        : fallbackType;
+    const contentType = String(response.headers['content-type']);
+    const type = allowedTypes.find(allowed => contentType.startsWith(allowed)) ?? fallbackType;
 
     const contentLength = Number(response.headers['content-length']);
     const length = Number.isFinite(contentLength) ? contentLength : undefined;

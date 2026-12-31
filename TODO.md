@@ -79,8 +79,6 @@
 - [ ] **[low] Multi-language audio switching is unverified.** `setLanguage()` has never been exercised against a video
   with real dubbed tracks — every video used in testing has exactly one distinct audio track. The `vb` bug was a
   multi-audio-variant problem, so this is the likeliest place another one hides.
-- [ ] **[low] `server/src/common/proxy-allowlist.ts:12` is missing a semicolon** after `imageHostSuffixes`. ASI covers
-  it so nothing is broken, but `pnpm format` will rewrite the line the moment anyone runs it.
 - [ ] **[low] `proxyStream` trusts the `originUrl` query parameter** and reflects it into rewritten `.m3u8` bodies
   (`server/src/core/proxy/proxy.service.ts`). Only affects the caller's own response, so not a live vulnerability, but
   the origin should be derived server-side rather than taken from the client.
