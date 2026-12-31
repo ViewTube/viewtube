@@ -1,5 +1,5 @@
 import { destr } from 'destr';
-import { createFetchError, ofetch, type FetchContext } from 'ofetch';
+import { createFetchError, type FetchContext, type ofetch } from 'ofetch';
 import { withQuery } from 'ufo';
 
 interface ResponseMap {
@@ -108,7 +108,7 @@ export const useVtFetch = () => {
       return data as MappedType<R, T>;
     }
 
-    const response = await ofetch.raw(request, requestOptions);
+    const response = await vtClientFetch.raw(request, requestOptions);
 
     if (import.meta.server && !options?.external) {
       forwardCookies(response.headers.getSetCookie());
