@@ -211,12 +211,12 @@ export class HistoryService {
         }
 
         if (filter) {
-          videoVisitDetailsArray = videoVisitDetailsArray.filter(e => {
-            return (
-              e.videoDetails.title.match(new RegExp(`.*${filter}.*`, 'i')) ||
-              e.videoDetails.author.match(new RegExp(`.*${filter}.*`, 'i'))
-            );
-          });
+          const searchText = filter.toLowerCase();
+          videoVisitDetailsArray = videoVisitDetailsArray.filter(
+            ({ videoDetails }) =>
+              videoDetails.title?.toLowerCase().includes(searchText) ||
+              videoDetails.author?.toLowerCase().includes(searchText)
+          );
         }
 
         const videoCount = videoVisitDetailsArray.length;
