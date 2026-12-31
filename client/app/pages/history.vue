@@ -95,8 +95,8 @@ const {
   error
 } = useGetUserHistory({
   limit: 30,
-  searchTerm: searchTerm.value,
-  start: (currentPage.value - 1) * 30
+  searchTerm,
+  currentPage
 });
 
 watch(error, newValue => {
@@ -113,6 +113,7 @@ watch(searchTerm, (newVal, oldVal): void => {
   if (searchTimeout.value) clearTimeout(searchTimeout.value);
   searchTimeout.value = setTimeout(() => {
     if (newVal !== null && newVal !== oldVal) {
+      router.push(route.path);
       refresh();
     }
   }, 400);
