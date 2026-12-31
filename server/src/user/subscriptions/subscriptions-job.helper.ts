@@ -14,7 +14,8 @@ import { ChannelFeedType } from './types/channel-feed.type';
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
-  attributeNamePrefix: ''
+  attributeNamePrefix: '',
+  isArray: name => name === 'entry'
 });
 
 export const runSubscriptionsJob = async (

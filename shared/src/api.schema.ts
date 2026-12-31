@@ -1176,12 +1176,10 @@ export interface components {
         };
         SubscriptionStatusDto: {
             channelId: string;
-            name?: string;
             isSubscribed: boolean;
         };
         ChannelToSubscribeDto: {
             channelId: string;
-            name: string;
         };
         SubscribeMultipleRequestDto: {
             channels: components["schemas"]["ChannelToSubscribeDto"][];

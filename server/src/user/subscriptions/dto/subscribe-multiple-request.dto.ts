@@ -4,9 +4,6 @@ import { Allow, IsArray, ValidateNested } from 'class-validator';
 export class ChannelToSubscribeDto {
   @Allow()
   channelId: string;
-
-  @Allow()
-  name: string;
 }
 
 export class SubscribeMultipleRequestDto {

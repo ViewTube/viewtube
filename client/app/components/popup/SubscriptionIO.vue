@@ -138,17 +138,11 @@ const unselectAll = () => {
 
 const importSelected = async () => {
   loading.value = true;
-  const subscriptions = selectedChannels.value;
-  const subscriptionIds = subscriptions.map(({ author, authorId }) => ({
-    channelId: authorId,
-    name: author
-  }));
+  const channels = selectedChannels.value.map(({ authorId }) => ({ channelId: authorId }));
 
   const response = await vtFetch(`${apiUrl.value}user/subscriptions/multiple`, {
     method: 'POST',
-    body: {
-      channels: subscriptionIds
-    },
+    body: { channels },
     credentials: 'include'
   });
 

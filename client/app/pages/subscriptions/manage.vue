@@ -85,6 +85,7 @@ const unsubscribe = (channel: { authorId: any; author: any }): void => {
 
 const closeSubscriptionIO = () => {
   SubscriptionIOOpen.value = false;
+  refresh();
 };
 const onSubscriptionIODone = () => {
   refresh();
