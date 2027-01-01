@@ -1,11 +1,12 @@
 import type { SendOptions } from '@fastify/static';
 import { Injectable } from '@nestjs/common';
-import { LIMITS_HELP_URL, VISITOR_ADDRESS_HEADER } from '@viewtube/shared';
+import { VISITOR_ADDRESS_HEADER } from '@viewtube/shared';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import type { NodeHandler } from 'h3';
 import { LimitReachedException } from 'server/limits/limit-reached.exception';
 import { LimitsService } from 'server/limits/limits.service';
 import { visitorOf } from 'server/limits/visitor';
+import { limitReachedPage } from './limit-reached.page';
 import { resolveNuxtPath, resolveStaticFileList } from './nuxt.resolver';
 
 const importerFunction = new Function('module', 'return import(module)');
@@ -17,20 +18,6 @@ const getCacheOptions = (pathname: string): SendOptions => {
 };
 
 const isLoopback = (ip: string): boolean => /^(::1$|(::ffff:)?127\.)/i.test(ip);
-
-const limitReachedPage = (message: string): string => `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Too many pages - ViewTube</title>
-  </head>
-  <body>
-    <h1>Too many pages</h1>
-    <p>${message} <a href="${LIMITS_HELP_URL}">Learn more</a></p>
-  </body>
-</html>`;
 
 @Injectable()
 export class NuxtService {
@@ -64,7 +51,6 @@ export class NuxtService {
     } else if (typeof this.nuxtListener === 'function') {
       if (!(await this.countPage(request, reply))) return;
 
-      // Always overwritten, so that visitors can't choose their address
       request.raw.headers[VISITOR_ADDRESS_HEADER] = request.ip;
       this.nuxtListener(request.raw, reply.raw);
     } else {
