@@ -105,7 +105,7 @@ one becomes a spare, at most once every 5 minutes.
 egress switches to another entry server of the same country. The exits keep their addresses.
 
 **When the entry server stops answering** for three minutes, the tunnel is created again and
-`/v1/status` says `ready: false` until the server answers. The container's health check follows `ready`. If it does not within 45 seconds, the egress
+`/v1/status` says `ready: false` until the server answers. The container's health check follows `ready`, after ten minutes for a new pool to find its first exit. If it does not within 45 seconds, the egress
 tries another entry server, and goes on trying until one answers.
 
 ## Logs
