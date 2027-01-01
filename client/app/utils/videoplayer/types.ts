@@ -7,6 +7,13 @@ export interface SabrSource {
   streamingUrl: string;
   formats: Array<SabrFormatLike>;
   ustreamerConfig: string;
+  /** Bound to this video. Without one YouTube stops the stream after about a minute. */
+  poToken?: string;
+  /** The exit the server opened the video on; sent back with every stream request. */
+  egress?: string;
+  /** Names this playback in the server's logs. */
+  trace: string;
+  videoId: string;
   clientInfo: {
     clientName: number;
     clientVersion: string;

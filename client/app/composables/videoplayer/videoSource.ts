@@ -7,13 +7,21 @@ import { useIsIOS } from './isIOS';
 
 type SabrBlock = NonNullable<ApiDto<'VTVideoInfoDto'>['sabr']>;
 
-const buildSabrSource = (sabr: SabrBlock, videoPlaybackProxy: string): PlayerSource => ({
+const buildSabrSource = (
+  videoId: string,
+  sabr: SabrBlock,
+  videoPlaybackProxy: string
+): PlayerSource => ({
   kind: 'sabr',
   manifest: toManifestDataUri(sabr.dashManifest),
   sabr: {
-    streamingUrl: rewriteSabrHost(sabr.streamingUrl, videoPlaybackProxy),
+    streamingUrl: rewriteSabrHost(sabr.streamingUrl, videoPlaybackProxy, sabr),
     formats: sabr.formats,
     ustreamerConfig: sabr.ustreamerConfig,
+    poToken: sabr.poToken ?? undefined,
+    egress: sabr.egress ?? undefined,
+    trace: sabr.trace,
+    videoId,
     clientInfo: sabr.clientInfo
   }
 });
@@ -38,7 +46,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     }
 
     if (currentVideo.sabr) {
-      return buildSabrSource(currentVideo.sabr, videoPlaybackProxy);
+      return buildSabrSource(currentVideo.id, currentVideo.sabr, videoPlaybackProxy);
     }
 
     return {
@@ -57,7 +65,7 @@ export const useVideoSource = (video: Ref<ApiDto<'VTVideoInfoDto'>>) => {
     const refreshed = await getVideoInfo(id);
     if (!refreshed?.sabr) return null;
 
-    return buildSabrSource(refreshed.sabr, videoPlaybackProxy);
+    return buildSabrSource(id, refreshed.sabr, videoPlaybackProxy);
   };
 
   return { source, refreshSource };

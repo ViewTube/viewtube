@@ -6,11 +6,26 @@ export const proxyManifest = (manifest: string, proxyOrigin: string): string => 
   return `data:application/dash+xml;charset=utf-8;base64,${toBase64(proxied)}`;
 };
 
-/** Absolute, because googlevideo parses it with `new URL()` and no base. */
-export const rewriteSabrHost = (streamingUrl: string, videoPlaybackProxy: string): string => {
+/** Where the server sends the stream from, and the name of this playback in its logs. */
+export interface SabrRoute {
+  egress?: string;
+  trace?: string;
+}
+
+/**
+ * Absolute, because googlevideo parses it with `new URL()` and no base. The route goes on every
+ * URL: YouTube only serves a video's stream to the address that opened it.
+ */
+export const rewriteSabrHost = (
+  streamingUrl: string,
+  videoPlaybackProxy: string,
+  route: SabrRoute = {}
+): string => {
   const url = new URL(streamingUrl);
   const params = new URLSearchParams(url.searchParams);
   params.set('__host', url.host);
+  if (route.egress) params.set('__egress', route.egress);
+  if (route.trace) params.set('__trace', route.trace);
 
   const proxy = new URL(videoPlaybackProxy, window.location.origin);
   proxy.search = params.toString();

@@ -14,6 +14,8 @@ import { SABR_ATTESTATION_REQUIRED, SABR_NO_MEDIA } from './sabrPlayerAdapter';
 
 type SabrPlayerSource = Extract<PlayerSource, { kind: 'sabr' }>;
 
+const MAX_FAILED_RELOADS = 2;
+
 type ShakaErrorDetail = {
   code?: number;
   severity?: number;
@@ -21,11 +23,13 @@ type ShakaErrorDetail = {
 };
 
 /** Shaka's compiled build reports bare error codes; translate them for the viewer. */
-const describeShakaError = (detail?: ShakaErrorDetail): string => {
+const describeShakaError = (detail: ShakaErrorDetail | undefined, hadToken: boolean): string => {
   const httpStatus = findHttpStatus(detail);
 
   if (carriesMarker(detail, SABR_ATTESTATION_REQUIRED)) {
-    return 'YouTube stopped sending this video after about a minute because it wants the player to pass a bot check ViewTube cannot pass yet. Other videos are unaffected.';
+    return hadToken
+      ? 'YouTube stopped sending this video because it no longer accepts this server’s proof that a real browser is playing it. The server’s admin has to look into it.'
+      : 'YouTube stopped sending this video after about a minute because this server cannot prove that a real browser is playing it. Its admin can set that up.';
   }
   if (isNoMedia(detail)) {
     return 'YouTube stopped sending this video’s stream. Reloading the page usually helps.';
@@ -139,17 +143,63 @@ export const createSabrAdapter = async (
     return `${url.origin}${url.pathname}`;
   })();
 
+  // Read through this rather than captured: a reload swaps the session, and googlevideo asks for
+  // the token and the route on every request.
+  let current = initialSource.sabr;
+
   const sabr = new SabrStreamingAdapter({
-    playerAdapter: new ShakaSabrPlayerAdapter(proxyEndpoint),
+    playerAdapter: new ShakaSabrPlayerAdapter(proxyEndpoint, () => current),
     clientInfo: initialSource.sabr.clientInfo
   });
 
-  // No onMintPoToken: no token tried so far gets past the attestation gate (../README.md).
+  // Registered only once there is a token: googlevideo sends whatever the callback returns, and
+  // an empty token is worse than none.
+  let sendsToken = false;
+  const sendToken = () => {
+    if (sendsToken || !current.poToken) return;
+    sendsToken = true;
+    sabr.onMintPoToken(async () => current.poToken ?? '');
+  };
+
+  /**
+   * YouTube gives a session contexts to send back, and googlevideo keeps them across a reload.
+   * A new session that gets the old ones is answered with errors only.
+   */
+  const dropSessionContexts = () => {
+    const kept = sabr as unknown as {
+      sabrContexts?: Map<number, unknown>;
+      activeSabrContextTypes?: Set<number>;
+    };
+    kept.sabrContexts?.clear();
+    kept.activeSabrContextTypes?.clear();
+  };
 
   const applySource = (source: SabrPlayerSource) => {
+    if (source.sabr.trace !== current.trace) dropSessionContexts();
+    current = source.sabr;
+    sendToken();
     sabr.setStreamingURL(source.sabr.streamingUrl);
     sabr.setUstreamerConfig(source.sabr.ustreamerConfig);
     sabr.setServerAbrFormats(source.sabr.formats as SabrFormat[]);
+  };
+
+  let failedReloads = 0;
+
+  /** Without this the player would ask for a new session for ever and only show buffering. */
+  const giveUpReloading = () => {
+    const message =
+      'This server could not open the video again after its connection to YouTube broke. Try again in a moment.';
+    ctx.state.error = { code: 'sabr-reload', message, fatal: true };
+    ctx.state.buffering = false;
+    ctx.createMessage({ type: 'error', title: 'Video playback error', message });
+    reportPlaybackEnd({
+      trace: current.trace,
+      videoId: current.videoId,
+      kind: 'error',
+      position: ctx.videoElementRef.value?.currentTime ?? 0,
+      hadToken: !!current.poToken
+    });
+    void player.unload();
   };
 
   const reloadSession = async () => {
@@ -157,10 +207,18 @@ export const createSabrAdapter = async (
 
     try {
       const refreshed = await ctx.refreshSource();
-      if (refreshed?.kind === 'sabr') applySource(refreshed);
+      if (refreshed?.kind === 'sabr') {
+        applySource(refreshed);
+        failedReloads = 0;
+        return;
+      }
     } catch {
-      // Keep the current session; if the retry fails, it surfaces as a playback error.
+      // Counted below.
     }
+
+    // The request is repeated with the current session, and answered with another reload if the
+    // server has given that session up.
+    if (++failedReloads >= MAX_FAILED_RELOADS) giveUpReloading();
   };
 
   // The streaming URL and ustreamer config expire after ~6h and YouTube asks for a reload.
@@ -325,11 +383,18 @@ export const createSabrAdapter = async (
     // Toast only the first fatal error; Shaka keeps failing on other variants afterwards.
     const alreadyReported = !!ctx.state.error?.fatal;
 
-    const message = describeShakaError(detail);
+    const message = describeShakaError(detail, !!current.poToken);
     ctx.state.error = { code: `shaka-${detail?.code ?? 'unknown'}`, message, fatal };
     ctx.state.buffering = false;
     if (!alreadyReported) {
       ctx.createMessage({ type: 'error', title: 'Video playback error', message });
+      reportPlaybackEnd({
+        trace: current.trace,
+        videoId: current.videoId,
+        kind: carriesMarker(detail, SABR_ATTESTATION_REQUIRED) ? 'wall' : 'error',
+        position: ctx.videoElementRef.value?.currentTime ?? 0,
+        hadToken: !!current.poToken
+      });
     }
   });
 
@@ -362,7 +427,7 @@ export const createSabrAdapter = async (
         if (destroyed || detail?.code === shaka.util.Error.Code.LOAD_INTERRUPTED) throw error;
 
         // load() rejects instead of firing an 'error' event.
-        const message = describeShakaError(detail);
+        const message = describeShakaError(detail, !!current.poToken);
         ctx.state.error = { code: `shaka-${detail?.code ?? 'load'}`, message, fatal: true };
         ctx.state.buffering = false;
         ctx.createMessage({ type: 'error', title: 'Video playback error', message });

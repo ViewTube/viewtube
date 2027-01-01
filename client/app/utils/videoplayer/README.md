@@ -55,10 +55,23 @@ the codec and the audio bitrate. `normalizeHeight` (`format.ts`) names a frame's
 smallest 16:9 box it fits in, so cinematic crops, 4:3 video and portrait video get the labels
 YouTube uses. The max-quality setting is applied by tier on both the SABR and the dash path.
 
-## Attestation gate
+## The stop after about a minute
 
-Some videos report `STREAM_PROTECTION_STATUS` 2 from the first response, get about a minute of
-media and then only policy responses. That is YouTube's attestation gate: googlevideo's own
-downloader stops at the same second, and no PO token tried so far, bound to the session or to the
-video, gets past it. The player reports it as `SABR_ATTESTATION_REQUIRED` instead of retrying. It
-is not a bug in the adapter; the open issue is tracked in `TODO.md`.
+Nearly every video reports `STREAM_PROTECTION_STATUS` 2 from the first response, gets about a minute
+of media and then only policy responses, unless the requests carry a token that YouTube accepts.
+YouTube only accepts tokens from the minter in its own page, so the server gets one per video from
+the optional minter container and hands it over in `sabr.poToken`. Without a minter the video stops,
+and the player reports it as `SABR_ATTESTATION_REQUIRED` instead of retrying. It is not a bug in the
+adapter.
+
+## Exits and moves
+
+With the optional egress container the server opens each video on one of several exits, and
+`sabr.egress` and `sabr.trace` go back with every stream request (`rewriteSabrHost`), also after a
+SABR redirect: YouTube only serves a stream to the address that opened the video. When an exit goes
+bad, the server answers a stream request with a reload, which is what YouTube itself sends when a
+session ends. `applySource` then swaps the session and drops the contexts YouTube gave the old one,
+because a new session that gets them is answered with errors only. When the fresh session cannot be
+fetched twice in a row, the server has no way to YouTube at all, and the player shows an error instead
+of buffering forever. The player neither knows about exits nor reports them. The server's side is in
+[`server/src/common/playback/README.md`](../../../../server/src/common/playback/README.md).
