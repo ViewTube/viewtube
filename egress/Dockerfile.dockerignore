@@ -1,0 +1,8 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!egress
+egress/node_modules
+egress/test
+egress/Dockerfile*

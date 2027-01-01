@@ -3,6 +3,8 @@ packages:
   - client
   - shared
   - tests
+  - minter
+  - egress
 allowBuilds:
   '@nestjs/core': true
   '@parcel/watcher': true

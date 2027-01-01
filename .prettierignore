@@ -13,6 +13,7 @@ server/data
 server/node_modules
 server/dist
 server/src/metadata.ts
+server/src/common/playback/*.schema.ts
 
 # Shared
 shared/node_modules

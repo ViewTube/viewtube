@@ -22,6 +22,8 @@ out
 channels
 tests
 scripts
+minter
+egress
 client/node_modules
 client/.output
 client/.nuxt

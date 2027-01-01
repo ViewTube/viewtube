@@ -1,0 +1,26 @@
+{
+  "name": "@viewtube/egress",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.7"
+  },
+  "scripts": {
+    "start": "node src/daemon.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "fastify": "5.12.10",
+    "fetch-socks": "1.3.3",
+    "googlevideo": "5.2.0",
+    "undici": "8.14.1",
+    "youtubei.js": "18.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "ajv": "8.21.0",
+    "typescript": "6.0.3",
+    "yaml": "2.9.1"
+  }
+}

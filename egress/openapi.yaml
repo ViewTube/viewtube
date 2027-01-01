@@ -1,0 +1,138 @@
+openapi: 3.1.0
+info:
+  title: ViewTube egress
+  version: 1.0.0
+  description: >
+    A pool of exits for ViewTube's traffic to YouTube. The API has no authentication: it and the
+    proxy port must only be reachable by ViewTube.
+
+
+    The proxy is SOCKS5 on the port that `/v1/status` names. It expects username/password
+    authentication with the user name `<exit id>/<trace>`; the password is ignored. Connections to
+    an exit that `/v1/exits` does not list are refused.
+paths:
+  /v1/status:
+    get:
+      operationId: getStatus
+      responses:
+        '200':
+          description: What this egress is and whether it has an active exit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+  /v1/exits:
+    get:
+      operationId: getExits
+      responses:
+        '200':
+          description: Every exit the proxy accepts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exits]
+                properties:
+                  exits:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Exit'
+  /v1/exits/{id}/reports:
+    post:
+      operationId: reportExit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Report'
+      responses:
+        '202':
+          description: Accepted. The egress decides what follows.
+        '400':
+          description: Malformed body or unknown kind.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Unknown exit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Status:
+      type: object
+      required: [ready, implementation, version, capabilities, proxy]
+      properties:
+        ready:
+          type: boolean
+          description: The tunnel is up and at least one exit is active.
+        implementation:
+          type: string
+        version:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+        proxy:
+          type: object
+          required: [protocol, port]
+          properties:
+            protocol:
+              type: string
+              enum: [socks5]
+            port:
+              type: integer
+    Exit:
+      type: object
+      required: [id, country, city, state, mbps, load]
+      properties:
+        id:
+          type: string
+          description: Opaque. Contains no slash.
+        country:
+          type: string
+          description: Two-letter code, lower case.
+        city:
+          type: string
+        state:
+          type: string
+          enum: [active, checking, benched]
+          description: >
+            New videos go only to `active` exits. `checking` exits are being benchmarked or held
+            ready as spares, `benched` ones failed a benchmark. Both still carry connections, so
+            videos already on them keep playing.
+        mbps:
+          type: number
+          description: What the benchmark measured. Compares exits, it is not their capacity.
+        load:
+          type: number
+          minimum: 0
+          maximum: 1
+    Report:
+      type: object
+      required: [kind, videoId, trace]
+      properties:
+        kind:
+          type: string
+          enum: [login-required, unplayable, failed, slow]
+        videoId:
+          type: string
+        trace:
+          type: string
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string

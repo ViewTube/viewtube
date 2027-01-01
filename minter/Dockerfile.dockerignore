@@ -1,0 +1,8 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!minter
+minter/node_modules
+minter/test
+minter/Dockerfile*

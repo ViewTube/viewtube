@@ -6,11 +6,20 @@
     },
     "server": {
       "entry": "src/main.ts",
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts", "!src/common/playback/*.schema.ts"]
     },
     "shared": {
       "entry": "src/index.ts",
       "project": ["src/**/*.ts", "!src/api.schema.ts"]
+    },
+    "minter": {
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "entry": ["test/**/*.test.ts"],
+      "ignoreBinaries": ["Xvfb"]
+    },
+    "egress": {
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "entry": ["test/**/*.test.ts"]
     }
   },
   "ignore": ["client/**"]
