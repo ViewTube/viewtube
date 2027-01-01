@@ -12,7 +12,9 @@ const route = useRoute();
 
 const channelId = computed(() => route.params.id?.toString()?.split('/')?.[0] ?? null);
 
-const { data: channelInfo, pending } = useGetChannelInfo(channelId);
+const { data: channelInfo, pending, error } = useGetChannelInfo(channelId);
+
+useRequestErrorMessage(error, 'Error loading channel', 'Channel may not be available');
 
 const { jsEnabled } = useJsEnabled();
 

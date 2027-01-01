@@ -1,3 +1,4 @@
+import { VISITOR_ADDRESS_HEADER } from '@viewtube/shared';
 import { destr } from 'destr';
 import { createFetchError, type FetchContext, type ofetch } from 'ofetch';
 import { withQuery } from 'ufo';
@@ -35,6 +36,7 @@ export const useVtFetch = () => {
   const sessionCookie = useSessionCookie();
   const settings = useCookie('settings');
   const nuxtApp = useNuxtApp();
+  const visitorAddress = useRequestHeader(VISITOR_ADDRESS_HEADER);
 
   const forwardCookies = (setCookie: string | Array<string> | undefined) => {
     if (!setCookie?.length) return;
@@ -82,7 +84,8 @@ export const useVtFetch = () => {
         url: requestUrl,
         headers: requestOptions.headers as Record<string, string>,
         body: requestOptions.body,
-        authority: 'nuxtApp'
+        authority: 'nuxtApp',
+        remoteAddress: visitorAddress
       });
 
       forwardCookies(response.headers['set-cookie']);

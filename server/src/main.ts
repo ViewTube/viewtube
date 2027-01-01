@@ -22,6 +22,7 @@ import { logger } from './common/logger';
 import { ModuleType } from './common/module.type';
 import { checkRedisConnection } from './common/redis.connection';
 import { registerFastifyPlugin } from './common/registerFastifyPlugin';
+import { LimitsService } from './limits/limits.service';
 import metadata from './metadata';
 import { NuxtService } from './nuxt/nuxt.service';
 import { SetupService } from './setup/setup.service';
@@ -30,7 +31,9 @@ import { SubscriptionsService } from './user/subscriptions/subscriptions.service
 declare const module: ModuleType;
 
 const bootstrap = async () => {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
+  // A reverse proxy connects from a private address. Anyone else could forge `X-Forwarded-For`.
+  const adapter = new FastifyAdapter({ trustProxy: ['loopback', 'linklocal', 'uniquelocal'] });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
     logger
   });
@@ -60,6 +63,8 @@ const bootstrap = async () => {
     `Registration is ${process.env.NUXT_PUBLIC_REGISTRATION_ENABLED === 'true' ? 'enabled' : 'disabled'}`
   );
   logger.log(`Login is required everywhere: ${global.requireLoginEverywhere}`);
+  const limitLevel = app.get(LimitsService).level;
+  logger.log(`Limits for visitors: ${limitLevel ? `${limitLevel}x` : 'off'}`);
 
   await checkRedisConnection();
 

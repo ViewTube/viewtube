@@ -92,7 +92,7 @@ watchDebounced(
   async () => {
     const autocompleteResponse = await vtFetch<[]>(
       `${apiUrl.value}autocomplete?q=${searchValue.value}`
-    );
+    ).catch(() => []);
 
     autocompleteValues.value = [searchValue.value].concat(autocompleteResponse);
   },

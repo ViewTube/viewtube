@@ -12,6 +12,9 @@ export class ServerSettings extends Document implements ServerSettingsDto {
 
   @Prop()
   requireLoginEverywhere: boolean;
+
+  @Prop()
+  visitorLimit: number;
 }
 
 export const ServerSettingsSchema = SchemaFactory.createForClass(ServerSettings);

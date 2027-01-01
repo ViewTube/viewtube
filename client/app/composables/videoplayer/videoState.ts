@@ -244,7 +244,7 @@ export const useVideoState = ({
   onMounted(() => {
     // Deferred to mount: videoElementRef is null during setup, and the source computed
     // reads browser globals.
-    watch(source, load, { immediate: true });
+    watchImmediate(source, load);
 
     if (!(videoElementRef.value instanceof HTMLVideoElement)) return;
 

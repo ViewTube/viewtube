@@ -43,7 +43,7 @@ if (!props.options || new Set(props.options).size !== props.options.length) {
       </div>
     </div>
     <label v-if="label" class="label"
-      ><span :style="{ 'background-color': colorMark }" />
+      ><span v-if="colorMark" :style="{ 'background-color': colorMark }" />
       <div class="label-container">
         <p class="label-text">{{ label }}</p>
         <p v-if="smallLabel" class="label-small">{{ smallLabel }}</p>

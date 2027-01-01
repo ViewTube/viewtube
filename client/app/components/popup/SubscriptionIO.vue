@@ -4,6 +4,7 @@ import BadgeButton from '~/components/buttons/BadgeButton.vue';
 import CheckBox from '~/components/form/CheckBox.vue';
 import FileButton from '~/components/form/FileButton.vue';
 import Spinner from '~/components/Spinner.vue';
+import { useMessagesStore } from '~/store/messages';
 
 class ChannelDto {
   author: string;
@@ -21,6 +22,7 @@ const { data: userSubscriptions, refresh } = useGetUserSubscriptionChannels({
 });
 const { apiUrl } = useApiUrl();
 const { vtFetch } = useVtFetch();
+const messagesStore = useMessagesStore();
 
 const page2 = ref(false);
 const page3 = ref(false);
@@ -140,17 +142,23 @@ const importSelected = async () => {
   loading.value = true;
   const channels = selectedChannels.value.map(({ authorId }) => ({ channelId: authorId }));
 
-  const response = await vtFetch(`${apiUrl.value}user/subscriptions/multiple`, {
-    method: 'POST',
-    body: { channels },
-    credentials: 'include'
-  });
-
-  page2.value = false;
-  page3.value = true;
+  try {
+    importedSubscriptions.value = await vtFetch(`${apiUrl.value}user/subscriptions/multiple`, {
+      method: 'POST',
+      body: { channels },
+      credentials: 'include'
+    });
+    page2.value = false;
+    page3.value = true;
+    emit('done');
+  } catch (error) {
+    messagesStore.createMessage({
+      type: 'error',
+      title: 'Import failed',
+      ...describeApiError(error, 'Try again later')
+    });
+  }
   loading.value = false;
-  importedSubscriptions.value = response;
-  emit('done');
 };
 </script>
 

@@ -1,4 +1,5 @@
-import { IsBoolean, IsString } from 'class-validator';
+import { LIMIT_LEVELS } from '@viewtube/shared';
+import { IsBoolean, IsIn, IsString } from 'class-validator';
 
 export class SetupRequestDto {
   @IsString()
@@ -18,4 +19,7 @@ export class SetupRequestDto {
 
   @IsBoolean()
   requireLoginEverywhere: boolean;
+
+  @IsIn(LIMIT_LEVELS)
+  visitorLimit: number;
 }

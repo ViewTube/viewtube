@@ -66,6 +66,7 @@ export class ConfigurationService {
 
     process.env.VIEWTUBE_GENERATED_SETUP_TOKEN ??= crypto.randomBytes(16).toString('hex');
     process.env.VIEWTUBE_GENERATED_CAPTCHA_SECRET ??= crypto.randomBytes(32).toString('hex');
+    process.env.VIEWTUBE_GENERATED_LIMITS_SECRET ??= crypto.randomBytes(32).toString('hex');
 
     if (hasNewKeys) {
       await this.saveConfiguration(savedConfiguration);

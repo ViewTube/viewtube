@@ -1,13 +1,11 @@
 # TODO
 
-- [ ] **[high] No rate limiting anywhere.** `@nestjs/throttler` is absent; the proxies are an unauthenticated bandwidth
-  relay through the operator's SOCKS proxy. Also the only defence against id spam — a non-existent video id costs a full
-  innertube round trip (`videos.service.ts` → `client.getInfo`), and innertube calls are what attract blocks. Caching
-  can't cover random ids.
-  - Whatever guard goes in **must exempt the in-process SSR path**: `useVtFetch` reaches the api via
-    `global.nestApp.inject()` (`client/app/composables/vtFetch.ts`) and arrives carrying `light-my-request`'s default
-    `127.0.0.1`, so every server-rendered page would share one bucket and 429 itself under moderate traffic. The
-    `authority: 'nuxtApp'` already set on those calls is the hook to key the exemption off.
+- [ ] **[high] Nothing limits how many videos the whole server opens.** Every visitor has a limit
+  (`server/src/limits/README.md`), but many visitors together can still get the server blocked by YouTube. Searches
+  already wait for their turn (`LimitsService.waitForTurn`). Opened videos need the same.
+- [ ] **[high] A search sometimes shows no results.** `search.service.ts` only reads the first section of YouTube's
+  answer that isn't empty. It probably had nothing ViewTube can show when this happened, with the videos in a later
+  one. The empty answer is then cached.
 - [ ] **[high] No video id validation before hitting YouTube.** `/api/videos/zz` spends a full innertube round trip
   learning that a two-character id can't exist. Playlists already reject locally (`isPlaylistId`,
   `core/playlists/playlist-identifier.ts`) and `isChannelId` (`core/channels/channel-identifier.ts:14`) exists for
@@ -19,8 +17,8 @@
   - Worth a short negative cache: 30-60s on 404 only (well under the 5 min success TTL so a premiere going live or an
     unlisted video turning public isn't stuck), ~10s max on 502.
   - This is an optimisation for accidental amplification (deleted video still linked from a popular page, a crawler),
-    not a defence — the key space is attacker-controlled and filling redis with it is free; the defence is rate
-    limiting above.
+    not a defence — the key space is attacker-controlled and filling redis with it is free; the defence is the
+    limit per visitor.
   - `CacheInterceptor` can't be reused: needs something that reads on the way in and writes on the way out, so an
     interceptor with `catchError` rather than the exception filter (which only sees the way out).
   - Note the interceptor is `@nestjs/cache-manager`'s, not ours — there is no `CacheInterceptor` in `server/src`, only

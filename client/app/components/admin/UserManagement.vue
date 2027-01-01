@@ -38,6 +38,22 @@ const onRequireLoginEverywhereChange = async (value: boolean) => {
     message: `Require login everywhere ${value ? 'enabled' : 'disabled'}`
   });
 };
+
+const onVisitorLimitChange = async (value: number) => {
+  await vtFetch(`${apiUrl.value}admin/server-settings`, {
+    method: 'POST',
+    body: {
+      visitorLimit: value
+    }
+  });
+  await refresh();
+  await nextTick();
+  messagesStore.createMessage({
+    type: 'info',
+    title: 'Server settings updated',
+    message: value ? `Limits for visitors set to ${value}x` : 'Limits for visitors turned off'
+  });
+};
 </script>
 
 <template>
@@ -56,6 +72,11 @@ const onRequireLoginEverywhereChange = async (value: boolean) => {
       small-label-negative="Users can access the site without being logged in"
       @valuechange="onRequireLoginEverywhereChange"
     />
+    <AdminVisitorLimit
+      class="visitor-limit"
+      :model-value="data.visitorLimit"
+      @update:model-value="onVisitorLimitChange"
+    />
   </div>
   <Spinner v-if="!data" />
 </template>
@@ -66,5 +87,9 @@ const onRequireLoginEverywhereChange = async (value: boolean) => {
   flex-direction: column;
   align-items: flex-start;
   margin: 0 0 15px 0;
+
+  .visitor-limit {
+    margin: 20px 0 0 0;
+  }
 }
 </style>

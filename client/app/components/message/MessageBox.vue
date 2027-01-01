@@ -85,7 +85,8 @@ if (props.message.dismissDelay > 0) {
     <h3 class="title" :class="message.type">
       {{ message.title }}
     </h3>
-    <pre class="message">{{ message.message }}</pre>
+    <pre
+      class="message">{{ message.message }} <HelpLink v-if="message.helpUrl" :url="message.helpUrl" /></pre>
   </div>
 </template>
 
@@ -194,7 +195,7 @@ if (props.message.dismissDelay > 0) {
   }
 
   .message {
-    word-break: break-all;
+    overflow-wrap: anywhere;
     white-space: pre-wrap;
     width: 100%;
     color: var(--text-color);

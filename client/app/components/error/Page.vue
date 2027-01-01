@@ -1,12 +1,12 @@
 <script setup lang="ts">
-defineProps<{ text: string }>();
+defineProps<{ text: string; helpUrl?: string }>();
 </script>
 
 <template>
   <div class="error">
     <div class="container">
       <VTIcon name="mdi:alert-circle-outline" class="icon" />
-      <p class="text">{{ text }}</p>
+      <p class="text">{{ text }} <HelpLink v-if="helpUrl" :url="helpUrl" /></p>
     </div>
   </div>
 </template>
@@ -27,6 +27,7 @@ defineProps<{ text: string }>();
     flex-direction: row;
 
     .icon {
+      flex-shrink: 0;
       align-self: center;
       margin: 0 10px 0 0;
       color: var(--theme-color);

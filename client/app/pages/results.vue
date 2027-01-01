@@ -54,16 +54,7 @@ watch(
   }
 );
 
-watch(error, newValue => {
-  if (newValue) {
-    messagesStore.createMessage({
-      type: 'error',
-      title: 'Search failed',
-      message: 'Refresh the page to try again',
-      dismissDelay: 0
-    });
-  }
-});
+useRequestErrorMessage(error, 'Search failed', 'Refresh the page to try again');
 
 const getListEntryType = (type: string) => {
   if (type === 'shorts-shelf' && settingsStore.hideShortsFromSearch) return null;
@@ -114,7 +105,7 @@ const loadMoreVideos = async () => {
       messagesStore.createMessage({
         type: 'error',
         title: 'Unable to load more results',
-        message: 'Try again or use a different search term for more results'
+        ...describeApiError(error, 'Try again or use a different search term for more results')
       });
     }
   } else {

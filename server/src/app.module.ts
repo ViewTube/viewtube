@@ -22,6 +22,7 @@ import { PlaylistsModule } from './core/playlists/playlists.module';
 import { ProxyModule } from './core/proxy/proxy.module';
 import { SearchModule } from './core/search/search.module';
 import { validationSchema } from './env.validation';
+import { LimitsModule } from './limits/limits.module';
 import { NuxtModule } from './nuxt/nuxt.module';
 import { SetupModule } from './setup/setup.module';
 import { HistoryModule } from './user/history/history.module';
@@ -83,6 +84,8 @@ const moduleMetadata: ModuleMetadata = {
     }),
     ScheduleModule.forRoot(),
     AuthModule,
+    // Keep LimitsModule after AuthModule
+    LimitsModule,
     CoreModule,
     UserModule,
     NuxtModule,

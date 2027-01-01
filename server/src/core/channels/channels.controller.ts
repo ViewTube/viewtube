@@ -2,6 +2,7 @@ import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { Controller, Get, Header, Param, Query, Res, UseInterceptors } from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
+import { Limit } from 'server/limits/limit.decorator';
 import { VTChannelAboutDto } from 'server/mapper/dto/channel/vt-channel-about.dto';
 import { VTChannelFeedDto } from 'server/mapper/dto/channel/vt-channel-feed.dto';
 import { VTChannelHomeDto } from 'server/mapper/dto/channel/vt-channel-home.dto';
@@ -13,10 +14,12 @@ import { ChannelsService } from './channels.service';
 import { ChannelFeedStrategy, ContentFilterType, SortType } from './types/sort';
 
 @ApiTags('Core')
+@Limit('lists')
 @Controller('channels')
 export class ChannelsController {
   constructor(private channelsService: ChannelsService) {}
 
+  @Limit('images')
   @Get(':id/thumbnail/tiny.jpg')
   @Header('Cache-Control', 'public, max-age=18000')
   @CacheTTL(18000000)
@@ -24,6 +27,7 @@ export class ChannelsController {
     this.channelsService.getTinyThumbnail(reply, id);
   }
 
+  @Limit('images')
   @Get(':id/thumbnail/tiny.webp')
   @Header('Cache-Control', 'public, max-age=18000')
   @CacheTTL(18000000)

@@ -21,9 +21,10 @@ export const useChannelPlaylistsContinuation = (
       messagesStore.createMessage({
         type: 'error',
         title: 'Failed to load more playlists',
-        message:
-          (error as any).message ??
+        ...describeApiError(
+          error,
           "More playlists don't seem to be available, or something went wrong."
+        )
       });
     }
     morePlaylistsPending.value = false;

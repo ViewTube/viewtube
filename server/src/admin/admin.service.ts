@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, StreamableFile } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
+import { DEFAULT_LIMIT_LEVEL } from '@viewtube/shared';
 import { createReadStream, existsSync } from 'fs';
 import { readdir, stat } from 'fs/promises';
 import { Model } from 'mongoose';
@@ -8,6 +9,7 @@ import { basename, join, resolve } from 'path';
 import { AppClusterService } from 'server/app-cluster.service';
 import { proxyEnabled } from 'server/common/proxyAgent';
 import { vtFetch } from 'server/common/vtFetch';
+import { LimitsService } from 'server/limits/limits.service';
 import { CreateUserRequestDto } from '../user/dto/create-user-request.dto';
 import { UserprofileDto } from '../user/dto/userprofile.dto';
 import { UserService } from '../user/user.service';
@@ -27,7 +29,8 @@ export class AdminService {
     private readonly BlockedVideoModel: Model<BlockedVideo>,
     @InjectModel(ServerSettings.name)
     private readonly ServerSettingsModel: Model<ServerSettings>,
-    private userService: UserService
+    private userService: UserService,
+    private limitsService: LimitsService
   ) {}
 
   async getInfo(): Promise<InfoDto> {
@@ -105,7 +108,8 @@ export class AdminService {
 
   defaultSettings: ServerSettingsDto = {
     registrationEnabled: true,
-    requireLoginEverywhere: false
+    requireLoginEverywhere: false,
+    visitorLimit: DEFAULT_LIMIT_LEVEL
   };
 
   async getServerSettings(): Promise<ServerSettingsDto> {
@@ -113,7 +117,7 @@ export class AdminService {
     if (!serverSettings) {
       return this.defaultSettings;
     }
-    return serverSettings.toObject();
+    return { ...this.defaultSettings, ...serverSettings.toObject() };
   }
 
   async updateServerSettings(
@@ -125,10 +129,12 @@ export class AdminService {
   }
 
   async applyInstanceState(): Promise<void> {
-    const { registrationEnabled, requireLoginEverywhere } = await this.getServerSettings();
+    const { registrationEnabled, requireLoginEverywhere, visitorLimit } =
+      await this.getServerSettings();
     const setupRequired = !(await this.userService.hasAdmin());
 
     global.requireLoginEverywhere = requireLoginEverywhere;
+    this.limitsService.level = visitorLimit;
     process.env.NUXT_PUBLIC_REGISTRATION_ENABLED = String(registrationEnabled);
     process.env.NUXT_PUBLIC_REQUIRE_LOGIN_EVERYWHERE = String(requireLoginEverywhere);
     process.env.NUXT_PUBLIC_SETUP_REQUIRED = String(setupRequired);

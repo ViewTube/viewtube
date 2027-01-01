@@ -3,19 +3,14 @@ const props = defineProps<{
   error: any;
 }>();
 
-const errorDetails = computed(() => {
-  if (props.error?.data?.message) {
-    return props.error.data.message;
-  } else if (props.error?.message) {
-    return props.error?.message;
-  }
-  return 'An error occurred';
-});
+const errorDetails = computed(() =>
+  describeApiError(props.error, props.error?.message ?? 'An error occurred')
+);
 </script>
 
 <template>
   <div class="video-error">
-    <ErrorPage :text="errorDetails" />
+    <ErrorPage :text="errorDetails.message" :help-url="errorDetails.helpUrl" />
   </div>
 </template>
 

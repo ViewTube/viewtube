@@ -1,7 +1,12 @@
 import type { SendOptions } from '@fastify/static';
 import { Injectable } from '@nestjs/common';
+import { VISITOR_ADDRESS_HEADER } from '@viewtube/shared';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import type { NodeHandler } from 'h3';
+import { LimitReachedException } from 'server/limits/limit-reached.exception';
+import { LimitsService } from 'server/limits/limits.service';
+import { visitorOf } from 'server/limits/visitor';
+import { limitReachedPage } from './limit-reached.page';
 import { resolveNuxtPath, resolveStaticFileList } from './nuxt.resolver';
 
 const importerFunction = new Function('module', 'return import(module)');
@@ -12,11 +17,15 @@ const getCacheOptions = (pathname: string): SendOptions => {
   return { maxAge: '1d' };
 };
 
+const isLoopback = (ip: string): boolean => /^(::1$|(::ffff:)?127\.)/i.test(ip);
+
 @Injectable()
 export class NuxtService {
   nuxtListener: NodeHandler = null;
   nuxtPath: string = null;
   staticFileList: Array<string> = [];
+
+  constructor(private limitsService: LimitsService) {}
 
   async init() {
     this.nuxtListener = await this.importNuxtListener();
@@ -34,12 +43,15 @@ export class NuxtService {
     return nuxt.listener;
   }
 
-  getPage(request: FastifyRequest, reply: FastifyReply): void {
+  async getPage(request: FastifyRequest, reply: FastifyReply): Promise<void> {
     const [pathname] = request.url.split('?');
 
     if (this.staticFileList.some(el => el.replaceAll('\\', '/') === pathname)) {
       reply.sendFile(pathname, getCacheOptions(pathname));
     } else if (typeof this.nuxtListener === 'function') {
+      if (!(await this.countPage(request, reply))) return;
+
+      request.raw.headers[VISITOR_ADDRESS_HEADER] = request.ip;
       this.nuxtListener(request.raw, reply.raw);
     } else {
       reply.code(404).send({
@@ -47,6 +59,26 @@ export class NuxtService {
         message: `Cannot ${request.method} ${request.url}`,
         error: 'Not Found'
       });
+    }
+  }
+
+  private async countPage(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
+    // The health check of the container must always get a page
+    if (isLoopback(request.ip)) return true;
+
+    try {
+      await this.limitsService.take('pages', visitorOf(request));
+      return true;
+    } catch (error) {
+      if (!(error instanceof LimitReachedException)) throw error;
+
+      reply
+        .code(429)
+        .header('retry-after', error.retryAfterSeconds)
+        .header('cache-control', 'no-store')
+        .type('text/html')
+        .send(limitReachedPage(error.message));
+      return false;
     }
   }
 }

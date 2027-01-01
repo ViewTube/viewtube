@@ -1,12 +1,14 @@
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { Controller, Get, Param, Query, UseInterceptors } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Limit } from 'server/limits/limit.decorator';
 import { VTPlaylistPageDto } from 'server/mapper/dto/vt-playlist-page.dto';
 import { VTPlaylistVideosDto } from 'server/mapper/dto/vt-playlist-videos.dto';
 import { PlaylistsService } from './playlists.service';
 
 @ApiTags('Core')
 @UseInterceptors(CacheInterceptor)
+@Limit('lists')
 @Controller('playlists')
 export class PlaylistsController {
   constructor(private playlistsService: PlaylistsService) {}

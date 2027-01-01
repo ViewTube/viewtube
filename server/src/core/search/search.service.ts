@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { innertubeClient } from 'server/common/innertube/innertube';
 import {
   SearchFilter,
@@ -8,15 +8,19 @@ import {
   SearchFilter_SortBy
 } from 'server/common/proto/params';
 import { u8ToBase64 } from 'server/common/u8ToBase64';
+import { LimitsService } from 'server/limits/limits.service';
 import { toVTSearchResultDto } from 'server/mapper/converter/search/vt-search-result.converter';
 import { VTSearchDto } from 'server/mapper/dto/search/vt-search.dto';
 import { Parser, YTNodes } from 'youtubei.js';
 import { SearchFiltersDto } from './dto/search-filters.dto';
 import { SearchQueryDto } from './dto/search-query.dto';
 
+// YouTube refuses all searches from an address for a while after too many at once
+const SEARCH_PACE = { interval: 2000, burst: 3, longestWait: 20_000 };
+
 @Injectable()
 export class SearchService {
-  constructor(private readonly logger: Logger) {}
+  constructor(private limitsService: LimitsService) {}
 
   async getSearch(searchQuery: SearchQueryDto): Promise<VTSearchDto> {
     if (!searchQuery) {
@@ -123,6 +127,8 @@ export class SearchService {
         params: searchFilters
       }
     });
+
+    await this.limitsService.waitForTurn('search', SEARCH_PACE);
 
     const rawResults = await searchEndpoint.call(innertube.session.actions, {
       continuation: searchQuery.continuationString

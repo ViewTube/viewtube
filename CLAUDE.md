@@ -91,10 +91,12 @@ so `/api/*` is Nest and everything else is Nuxt.
 
 During SSR the client does **not** make an HTTP round trip: `useVtFetch`
 (`client/app/composables/vtFetch.ts`) detects `global.nestApp` and calls `nestApp.inject()` in
-process, forwarding auth cookies manually and replaying `set-cookie` onto the SSR response. On the
-client it falls through to `ofetch`. `useApiUrl` returns `/api/` except during dev SSR, where it
-returns `http://localhost:${API_DEV_PORT}/api/`. Anything that must always be a real browser
-request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
+process, forwarding auth cookies manually and replaying `set-cookie` onto the SSR response. These
+calls run under the visitor's address, which `NuxtService` hands over in `VISITOR_ADDRESS_HEADER`, so
+`request.ip` is the visitor there too. On the client it falls through to `ofetch`. `useApiUrl`
+returns `/api/` except during dev SSR, where it returns `http://localhost:${API_DEV_PORT}/api/`.
+Anything that must always be a real browser request uses `vtClientFetch`
+(`client/app/utils/vtClientFetch.ts`).
 
 ### Server layout
 
@@ -115,6 +117,8 @@ request uses `vtClientFetch` (`client/app/utils/vtClientFetch.ts`).
   not the ones from the package. See `server/src/auth/SESSION.md`.
 - `user/` — accounts, `settings`, `history`, `subscriptions` (a scheduled task polls subscribed
   channels), `notifications` (web-push).
+- `limits/` — what one visitor (an account, or an address for guests) may use. The numbers are in
+  `shared/src/limits.ts`, the admin picks the multiplier. See `server/src/limits/README.md`.
 - `admin/` — server settings (registration toggle, require-login-everywhere), plus blocked videos and
   log access. `AdminService.applyInstanceState()` pushes the settings into `NUXT_PUBLIC_*` env vars at
   boot and after every change; Nuxt reads them on each request, so no restart is needed. The admin role
@@ -179,6 +183,7 @@ The steps span three workspaces, so the whole path in one place:
    `SessionGuard` runs globally, so reach for `@Public()`, `@Private()` or `@BypassAuth()`
    deliberately. Take `ViewTubeRequest` (not `FastifyRequest`) when you need `request.user`, and
    `@Res({ passthrough: true })` when you only want to set headers.
+   Every route is limited: add `@Limit('<kind>')` if it is expensive, otherwise it counts as `other`.
 3. **Register** — a new module must be added to _both_ `imports` and the `prefixApi([...])` list in
    `app.module.ts`, or it will not be reachable under `/api`.
 4. **Regenerate** — `pnpm --filter=./server run gen:api`, then commit the changed

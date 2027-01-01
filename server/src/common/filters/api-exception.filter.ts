@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from '@nestjs
 import { BaseExceptionFilter } from '@nestjs/core';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { STATUS_CODES } from 'node:http';
+import { LimitReachedException } from 'server/limits/limit-reached.exception';
 
 type ApiError = {
   statusCode: number;
@@ -79,6 +80,10 @@ export class ApiExceptionFilter extends BaseExceptionFilter {
     }
 
     this.log(request, exception, error);
+
+    if (exception instanceof LimitReachedException) {
+      reply.header('retry-after', exception.retryAfterSeconds);
+    }
 
     reply
       .removeHeader('cache-control')
