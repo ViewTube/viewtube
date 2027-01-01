@@ -117,12 +117,6 @@ export class SearchService {
       searchFilters = encodeURIComponent(u8ToBase64(SearchFilter.encode(search_filter).finish()));
     }
 
-    const rawResultsTemp = await innertube.search(searchQuery.q, searchFilters);
-
-    rawResultsTemp.getContinuationData();
-
-    innertube.session;
-
     const searchEndpoint = new YTNodes.NavigationEndpoint({
       searchEndpoint: {
         query: searchQuery.q,
