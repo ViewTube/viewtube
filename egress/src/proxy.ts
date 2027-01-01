@@ -1,6 +1,6 @@
 import net from 'node:net';
 import { parseUserName } from './exits.ts';
-import { errorText, log } from './log.ts';
+import { errorText, type Log } from './log.ts';
 import type { Exit, Pool } from './pool.ts';
 import {
   AUTH_USER,
@@ -31,19 +31,21 @@ export class Proxy {
   private tunnel: Tunnel;
   /** Lets the benchmark use exits that are not in the pool yet. */
   private benchmarkPassword: string;
+  private log: Log;
 
-  constructor(pool: Pool, tunnel: Tunnel, benchmarkPassword: string) {
+  constructor(pool: Pool, tunnel: Tunnel, benchmarkPassword: string, log: Log) {
     this.pool = pool;
     this.tunnel = tunnel;
     this.benchmarkPassword = benchmarkPassword;
+    this.log = log;
   }
 
-  listen(port: number) {
+  listen(port: number, host?: string) {
     const server = net.createServer({ pauseOnConnect: true }, client => {
       this.track(client);
       this.serve(client).catch(() => client.destroy());
     });
-    server.listen(port);
+    server.listen(port, host);
     return server;
   }
 
@@ -66,7 +68,7 @@ export class Proxy {
       const exit = name && this.pool.exits.get(name.exit);
       const allowed = exit && (exit.state !== 'candidate' || password === this.benchmarkPassword);
       if (!name || !exit || !allowed) {
-        log('conn.close', { exit: name?.exit, trace: name?.trace, outcome: 'refused' });
+        this.log('conn.close', { exit: name?.exit, trace: name?.trace, outcome: 'refused' });
         return client.end(authReply(false));
       }
       client.write(authReply(true));
@@ -97,7 +99,7 @@ export class Proxy {
       // When one side closes, the other must too, or unread data piles up in the kernel.
       client.destroy();
       upstream?.destroy();
-      log('conn.close', {
+      this.log('conn.close', {
         trace,
         exit: exit.id,
         host,

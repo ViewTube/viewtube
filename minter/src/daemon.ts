@@ -8,6 +8,7 @@ import { createApi } from './api.ts';
 import {
   browserFlags,
   browserVersion,
+  displayReady,
   launchBrowser,
   memoryMb,
   startXvfb,
@@ -16,7 +17,7 @@ import {
 import { Channel } from './channel.ts';
 import { readConfig } from './config.ts';
 import { CONTRACT } from './contract.ts';
-import { createLog } from './log.ts';
+import { createLog, errorText } from './log.ts';
 import { refusedZone, zoneName } from './timezone.ts';
 
 const SUPERVISE_EVERY_MS = 5000;
@@ -82,7 +83,7 @@ const launch = () => {
     setTimeout(launch, backoffMs);
   };
   started.child.once('exit', (code, signal) => ended({ code, signal }));
-  started.child.once('error', error => ended({ error: String(error) }));
+  started.child.once('error', error => ended({ error: errorText(error) }));
 };
 
 const restart = (reason: string) => {
@@ -146,7 +147,13 @@ process.on('SIGINT', () => stop(0));
 const api = createApi(channel, version);
 await api.listen({ port: config.port, host: config.host });
 
-await new Promise(resolve => setTimeout(resolve, 1000));
+try {
+  await displayReady();
+} catch (error) {
+  log('minter.no-display', { error: errorText(error) }, 'error');
+  xvfb.kill();
+  process.exit(1);
+}
 log('minter.start', {
   version,
   contract: CONTRACT,

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { verdict } from '../src/benchmark.ts';
 import { parseWireguardConfig } from '../src/config.ts';
 import { candidatesFrom, exitId, isExitId, parseUserName } from '../src/exits.ts';
+import { formatLine } from '../src/log.ts';
 import { benchMs, contractState, exitLoad, Meter, nextTarget } from '../src/pool.ts';
 import {
   encodeAddress,
@@ -11,6 +12,7 @@ import {
   parseRequest,
   requestReply
 } from '../src/socks.ts';
+import { createStats } from '../src/stats.ts';
 import { pass, poolOf, relay } from './helpers.ts';
 
 const HOUR = 3600000;
@@ -252,4 +254,44 @@ test('the benchmark verdict', () => {
   assert.equal(verdict(0, { reachedSeconds: 0, mbps: 0 }, 2), 'no-media');
   assert.equal(verdict(0, { reachedSeconds: 12, mbps: 9 }, 2), 'slow');
   assert.equal(verdict(0, { reachedSeconds: 30, mbps: 1.5 }, 2), 'slow');
+});
+
+test('stats count what each exit carried since the line before', () => {
+  const now = Date.now();
+  const pool = poolOf(3);
+  const exit = pass(pool, now);
+  const stats = createStats(pool);
+
+  pool.noteConnection(exit, 'trace-1', now);
+  pool.noteBytes(exit, 2_500_000, now);
+  const first = stats(now);
+  assert.equal(first.active, 1);
+  assert.equal(first.tunnelMbps, 2);
+  assert.deepEqual(first.exits, [
+    {
+      exit: exit.id,
+      state: 'active',
+      openConnections: 1,
+      newConnections: 1,
+      openedVideos: 1,
+      bytes: 2_500_000,
+      mbps: 2,
+      load: 0.1
+    }
+  ]);
+
+  const [second] = stats(now + 60_000).exits;
+  assert.equal(second.newConnections, 0);
+  assert.equal(second.bytes, 0);
+  assert.equal(second.openConnections, 1);
+});
+
+test('log lines start with ts, svc and event, and have a level only when given', () => {
+  const now = new Date('2027-01-01T12:00:00.123Z');
+  assert.equal(
+    formatLine('egress', 'exit.report', { exit: 'es-mad-101-v4' }, undefined, now),
+    '{"ts":"2027-01-01T12:00:00.123Z","svc":"egress","event":"exit.report","exit":"es-mad-101-v4"}'
+  );
+  const warning = JSON.parse(formatLine('egress', 'tunnel.stale', {}, 'warn', now));
+  assert.deepEqual(Object.keys(warning), ['ts', 'svc', 'event', 'level']);
 });

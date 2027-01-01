@@ -43,11 +43,12 @@ const setup = async (t: TestContext, mintTimeoutMs = 1000) => {
     return {
       socket,
       closed,
-      /** Waits until the channel has handled everything sent so far. */
+      /** The pong comes after the channel has handled the message, since frames keep their order. */
       send: async (message: Message) => {
         socket.send(JSON.stringify(message));
-        await until(() => socket.bufferedAmount === 0);
-        await new Promise(resolve => setTimeout(resolve, 20));
+        const handled = new Promise(resolve => socket.once('pong', resolve));
+        socket.ping();
+        await handled;
       },
       next: () =>
         new Promise<Message>(resolve => {
@@ -247,4 +248,11 @@ test('a new browser ends the mints that wait for the old one', async t => {
   await failing;
   assert.equal(channel.ready, false);
   assert.equal(channel.failuresInARow, 1);
+});
+
+test('a message that is not JSON is ignored', async t => {
+  const { channel, extension } = await withPage(t);
+  extension.socket.send('{"type":');
+  await extension.send({ type: 'ping' });
+  assert.equal(channel.ready, true);
 });

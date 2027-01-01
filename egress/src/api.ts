@@ -1,16 +1,22 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { VERSION } from './config.ts';
+import { CAPABILITIES, IMPLEMENTATION } from './contract.ts';
 import { isExitId } from './exits.ts';
-import { log } from './log.ts';
+import type { Log } from './log.ts';
 import { contractState, REPORT_KINDS, type Exit, type Pool, type ReportKind } from './pool.ts';
 
 const BODY_LIMIT = 2000;
 
-type Hooks = { ready: () => boolean; proxyPort: number; onReport: (exit: Exit) => void };
+type Options = {
+  log: Log;
+  version: string;
+  proxyPort: number;
+  ready: () => boolean;
+  onReport: (exit: Exit) => void;
+};
 type Report = { kind: ReportKind; videoId: string; trace: string };
 
 /** The HTTP API of openapi.yaml. Errors are `{ message }`, whatever raised them. */
-export const createApi = (pool: Pool, hooks: Hooks) => {
+export const createApi = (pool: Pool, options: Options) => {
   const api: FastifyInstance = Fastify({ bodyLimit: BODY_LIMIT });
 
   api.setNotFoundHandler((_request, reply) => reply.code(404).send({ message: 'not found' }));
@@ -20,11 +26,11 @@ export const createApi = (pool: Pool, hooks: Hooks) => {
   });
 
   api.get('/v1/status', () => ({
-    ready: hooks.ready(),
-    implementation: 'viewtube-egress',
-    version: VERSION,
-    capabilities: ['exits'],
-    proxy: { protocol: 'socks5', port: hooks.proxyPort }
+    ready: options.ready(),
+    implementation: IMPLEMENTATION,
+    version: options.version,
+    capabilities: CAPABILITIES,
+    proxy: { protocol: 'socks5', port: options.proxyPort }
   }));
 
   api.get('/v1/exits', () => {
@@ -63,8 +69,8 @@ export const createApi = (pool: Pool, hooks: Hooks) => {
         return reply.code(404).send({ message: 'unknown exit' });
       }
       const { kind, videoId, trace } = request.body;
-      log('exit.report', { exit: exit.id, kind, trace, videoId });
-      if (pool.report(exit, kind, Date.now())) hooks.onReport(exit);
+      options.log('exit.report', { exit: exit.id, kind, trace, videoId });
+      if (pool.report(exit, kind, Date.now())) options.onReport(exit);
       return reply.code(202).send();
     }
   );

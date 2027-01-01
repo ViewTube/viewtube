@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type { WireguardConfig } from './config.ts';
 import type { Relay } from './exits.ts';
-import { errorText, log, warn } from './log.ts';
+import { errorText, type Log } from './log.ts';
 
 const run = promisify(execFile);
 const DEVICE = 'wg0';
@@ -35,13 +35,15 @@ export class Tunnel {
   up = false;
   private createdAt = 0;
   private wireguard: WireguardConfig;
+  private log: Log;
   private resolver = new Resolver({ timeout: 4000, tries: 2 });
   private routed = new Set<string>();
   private names = new Map<string, { address: string; until: number }>();
 
-  constructor(wireguard: WireguardConfig, entry: Entry) {
+  constructor(wireguard: WireguardConfig, entry: Entry, log: Log) {
     this.wireguard = wireguard;
     this.entry = entry;
+    this.log = log;
     this.resolver.setServers([MULLVAD_DNS]);
   }
 
@@ -65,7 +67,7 @@ export class Tunnel {
     this.publicKey = (await run('wg', ['show', DEVICE, 'public-key'])).stdout.trim();
     this.createdAt = Date.now();
     this.up = true;
-    log('tunnel.created', { entry: this.entry.name });
+    this.log('tunnel.created', { entry: this.entry.name });
   }
 
   private async setPeer(entry: Entry) {
@@ -90,7 +92,7 @@ export class Tunnel {
     await this.setPeer(entry);
     this.entry = entry;
     this.createdAt = Date.now();
-    log('tunnel.created', { entry: entry.name, replaces: old.name });
+    this.log('tunnel.created', { entry: entry.name, replaces: old.name });
   }
 
   private async handshakeAgeSeconds() {
@@ -100,27 +102,27 @@ export class Tunnel {
   }
 
   /**
-   * Recreates the tunnel when its last handshake is too old, and says so. A recreated tunnel counts
-   * as down until its entry server has answered.
+   * Returns whether the last handshake was too old and the tunnel was created again. A recreated
+   * tunnel counts as down until its entry server has answered.
    */
-  async check() {
+  async recreateIfStale() {
     try {
       const age = await this.handshakeAgeSeconds();
       if (age !== undefined && age <= STALE_AFTER_SECONDS) {
-        if (!this.up) log('tunnel.up', { entry: this.entry.name, handshakeAgeSeconds: age });
+        if (!this.up) this.log('tunnel.up', { entry: this.entry.name, handshakeAgeSeconds: age });
         this.up = true;
         return false;
       }
       if (age === undefined && Date.now() - this.createdAt < FIRST_HANDSHAKE_WITHIN_MS) {
         return false;
       }
-      warn('tunnel.stale', { entry: this.entry.name, handshakeAgeSeconds: age });
+      this.log('tunnel.stale', { entry: this.entry.name, handshakeAgeSeconds: age }, 'warn');
     } catch (error) {
-      warn('tunnel.stale', { entry: this.entry.name, error: errorText(error) });
+      this.log('tunnel.stale', { entry: this.entry.name, error: errorText(error) }, 'warn');
     }
-    if (this.up) log('tunnel.down', { entry: this.entry.name });
+    if (this.up) this.log('tunnel.down', { entry: this.entry.name });
     await this.create().catch(error =>
-      warn('tunnel.down', { entry: this.entry.name, error: errorText(error) })
+      this.log('tunnel.down', { entry: this.entry.name, error: errorText(error) }, 'warn')
     );
     this.up = false;
     return true;

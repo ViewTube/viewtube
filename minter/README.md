@@ -86,7 +86,8 @@ Tokens are never logged, only `tokenHash`, the first 12 hex characters of their 
 
 | Event                                       | When                                         | Fields                                                                                           |
 | ------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `minter.start`                              | the daemon starts                            | version, contract, browser, flags, timeZone                                                      |
+| `minter.start`                              | the daemon starts                            | version, contract, browser, flags, timeZone, pageMaxAge                                          |
+| `minter.no-display`, `minter.xvfb-exit`     | Xvfb did not start, or exited                | error, code                                                                                      |
 | `minter.refused-zone`                       | the time zone is one YouTube refuses         | zone                                                                                             |
 | `chrome.launch`, `chrome.exit`              |                                              | pid, uptime, code, signal                                                                        |
 | `chrome.restart`                            |                                              | reason (`exit`, `no-extension`, `no-page`, `mint-errors`), attempt, backoffMs                    |
@@ -119,6 +120,8 @@ MINTER_BROWSER=/path/to/chromium LOG_DIR=./logs pnpm --filter ./minter run start
 ```
 
 Node runs the `.ts` files as they are, so they may only use syntax that can be erased.
+
+`src/log.ts` is the same file as in `egress/`.
 
 The tests need no browser and no network:
 

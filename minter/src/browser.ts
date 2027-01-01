@@ -1,13 +1,26 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const DISPLAY = ':97';
+const DISPLAY_SOCKET = `/tmp/.X11-unix/X${DISPLAY.slice(1)}`;
+const DISPLAY_LIMIT_MS = 10_000;
 const KILL_AFTER_MS = 3000;
 
 export const startXvfb = (): ChildProcess =>
   spawn('Xvfb', [DISPLAY, '-screen', '0', '1280x900x24', '-nolisten', 'tcp'], { stdio: 'ignore' });
+
+/** Resolves once Xvfb accepts connections. A browser started before that exits at once. */
+export const displayReady = async (): Promise<void> => {
+  const deadline = Date.now() + DISPLAY_LIMIT_MS;
+  while (!existsSync(DISPLAY_SOCKET)) {
+    if (Date.now() > deadline)
+      throw new Error(`no display ${DISPLAY} after ${DISPLAY_LIMIT_MS} ms`);
+    await sleep(50);
+  }
+};
 
 export const browserVersion = (binary: string): string => {
   try {

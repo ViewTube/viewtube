@@ -6,6 +6,7 @@ import { assertInContract } from './contract.ts';
 import { pass, poolOf } from './helpers.ts';
 
 const NOW = Date.now();
+type Line = { event: string } & Record<string, unknown>;
 const REPORT = { kind: 'failed', videoId: 'is8UDe2PhKQ', trace: 'abcDEF123_-x' };
 
 const setup = (ready = true) => {
@@ -13,14 +14,17 @@ const setup = (ready = true) => {
   const active = [pass(pool, NOW, 30), pass(pool, NOW, 20)];
   const spare = pass(pool, NOW, 10);
   const reported: Exit[] = [];
+  const lines: Line[] = [];
   const api = createApi(pool, {
+    log: (event, fields) => lines.push({ event, ...fields }),
+    version: '1.2.3',
     ready: () => ready,
     proxyPort: 1080,
     onReport: exit => reported.push(exit)
   });
   const report = (id: string, payload: unknown = REPORT) =>
     api.inject({ method: 'POST', url: `/v1/exits/${id}/reports`, payload: payload as object });
-  return { pool, active, spare, reported, api, report };
+  return { pool, active, spare, reported, lines, api, report };
 };
 
 test('the status names the proxy and says whether it can be used', async () => {
@@ -31,7 +35,7 @@ test('the status names the proxy and says whether it can be used', async () => {
     assert.deepEqual(answer.json(), {
       ready,
       implementation: 'viewtube-egress',
-      version: '1.0.0',
+      version: '1.2.3',
       capabilities: ['exits'],
       proxy: { protocol: 'socks5', port: 1080 }
     });
@@ -52,11 +56,12 @@ test('the list has the exits in use, spares as checking, and no candidates', asy
 });
 
 test('a report takes the exit out of use and asks for a benchmark', async () => {
-  const { report, active, reported, api } = setup();
+  const { report, active, reported, lines, api } = setup();
   const answer = await report(active[0].id);
   assert.equal(answer.statusCode, 202);
   assertInContract('post', '/v1/exits/{id}/reports', answer);
   assert.deepEqual(reported, [active[0]]);
+  assert.deepEqual(lines, [{ event: 'exit.report', exit: active[0].id, ...REPORT }]);
   assert.equal(active[0].state, 'checking');
   const listed = (await api.inject('/v1/exits')).json().exits;
   assert.equal(listed.find((exit: Exit) => exit.id === active[0].id).state, 'checking');

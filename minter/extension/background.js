@@ -1,6 +1,7 @@
 /**
  * Holds the socket to the daemon and one YouTube home tab. Requests from the daemon go to the
  * tab, and its answers go back. A socket message at least every 30s keeps this worker alive.
+ * The messages to the daemon are the `Message` type in src/channel.ts.
  */
 const DAEMON = 'ws://127.0.0.1:8790'; // Also in src/channel.ts.
 const HOME = 'https://www.youtube.com/';
@@ -45,12 +46,7 @@ const recycle = reason => {
 const becomeCurrent = page => {
   const previous = current;
   current = page;
-  tell({
-    type: 'page-ready',
-    page: page.id,
-    msToReady: Date.now() - page.loadedAt,
-    previous: previous?.id
-  });
+  tell({ type: 'page-ready', page: page.id, msToReady: Date.now() - page.loadedAt });
   if (previous) close(previous, recycleReason ?? 'replaced');
   recycleReason = undefined;
 };
@@ -61,7 +57,7 @@ const connect = () => {
   socket = opened;
   opened.onopen = () => {
     retry = 0;
-    tell({ type: 'hello', workerAge: Date.now() - bootedAt, page: current?.id });
+    tell({ type: 'hello', page: current?.id });
   };
   opened.onmessage = ({ data }) => {
     const message = JSON.parse(data);

@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 
-const number = (name: string, fallback: number) => {
-  const raw = process.env[name];
+const readNumber = (env: NodeJS.ProcessEnv, name: string, fallback: number): number => {
+  const raw = env[name];
   if (raw === undefined || raw === '') return fallback;
   const value = Number(raw);
   if (!Number.isFinite(value)) throw new Error(`${name} is not a number: ${raw}`);
   return value;
 };
 
-const list = (name: string, fallback: string[] = []) => {
-  const raw = process.env[name];
+const readList = (env: NodeJS.ProcessEnv, name: string, fallback: string[] = []): string[] => {
+  const raw = env[name];
   if (!raw) return fallback;
   return raw
     .split(',')
@@ -17,27 +17,25 @@ const list = (name: string, fallback: string[] = []) => {
     .filter(Boolean);
 };
 
-export const VERSION = '1.0.0';
-export const CONTRACT = 'v1';
-
-export const config = {
-  wireguardConfig: process.env.EGRESS_WIREGUARD_CONFIG ?? '/config/wg0.conf',
-  entry: process.env.EGRESS_ENTRY,
-  countries: list('EGRESS_COUNTRIES').map(country => country.toLowerCase()),
-  poolMin: number('EGRESS_POOL_MIN', 4),
-  poolMax: number('EGRESS_POOL_MAX', 16),
-  spares: number('EGRESS_SPARES', 2),
-  opensPerHour: number('EGRESS_OPENS_PER_HOUR', 40),
-  minMbps: number('EGRESS_MIN_MBPS', 2),
-  checkVideos: list('EGRESS_CHECK_VIDEOS', ['is8UDe2PhKQ', 'Nz9b0oJw69I']),
-  checksPerHour: number('EGRESS_CHECKS_PER_HOUR', 20),
-  proxyPort: number('EGRESS_PROXY_PORT', 1080),
-  httpPort: number('EGRESS_HTTP_PORT', 8080),
-  stateDir: process.env.EGRESS_STATE_DIR ?? '/state',
-  logDir: process.env.LOG_DIR,
-  logRetentionDays: number('LOG_RETENTION_DAYS', 30),
-  statsIntervalSeconds: number('EGRESS_STATS_INTERVAL', 300)
-};
+export const readConfig = (env: NodeJS.ProcessEnv) => ({
+  host: env.EGRESS_HOST || '0.0.0.0',
+  httpPort: readNumber(env, 'EGRESS_HTTP_PORT', 8080),
+  proxyPort: readNumber(env, 'EGRESS_PROXY_PORT', 1080),
+  wireguardConfig: env.EGRESS_WIREGUARD_CONFIG || '/config/wg0.conf',
+  entry: env.EGRESS_ENTRY || undefined,
+  countries: readList(env, 'EGRESS_COUNTRIES').map(country => country.toLowerCase()),
+  poolMin: readNumber(env, 'EGRESS_POOL_MIN', 4),
+  poolMax: readNumber(env, 'EGRESS_POOL_MAX', 16),
+  spares: readNumber(env, 'EGRESS_SPARES', 2),
+  opensPerHour: readNumber(env, 'EGRESS_OPENS_PER_HOUR', 40),
+  minMbps: readNumber(env, 'EGRESS_MIN_MBPS', 2),
+  checkVideos: readList(env, 'EGRESS_CHECK_VIDEOS', ['is8UDe2PhKQ', 'Nz9b0oJw69I']),
+  checksPerHour: readNumber(env, 'EGRESS_CHECKS_PER_HOUR', 20),
+  stateDir: env.EGRESS_STATE_DIR || '/state',
+  statsIntervalSeconds: readNumber(env, 'EGRESS_STATS_INTERVAL', 300),
+  logDir: env.LOG_DIR || undefined,
+  logRetentionDays: readNumber(env, 'LOG_RETENTION_DAYS', 30)
+});
 
 export type WireguardConfig = {
   privateKey: string;
@@ -68,5 +66,5 @@ export const parseWireguardConfig = (text: string): WireguardConfig => {
   return { privateKey, address, peerPublicKey, peerEndpoint };
 };
 
-export const readWireguardConfig = () =>
-  parseWireguardConfig(readFileSync(config.wireguardConfig, 'utf8'));
+export const readWireguardConfig = (file: string): WireguardConfig =>
+  parseWireguardConfig(readFileSync(file, 'utf8'));

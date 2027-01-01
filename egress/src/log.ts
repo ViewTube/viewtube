@@ -1,41 +1,53 @@
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { config } from './config.ts';
 
-type Fields = Record<string, unknown>;
+type Level = 'warn' | 'error';
+export type Log = (event: string, fields?: Record<string, unknown>, level?: Level) => void;
 
-const FILE = /^egress-(\d{4}-\d{2}-\d{2})\.jsonl$/;
-const DAY_MS = 24 * 3600000;
+const DAY_MS = 86_400_000;
 
-if (config.logDir) mkdirSync(config.logDir, { recursive: true });
+/** `ts` comes first, so that sorting the lines of several services gives one timeline. */
+export const formatLine = (
+  svc: string,
+  event: string,
+  fields: Record<string, unknown> = {},
+  level?: Level,
+  now = new Date()
+): string => JSON.stringify({ ts: now.toISOString(), svc, event, level, ...fields });
 
-const write = (level: 'warn' | 'error' | undefined, event: string, fields: Fields) => {
-  const ts = new Date().toISOString();
-  const line = JSON.stringify({ ts, svc: 'egress', event, ...(level ? { level } : {}), ...fields });
-  console.log(line);
-  if (!config.logDir) return;
-  try {
-    appendFileSync(path.join(config.logDir, `egress-${ts.slice(0, 10)}.jsonl`), `${line}\n`);
-  } catch {
-    // A full or missing volume must not stop the proxy; stdout still has the line.
+const removeOldFiles = (dir: string, svc: string, retentionDays: number, now: Date) => {
+  const oldest = new Date(now.getTime() - retentionDays * DAY_MS).toISOString().slice(0, 10);
+  for (const file of readdirSync(dir)) {
+    const [, day] = new RegExp(`^${svc}-(\\d{4}-\\d{2}-\\d{2})\\.jsonl$`).exec(file) ?? [];
+    if (day && day < oldest) rmSync(path.join(dir, file), { force: true });
   }
 };
 
-export const log = (event: string, fields: Fields = {}) => write(undefined, event, fields);
-export const warn = (event: string, fields: Fields = {}) => write('warn', event, fields);
-export const logError = (event: string, fields: Fields = {}) => write('error', event, fields);
-
-export const removeOldLogs = () => {
-  if (!config.logDir) return;
-  const oldest = Date.now() - config.logRetentionDays * DAY_MS;
-  for (const name of readdirSync(config.logDir)) {
-    const match = FILE.exec(name);
-    if (match && Date.parse(match[1]) < oldest - DAY_MS)
-      rmSync(path.join(config.logDir, name), { force: true });
-  }
+/** Writes to stdout and, with a directory, to one file per UTC day. */
+export const createLog = (svc: string, dir: string | undefined, retentionDays: number): Log => {
+  let fileDay = '';
+  let directory = dir;
+  return (event, fields, level) => {
+    const now = new Date();
+    const line = formatLine(svc, event, fields, level, now);
+    console.log(line);
+    if (!directory) return;
+    try {
+      const day = line.slice(7, 17);
+      if (day !== fileDay) {
+        mkdirSync(directory, { recursive: true });
+        removeOldFiles(directory, svc, retentionDays, now);
+        fileDay = day;
+      }
+      appendFileSync(path.join(directory, `${svc}-${day}.jsonl`), `${line}\n`);
+    } catch (error) {
+      directory = undefined;
+      console.log(formatLine(svc, 'log.file-failed', { error: errorText(error) }, 'error'));
+    }
+  };
 };
 
-export const errorText = (error: unknown) => {
+export const errorText = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error);
   const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : '';
   return `${message} ${cause}`.trim().slice(0, 200);

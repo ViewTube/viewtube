@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
-export type Level = 'warn' | 'error';
+type Level = 'warn' | 'error';
 export type Log = (event: string, fields?: Record<string, unknown>, level?: Level) => void;
 
 const DAY_MS = 86_400_000;
@@ -23,6 +23,7 @@ const removeOldFiles = (dir: string, svc: string, retentionDays: number, now: Da
   }
 };
 
+/** Writes to stdout and, with a directory, to one file per UTC day. */
 export const createLog = (svc: string, dir: string | undefined, retentionDays: number): Log => {
   let fileDay = '';
   let directory = dir;
@@ -41,7 +42,13 @@ export const createLog = (svc: string, dir: string | undefined, retentionDays: n
       appendFileSync(path.join(directory, `${svc}-${day}.jsonl`), `${line}\n`);
     } catch (error) {
       directory = undefined;
-      console.log(formatLine(svc, 'log.file-failed', { error: String(error) }, 'error'));
+      console.log(formatLine(svc, 'log.file-failed', { error: errorText(error) }, 'error'));
     }
   };
+};
+
+export const errorText = (error: unknown): string => {
+  const message = error instanceof Error ? error.message : String(error);
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause.message : '';
+  return `${message} ${cause}`.trim().slice(0, 200);
 };

@@ -18,6 +18,8 @@ import {
 import type { Tunnel } from '../src/tunnel.ts';
 import { relay } from './helpers.ts';
 
+type Line = { event: string } & Record<string, unknown>;
+
 const BENCHMARK_PASSWORD = 'benchmark-password';
 const RESOLVED = '127.0.0.1';
 
@@ -98,8 +100,11 @@ const setup = async (t: TestContext) => {
     }
   } as unknown as Tunnel;
 
-  const proxy = new Proxy(pool, tunnel, BENCHMARK_PASSWORD);
-  const server = proxy.listen(0);
+  const lines: Line[] = [];
+  const proxy = new Proxy(pool, tunnel, BENCHMARK_PASSWORD, (event, fields) =>
+    lines.push({ event, ...fields })
+  );
+  const server = proxy.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const port = (server.address() as AddressInfo).port;
   t.after(() => {
@@ -141,7 +146,18 @@ const setup = async (t: TestContext) => {
       socket.write(text);
     });
 
-  return { pool, proxy, activate, connect, echo, asked, resolved, upstreamSockets, destination };
+  return {
+    pool,
+    proxy,
+    lines,
+    activate,
+    connect,
+    echo,
+    asked,
+    resolved,
+    upstreamSockets,
+    destination
+  };
 };
 
 test('a connection leaves through the exit named in the user name', async t => {
@@ -227,12 +243,14 @@ test('clients without a user name, and commands other than connect, are refused'
 });
 
 test('an exit whose server does not answer is reported as unreachable', async t => {
-  const { activate, connect, proxy } = await setup(t);
+  const { activate, connect, proxy, lines } = await setup(t);
   const exit = activate('es-mad-103-v6');
   const { reply } = await connect('es-mad-103-v6/trace');
   assert.equal(reply, REPLY.hostUnreachable);
   await until(() => proxy.sockets.size === 0);
   assert.equal(exit.openConnections, 0);
+  assert.equal(lines.at(-1)?.event, 'conn.close');
+  assert.equal(lines.at(-1)?.outcome, 'connect-failed');
 });
 
 test('when either side closes, the other is closed too', async t => {

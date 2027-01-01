@@ -9,6 +9,25 @@ type Page = { id: string; loadedAt: number; lastAttestationAt?: number };
 type Minted = { token?: string; error?: string; ms?: number };
 type Outcome = 'ok' | 'notready' | 'error';
 
+/** What extension/background.js sends. */
+type Message =
+  | { type: 'hello'; page?: string }
+  | { type: 'ping' }
+  | { type: 'page-open'; page: string; loadedAt: number }
+  | { type: 'page-ready'; page: string; msToReady: number }
+  | { type: 'page-closed'; page: string; reason: string }
+  | { type: 'minter-missing'; page: string; msWaited: number }
+  | { type: 'request'; page: string; host: string; path: string; method: string; status: number }
+  | ({ type: 'minted'; id: string } & Minted);
+
+const parse = (data: unknown): Message | undefined => {
+  try {
+    return JSON.parse(String(data));
+  } catch {
+    return undefined;
+  }
+};
+
 export class MintError extends Error {}
 
 const round = (ms: number) => Math.round(ms * 100) / 100;
@@ -52,7 +71,10 @@ export class Channel {
       this.socket = socket;
       this.socketMissingSince = undefined;
       this.log('extension.connect');
-      socket.on('message', data => this.receive(JSON.parse(String(data))));
+      socket.on('message', data => {
+        const message = parse(data);
+        if (message) this.receive(message);
+      });
       socket.on('close', code => {
         if (this.socket !== socket) return;
         this.socket = undefined;
@@ -129,8 +151,7 @@ export class Channel {
     return { token: minted.token, expiresAt: expiresAt(page) };
   }
 
-  private receive(message: Record<string, any>): void {
-    const page = this.pages.get(message.page);
+  private receive(message: Message): void {
     switch (message.type) {
       case 'hello':
         // A restarted worker has lost its pages and opens a new one.
@@ -141,6 +162,7 @@ export class Channel {
         this.log('page.open', { page: message.page });
         break;
       case 'page-ready': {
+        const page = this.pages.get(message.page);
         if (!page) break;
         const previous = this.current;
         this.current = page;
@@ -155,9 +177,11 @@ export class Channel {
           });
         break;
       }
-      case 'page-closed':
+      case 'page-closed': {
+        const page = this.pages.get(message.page);
         if (page) this.lose(page, message.reason);
         break;
+      }
       case 'minter-missing':
         this.log(
           'page.minter-missing',
@@ -165,7 +189,8 @@ export class Channel {
           'error'
         );
         break;
-      case 'request':
+      case 'request': {
+        const page = this.pages.get(message.page);
         if (page && isAttestation(message.path) && message.status === 200)
           page.lastAttestationAt = Date.now();
         this.log('page.request', {
@@ -176,6 +201,7 @@ export class Channel {
           status: message.status
         });
         break;
+      }
       case 'minted':
         this.waiting.get(message.id)?.(message);
         break;

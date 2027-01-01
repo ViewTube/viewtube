@@ -7,13 +7,21 @@ export const parseDuration = (text: string): number => {
   return Math.round(Number(match[1]) * UNITS[match[2] ?? 'ms']);
 };
 
+const readNumber = (env: NodeJS.ProcessEnv, name: string, fallback: number): number => {
+  const raw = env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new Error(`${name} is not a number: ${raw}`);
+  return value;
+};
+
 export const readConfig = (env: NodeJS.ProcessEnv) => ({
-  host: env.MINTER_HOST ?? '0.0.0.0',
-  port: Number(env.MINTER_PORT ?? 8080),
-  browser: env.MINTER_BROWSER ?? '/usr/bin/chromium',
+  host: env.MINTER_HOST || '0.0.0.0',
+  port: readNumber(env, 'MINTER_PORT', 8080),
+  browser: env.MINTER_BROWSER || '/usr/bin/chromium',
   proxy: env.MINTER_PROXY || undefined,
-  pageMaxAgeMs: parseDuration(env.MINTER_PAGE_MAX_AGE ?? '24h'),
-  mintTimeoutMs: parseDuration(env.MINTER_MINT_TIMEOUT ?? '10s'),
+  pageMaxAgeMs: parseDuration(env.MINTER_PAGE_MAX_AGE || '24h'),
+  mintTimeoutMs: parseDuration(env.MINTER_MINT_TIMEOUT || '10s'),
   logDir: env.LOG_DIR || undefined,
-  logRetentionDays: Number(env.LOG_RETENTION_DAYS ?? 30)
+  logRetentionDays: readNumber(env, 'LOG_RETENTION_DAYS', 30)
 });

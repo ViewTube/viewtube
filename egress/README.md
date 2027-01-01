@@ -61,6 +61,7 @@ To build the image yourself, from the repository root: `docker build -f egress/D
 | `EGRESS_CHECKS_PER_HOUR`  | `20`                      | Most benchmarks in an hour, apart from those that follow a report            |
 | `EGRESS_PROXY_PORT`       | `1080`                    | SOCKS5 port                                                                  |
 | `EGRESS_HTTP_PORT`        | `8080`                    | API port                                                                     |
+| `EGRESS_HOST`             | `0.0.0.0`                 | Address the API and the proxy listen on                                      |
 | `EGRESS_STATE_DIR`        | `/state`                  | Keeps the pool and the relay list across restarts                            |
 | `LOG_DIR`                 | `/logs`                   | Where the daily log files go                                                 |
 | `LOG_RETENTION_DAYS`      | `30`                      | Days to keep them                                                            |
@@ -104,7 +105,7 @@ one becomes a spare, at most once every 5 minutes.
 egress switches to another entry server of the same country. The exits keep their addresses.
 
 **When the entry server stops answering** for three minutes, the tunnel is created again and
-`/v1/status` says `ready: false` until the server answers. If it does not within 45 seconds, the egress
+`/v1/status` says `ready: false` until the server answers. The container's health check follows `ready`. If it does not within 45 seconds, the egress
 tries another entry server, and goes on trying until one answers.
 
 ## Logs
@@ -115,6 +116,7 @@ JSON lines on stdout and in `egress-YYYY-MM-DD.jsonl` in `LOG_DIR`. Every line s
 | Event                                                        | When                                     |
 | ------------------------------------------------------------ | ---------------------------------------- |
 | `egress.start`                                               | The daemon starts                        |
+| `egress.wireguard-config`                                    | The WireGuard file is missing or invalid |
 | `tunnel.created`, `tunnel.up`, `tunnel.down`, `tunnel.stale` | The tunnel changes                       |
 | `relays.refresh`                                             | Mullvad's server list was read, daily    |
 | `exit.check`                                                 | A benchmark ended                        |
@@ -139,7 +141,9 @@ pnpm --filter ./egress run typecheck
 pnpm --filter ./egress run test
 ```
 
-Node runs the TypeScript sources directly, so there is no build step.
+Node runs the `.ts` files as they are, so they may only use syntax that can be erased.
+
+`src/daemon.ts` only wires the parts together. `src/log.ts` is the same file as in `minter/`.
 
 The tests need no tunnel and no network:
 
@@ -147,6 +151,7 @@ The tests need no tunnel and no network:
 | ---------------- | ---------------------------------------------------------------------------------------- |
 | `api.test.ts`    | The HTTP API, every answer checked against `openapi.yaml`                                |
 | `proxy.test.ts`  | The SOCKS5 proxy, between stand-ins for a Mullvad SOCKS5 server and a destination        |
+| `checks.test.ts` | When benchmarks run: one at a time, the hourly limit, the pause after errors             |
 | `egress.test.ts` | The pool, benches, load, SOCKS5 messages, the WireGuard config and the benchmark verdict |
 
 They do not show that YouTube accepts an exit, or that the tunnel comes up: both need a Mullvad

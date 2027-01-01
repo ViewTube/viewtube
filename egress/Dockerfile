@@ -18,6 +18,7 @@ COPY egress/src ./src
 RUN mkdir -p /config /state /logs
 ENV NODE_ENV=production LOG_DIR=/logs
 # Root, because creating the WireGuard device and its routes needs NET_ADMIN.
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:' + (process.env.EGRESS_HTTP_PORT || 8080) + '/v1/status').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.EGRESS_HTTP_PORT || 8080) + '/v1/status').then(r => r.json()).then(s => process.exit(s.ready ? 0 : 1), () => process.exit(1))"
+EXPOSE 8080 1080
 ENTRYPOINT ["tini", "--", "node", "src/daemon.ts"]

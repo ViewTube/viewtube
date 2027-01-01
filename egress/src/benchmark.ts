@@ -4,7 +4,7 @@ import { buildSabrFormat } from 'googlevideo/utils';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import vm from 'node:vm';
-import { fetch as undiciFetch, type Dispatcher } from 'undici';
+import { fetch as undiciFetch } from 'undici';
 import { Constants, Innertube, Log, Platform, UniversalCache, type Types } from 'youtubei.js';
 import { errorText } from './log.ts';
 import type { CheckOutcome } from './pool.ts';
@@ -75,20 +75,19 @@ export const benchmark = async (options: Options): Promise<BenchmarkResult> => {
         password: options.password
       },
       { connect: { timeout: 15000 } }
-    ) as unknown as Dispatcher;
+    );
   let dispatcher = connection();
 
-  const viaExit = async (input: string | URL | Request, init?: RequestInit) => {
-    const request = input instanceof Request ? input : undefined;
-    const body =
-      init?.body ?? (request && request.method !== 'GET' ? await request.arrayBuffer() : undefined);
-    return undiciFetch(request ? request.url : String(input), {
-      method: init?.method ?? request?.method ?? (body ? 'POST' : 'GET'),
-      headers: (init?.headers ?? request?.headers) as never,
-      body: body as never,
-      signal: init?.signal ?? undefined,
+  const viaExit: typeof fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const response = await undiciFetch(request.url, {
+      method: request.method,
+      headers: [...request.headers],
+      body: request.body ? await request.arrayBuffer() : undefined,
+      signal: request.signal,
       dispatcher
-    }) as unknown as Promise<Response>;
+    });
+    return response;
   };
 
   const result: BenchmarkResult = { outcome: 'error', refused: 0, opens: 0 };
@@ -97,23 +96,23 @@ export const benchmark = async (options: Options): Promise<BenchmarkResult> => {
       cache: new UniversalCache(false),
       enable_session_cache: false,
       lang: 'en',
-      fetch: viaExit as typeof fetch
+      fetch: viaExit
     });
 
-    const open = async (videoId: string) => {
+    const open = async (videoId: string): Promise<{ opened: Opened; info?: VideoInfo }> => {
       result.opens++;
       try {
         const info = await client.getBasicInfo(videoId);
         const status = info.playability_status?.status;
         if (status === 'OK' && info.streaming_data?.server_abr_streaming_url)
-          return { opened: 'ok' as Opened, info };
-        if (status === 'LOGIN_REQUIRED') return { opened: 'refused' as Opened };
+          return { opened: 'ok', info };
+        if (status === 'LOGIN_REQUIRED') return { opened: 'refused' };
         result.detail = `${videoId}: ${status ?? 'no stream'}`;
-        return { opened: 'unplayable' as Opened };
+        return { opened: 'unplayable' };
       } catch (error) {
         if (!/\b403\b/.test(errorText(error))) throw error;
         result.detail = 'HTTP 403 for the player request';
-        return { opened: 'refused' as Opened };
+        return { opened: 'refused' };
       }
     };
 
@@ -131,7 +130,7 @@ export const benchmark = async (options: Options): Promise<BenchmarkResult> => {
       }
       result.video = videoId;
       result.openMs = Math.round(performance.now() - startedAt);
-      played = await play(client, info, videoId, viaExit as typeof fetch);
+      played = await play(client, info, videoId, viaExit);
       result.mbps = Math.round(played.mbps * 10) / 10;
       result.reachedSeconds = Math.round(played.reachedSeconds * 10) / 10;
       break;
@@ -173,11 +172,11 @@ const play = async (
   let transferMs = 0;
   const stream = new SabrStream({
     videoId,
-    fetchFunction: (async (input: string | URL | Request, init?: RequestInit) => {
+    fetchFunction: async (input, init) => {
       const response = await fetch(input, {
         ...init,
         headers: {
-          ...(init?.headers as Record<string, string>),
+          ...Object.fromEntries(new Headers(init?.headers)),
           'user-agent': USER_AGENT,
           origin: 'https://www.youtube.com',
           referer: 'https://www.youtube.com/'
@@ -197,12 +196,12 @@ const play = async (
         status: response.status,
         headers: response.headers
       });
-    }) as typeof globalThis.fetch,
+    },
     serverAbrStreamingUrl: await client.session.player!.decipher(
       streaming.server_abr_streaming_url
     ),
     videoPlaybackUstreamerConfig: ustreamerConfig,
-    formats: streaming.adaptive_formats.map(format => buildSabrFormat(format as never)),
+    formats: streaming.adaptive_formats.map(format => buildSabrFormat(format)),
     clientInfo: {
       clientName: Number(
         Constants.CLIENT_NAME_IDS[
@@ -227,7 +226,7 @@ const play = async (
   }, 100);
   const limit = setTimeout(() => stream.abort().catch(() => {}), PLAY_LIMIT_MS);
   const drain = async (readable: ReadableStream) => {
-    for await (const _ of readable as unknown as AsyncIterable<unknown>);
+    for await (const _ of readable);
   };
   try {
     const { videoStream, audioStream } = stream.start({
@@ -240,7 +239,7 @@ const play = async (
         return videos.findLast(format => (format.height ?? 0) <= HEIGHT) ?? videos[0];
       },
       audioFormat: formats => formats.find(format => !format.width)
-    } as Parameters<SabrStream['start']>[0]);
+    });
     await Promise.all([drain(videoStream), drain(audioStream)]);
   } catch {
     // An abort ends the streams with an error; what was reached is what counts.
