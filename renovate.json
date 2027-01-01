@@ -1,7 +1,11 @@
 {
-  "extends": ["config:base"],
+  "extends": ["config:base", "group:allNonMajor", "schedule:weekly"],
   "timezone": "Europe/Zurich",
   "labels": ["dependencies"],
+  "prConcurrentLimit": 3,
+  "rebaseWhen": "conflicted",
+  "updateNotScheduled": false,
+  "minimumReleaseAge": "3 days",
   "lockFileMaintenance": { "enabled": true },
   "packageRules": [
     {
