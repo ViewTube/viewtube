@@ -11,19 +11,20 @@ import { VideosService } from './videos.service';
 const videoId = (request: ViewTubeRequest) => (request.params as { id: string }).id;
 
 @ApiTags('Core')
-@UseInterceptors(CacheInterceptor)
 @Controller('videos')
 export class VideosController {
   constructor(private readonly videosService: VideosService) {}
 
-  @CacheTTL(300000)
-  @Header('Cache-Control', 'public, max-age=300')
+  // Cached in the service. A browser must always ask, because a video that has moved to another
+  // exit would otherwise get its old one back.
+  @Header('Cache-Control', 'no-cache')
   @Limit('videos', { item: videoId })
   @Get(':id')
   getVideos(@Param('id') id: string): Promise<VTVideoInfoDto> {
     return this.videosService.getById(id);
   }
 
+  @UseInterceptors(CacheInterceptor)
   @CacheTTL(300000)
   @Header('Cache-Control', 'public, max-age=300')
   @Header('Content-Type', 'application/dash+xml')
@@ -33,6 +34,7 @@ export class VideosController {
     return this.videosService.getDash(id);
   }
 
+  @UseInterceptors(CacheInterceptor)
   @CacheTTL(43200000)
   @Header('Cache-Control', 'public, max-age=43200')
   @Limit('dislikes', { item: videoId })
@@ -41,6 +43,7 @@ export class VideosController {
     return this.videosService.getDislikes(id);
   }
 
+  @UseInterceptors(CacheInterceptor)
   @CacheTTL(21600000)
   @Header('Cache-Control', 'public, max-age=21600')
   @Limit('skipSegments', { item: videoId })

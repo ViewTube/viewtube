@@ -29,5 +29,14 @@ export const validationSchema = Joi.object({
   VIEWTUBE_SETUP_TOKEN: Joi.string().min(16).optional(),
   VIEWTUBE_CORS_ORIGIN: Joi.string().optional(),
   VIEWTUBE_PO_TOKEN: Joi.string().optional(),
-  VIEWTUBE_VISITOR_DATA: Joi.string().optional()
+  VIEWTUBE_VISITOR_DATA: Joi.string().optional(),
+  VIEWTUBE_PROXY_URL: Joi.string().uri().optional(),
+  VIEWTUBE_MINTER_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .optional(),
+  VIEWTUBE_EGRESS_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .optional(),
+  VIEWTUBE_EVENT_LOG_DIRECTORY: Joi.string().optional(),
+  VIEWTUBE_EVENT_LOG_RETENTION_DAYS: Joi.number().positive().integer().default(30)
 });

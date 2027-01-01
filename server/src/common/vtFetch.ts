@@ -8,9 +8,14 @@ import undici, {
   type Response
 } from 'undici';
 import { UrlObject } from 'url';
+import { anyEgressDispatcher, egressConfigured } from './playback/egress.client';
 import { getDispatcher, getProxyUrl, proxyEnabled } from './proxyAgent';
 
-type VtFetchOptionsType = Omit<RequestOptionsType, 'dispatcher' | 'method' | 'headers'> & {
+type VtFetchOptionsType = Omit<RequestOptionsType, 'method' | 'headers'> & {
+  /**
+   * For requests to YouTube: they leave through the egress if there is one, otherwise through
+   * `VIEWTUBE_PROXY_URL` if that is set. A `dispatcher` binds the request to one exit instead.
+   */
   useProxy?: boolean;
   method?: string;
   headers?: Record<string, string> | HeadersInit;
@@ -24,6 +29,14 @@ type RequestOptionsType = {
 
 type VtFetchRawOptionsType = RequestInit & {
   useProxy?: boolean;
+};
+
+/** Where a request to YouTube leaves from when it is not bound to an exit. */
+const youtubeDispatcher = async (): Promise<{ dispatcher?: Dispatcher; done: () => void }> => {
+  if (egressConfigured()) return { dispatcher: await anyEgressDispatcher(), done: () => {} };
+  if (!proxyEnabled()) return { done: () => {} };
+  const { proxyAgent, done } = getDispatcher(getProxyUrl());
+  return { dispatcher: proxyAgent, done };
 };
 
 type JsonFnType<T> = () => Promise<T>;
@@ -48,11 +61,10 @@ const vtFetch = async <T = any>(
 
   let close = () => {};
 
-  if (options.useProxy && proxyEnabled()) {
-    const proxyUrl = getProxyUrl();
-    const { proxyAgent, done } = getDispatcher(proxyUrl);
+  if (options.useProxy && !requestOptions.dispatcher) {
+    const { dispatcher, done } = await youtubeDispatcher();
     close = done;
-    requestOptions.dispatcher = proxyAgent;
+    if (dispatcher) requestOptions.dispatcher = dispatcher;
   }
 
   if (rawHeaders) {
@@ -90,11 +102,10 @@ const vtFetchRaw = async (url: RequestInfo, options?: VtFetchRawOptionsType): Pr
 
   let close = () => {};
 
-  if (requestOptions.useProxy && proxyEnabled()) {
-    const proxyUrl = getProxyUrl();
-    const { proxyAgent, done } = getDispatcher(proxyUrl);
+  if (requestOptions.useProxy && !requestOptions.dispatcher) {
+    const { dispatcher, done } = await youtubeDispatcher();
     close = done;
-    requestOptions.dispatcher = proxyAgent;
+    if (dispatcher) requestOptions.dispatcher = dispatcher;
   }
 
   const response = await undici.fetch(url, requestOptions);

@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { BlockedVideo, BlockedVideoSchema } from 'server/admin/schemas/blocked-video';
 import { CacheConfigService } from 'server/cache-config.service';
 import { General, GeneralSchema } from 'server/common/general.schema';
+import { PlaybackStore } from 'server/common/playback/playback.store';
 import { User, UserSchema } from 'server/user/schemas/user.schema';
 import { AutocompleteModule } from './autocomplete/autocomplete.module';
 import { ChannelsModule } from './channels/channels.module';
@@ -17,6 +18,7 @@ import { HomepageModule } from './homepage/homepage.module';
 import { PlaylistsModule } from './playlists/playlists.module';
 import { ProxyModule } from './proxy/proxy.module';
 import { SearchModule } from './search/search.module';
+import { ExitWatch } from './videoplayback/exit-watch';
 import { VideoplaybackController } from './videoplayback/videoplayback.controller';
 import { VideoplaybackService } from './videoplayback/videoplayback.service';
 import { DislikesRateLimiter } from './videos/dislikes-rate-limiter';
@@ -66,7 +68,14 @@ const moduleMetadata: ModuleMetadata = {
     PlaylistsModule
   ],
   controllers: [VideosController, VideoplaybackController],
-  providers: [VideosService, DislikesRateLimiter, VideoplaybackService, Logger],
+  providers: [
+    VideosService,
+    DislikesRateLimiter,
+    VideoplaybackService,
+    PlaybackStore,
+    ExitWatch,
+    Logger
+  ],
   exports: [VideosService, VideoplaybackService]
 };
 @Module(moduleMetadata)

@@ -8,11 +8,22 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { BlockedVideo } from 'server/admin/schemas/blocked-video';
 import { innertubeClient } from 'server/common/innertube/innertube';
+import {
+  countryOfExit,
+  dropEgressDispatcher,
+  isActiveExit,
+  pickExit,
+  reportExit,
+  withTrace
+} from 'server/common/playback/egress.client';
+import { logEvent, tokenHash } from 'server/common/playback/events';
+import { minterConfigured, mintToken } from 'server/common/playback/minter.client';
+import { PlaybackStore } from 'server/common/playback/playback.store';
 import sharp from 'server/common/sharp';
 import { vtFetch } from 'server/common/vtFetch';
 import { DislikeDto } from 'server/core/videos/dto/dislike.dto';
@@ -39,6 +50,22 @@ const dislikesRateLimited = (): never => {
  * youtubei.js returns an empty `basic_info` instead of throwing when there is no video data.
  * Upcoming premieres have details but no stream, so the id decides, not the status.
  */
+const VIDEO_CACHE_SECONDS = 300;
+/** Short, so that videos get their token soon after the minter is back. */
+const VIDEO_CACHE_SECONDS_WITHOUT_TOKEN = 30;
+
+type VideoInfo = Awaited<ReturnType<Innertube['getInfo']>>;
+
+/** What an exit can be blamed for when a video does not open on it. */
+const refusalOf = (videoInfo: VideoInfo): 'login-required' | 'unplayable' | undefined => {
+  if (videoInfo.basic_info?.id) return undefined;
+  const { status, reason } = videoInfo.playability_status ?? {};
+  // LOGIN_REQUIRED also covers private and age-restricted videos; the reason says which.
+  if (status === 'LOGIN_REQUIRED' && (!reason || /\bbot\b/i.test(reason))) return 'login-required';
+  if (status === 'UNPLAYABLE' && /\bcountry\b/i.test(reason ?? '')) return 'unplayable';
+  return undefined;
+};
+
 const assertPlayable = (videoInfo: {
   basic_info?: { id?: string };
   playability_status?: { status?: string; reason?: string };
@@ -55,7 +82,8 @@ export class VideosService {
     @InjectModel(VideoBasicInfo.name)
     private readonly VideoBasicInfoModel: Model<VideoBasicInfo>,
     private readonly configService: ConfigService,
-    private readonly dislikesRateLimiter: DislikesRateLimiter
+    private readonly dislikesRateLimiter: DislikesRateLimiter,
+    private readonly playbackStore: PlaybackStore
   ) {}
 
   private readonly externalApiHeaders = { 'user-agent': `ViewTube/${version}` };
@@ -104,16 +132,97 @@ export class VideosService {
       throw new ForbiddenException('This video has been blocked for copyright reasons.');
     }
 
-    let videoInfo: Awaited<ReturnType<Innertube['getInfo']>>;
+    const cached = await this.playbackStore.cachedVideo(id);
+    if (cached && (await this.isStillUsable(cached))) {
+      logEvent('video.served', { trace: cached.sabr?.trace, videoId: id, cached: true });
+      return cached;
+    }
+
+    const video = await this.playbackStore.openOnce(id, () => this.open(id));
+    logEvent('video.served', { trace: video.sabr?.trace, videoId: id, cached: false });
+    return video;
+  }
+
+  /** A video is bound to the exit it was opened on, so its response is only good while that is. */
+  private async isStillUsable(video: VTVideoInfoDto): Promise<boolean> {
+    const exit = video.sabr?.egress;
+    if (!exit) return true;
+    return (await isActiveExit(exit)) && !(await this.playbackStore.suspectExits()).includes(exit);
+  }
+
+  /**
+   * Opens the video on an exit, under a new trace and with a token if there is a minter. An exit
+   * that YouTube refuses is reported, and the video is tried once more on another one.
+   */
+  private async openOnExit(
+    id: string,
+    trace: string,
+    poToken?: string
+  ): Promise<{ videoInfo: VideoInfo; client: Innertube; exit?: string }> {
+    const avoid = { exits: await this.playbackStore.suspectExits(), country: undefined as string };
+
+    for (let attempt = 1; ; attempt++) {
+      const exit = await pickExit(avoid);
+      const client = await innertubeClient(exit);
+      const lastAttempt = !exit || attempt === 2;
+
+      let refusal: 'login-required' | 'unplayable' | 'failed';
+      try {
+        const videoInfo = await withTrace(trace, () =>
+          client.getInfo(id, poToken ? { po_token: poToken } : undefined)
+        );
+        refusal = refusalOf(videoInfo);
+        if (!refusal || lastAttempt) return { videoInfo, client, exit };
+      } catch (error) {
+        // YouTube also refuses an exit with a 403 for the player request.
+        if (isVideoGone(error) || lastAttempt) throw error;
+        refusal = 'failed';
+      }
+
+      reportExit(exit, refusal, id, trace);
+      if (refusal === 'unplayable') {
+        avoid.country = await countryOfExit(exit);
+      } else {
+        // YouTube keeps refusing a connection it has refused once.
+        dropEgressDispatcher(exit, trace);
+        await this.playbackStore.suspectExit(exit);
+      }
+      avoid.exits.push(exit);
+      logEvent('video.failover', { trace, videoId: id, from: exit, reason: refusal });
+    }
+  }
+
+  private async open(id: string): Promise<VTVideoInfoDto> {
+    const startedAt = performance.now();
+    const trace = randomBytes(9).toString('base64url');
+    const minted = await mintToken(id, trace);
+
+    let videoInfo: VideoInfo;
     let client: Innertube;
+    let exit: string | undefined;
 
     try {
-      client = await innertubeClient();
-      videoInfo = await client.getInfo(id);
+      ({ videoInfo, client, exit } = await this.openOnExit(id, trace, minted.token));
     } catch (error) {
+      logEvent(
+        'video.open',
+        { trace, videoId: id, error: String(error?.message ?? error) },
+        'warn'
+      );
       if (isVideoGone(error)) videoNotFound();
       videoUpstreamFailed('information', error);
     }
+
+    logEvent('video.open', {
+      trace,
+      videoId: id,
+      exit,
+      ...(minted.token ? { tokenHash: tokenHash(minted.token) } : { noToken: minted.why }),
+      mintMs: minted.ms,
+      status: videoInfo.playability_status?.status,
+      ms: Math.round(performance.now() - startedAt),
+      movedFrom: await this.playbackStore.movedFrom(id)
+    });
 
     assertPlayable(videoInfo);
 
@@ -123,7 +232,11 @@ export class VideosService {
     // Live has neither a manifest nor usable formats, so it never gets a SABR block.
     if (!videoInfo.basic_info.is_live) {
       try {
-        sabr = await buildSabrBlock(videoInfo, client);
+        sabr = await buildSabrBlock(videoInfo, client, {
+          poToken: minted.token,
+          egress: exit,
+          trace
+        });
       } catch {
         // Fall through to the legacy DASH path below.
       }
@@ -171,6 +284,17 @@ export class VideosService {
     await this.VideoBasicInfoModel.findOneAndUpdate({ videoId: id }, videoBasicInfo, {
       upsert: true
     }).exec();
+
+    await this.playbackStore.rememberTrace(trace, {
+      videoId: id,
+      exit,
+      openedAt: Date.now(),
+      hadToken: !!minted.token
+    });
+    await this.playbackStore.cacheVideo(
+      video,
+      minterConfigured() && !minted.token ? VIDEO_CACHE_SECONDS_WITHOUT_TOKEN : VIDEO_CACHE_SECONDS
+    );
 
     return video;
   }

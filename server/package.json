@@ -11,7 +11,8 @@
     "build": "cross-env NODE_ENV=production nest build",
     "start": "cross-env NODE_ENV=production node ./dist/main.js",
     "gen:swagger": "pnpm run build && cross-env GENERATE_SWAGGER=true node ./dist/main.js",
-    "gen:api": "pnpm run gen:swagger && openapi-typescript swagger-spec.json --output ../shared/src/api.schema.ts && rimraf swagger-spec.json"
+    "gen:api": "pnpm run gen:swagger && openapi-typescript swagger-spec.json --output ../shared/src/api.schema.ts && rimraf swagger-spec.json",
+    "gen:contracts": "openapi-typescript ../minter/openapi.yaml --output src/common/playback/minter.schema.ts && openapi-typescript ../egress/openapi.yaml --output src/common/playback/egress.schema.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
