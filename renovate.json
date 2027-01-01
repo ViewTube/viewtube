@@ -13,6 +13,11 @@
       "matchUpdateTypes": ["pin", "digest"],
       "groupName": "all pin, digest dependencies",
       "groupSlug": "all-pin-digest"
+    },
+    {
+      "description": "Altcha ships breaking changes in minor versions, so it stays out of the group",
+      "matchPackagePatterns": ["^altcha"],
+      "groupName": null
     }
   ],
   "commitMessagePrefix": "⬆️ ",
