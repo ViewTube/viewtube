@@ -84,7 +84,7 @@ const moduleMetadata: ModuleMetadata = {
     }),
     ScheduleModule.forRoot(),
     AuthModule,
-    // After AuthModule, so that its guard knows the user
+    // Keep LimitsModule after AuthModule
     LimitsModule,
     CoreModule,
     UserModule,
