@@ -1,0 +1,55 @@
+# ViewTube with the two optional containers that keep videos playing.
+# Either can be left out, together with its VIEWTUBE_*_URL line. See
+# server/src/common/playback/README.md for what each setup gives.
+services:
+  viewtube:
+    image: mauriceo/viewtube:latest
+    restart: unless-stopped
+    depends_on:
+      - viewtube-mongodb
+      - viewtube-redis
+    ports:
+      - 8066:8066
+    volumes:
+      - ./data:/data
+      - ./logs:/logs
+    environment:
+      VIEWTUBE_DATABASE_HOST: viewtube-mongodb
+      VIEWTUBE_REDIS_HOST: viewtube-redis
+      VIEWTUBE_MINTER_URL: http://viewtube-minter:8080
+      VIEWTUBE_EGRESS_URL: http://viewtube-egress:8080
+      VIEWTUBE_EVENT_LOG_DIRECTORY: /logs
+
+  viewtube-mongodb:
+    image: mongo:latest
+    restart: unless-stopped
+    volumes:
+      - ./data/db:/data/db
+
+  viewtube-redis:
+    image: redis:latest
+    restart: unless-stopped
+    volumes:
+      - ./data/redis:/data
+
+  # Neither container has authentication, so their ports are not published.
+  viewtube-minter:
+    image: mauriceo/viewtube-minter:latest
+    restart: unless-stopped
+    mem_limit: 1500m
+    volumes:
+      # Has to be writable for uid 1000: mkdir logs && chown 1000 logs
+      - ./logs:/logs
+    # environment:
+    #   TZ: Europe/Zurich # Never UTC or a zone on Greenwich Mean Time, see minter/README.md
+
+  viewtube-egress:
+    image: mauriceo/viewtube-egress:latest
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      # The WireGuard config from mullvad.net, see egress/README.md
+      - ./mullvad.conf:/config/wg0.conf:ro
+      - ./data/egress:/state
+      - ./logs:/logs
