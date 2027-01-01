@@ -1,10 +1,10 @@
 import { SetMetadata } from '@nestjs/common';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
-import { LimitKind } from './limits.service';
+import { LimitKind } from './limit-kinds';
 
 export interface LimitOptions {
   /** `null` if the route counts by itself. */
-  kind: LimitKind | 'streams' | 'passwordChecks' | null;
+  kind: LimitKind | 'streams' | null;
   /** Requests for the same item only count once an hour. */
   item?: (request: ViewTubeRequest) => string;
   amount?: (request: ViewTubeRequest) => number;
