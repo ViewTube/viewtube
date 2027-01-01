@@ -18,7 +18,7 @@ describeWithVideo('Watch page', () => {
       .should('have.prop', 'paused', true)
       .should('have.prop', 'ended', false);
 
-    cy.get('.flip-spinner').should('not.exist', { timeout: 120_000 });
+    cy.get('.flip-spinner', { timeout: 120_000 }).should('not.exist');
 
     cy.get('.flip-poster').should('exist').trigger('click');
 
@@ -34,7 +34,7 @@ describeWithVideo('Watch page', () => {
 
   // Without a token from the minter, YouTube stops the video after about a minute.
   it('keeps playing past the first minute', () => {
-    cy.get('.flip-spinner').should('not.exist', { timeout: 120_000 });
+    cy.get('.flip-spinner', { timeout: 120_000 }).should('not.exist');
     cy.get('.flip-poster').should('exist').trigger('click');
 
     cy.get('.flip-video-element', { timeout: 180_000 }).should($video => {
