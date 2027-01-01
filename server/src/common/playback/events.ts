@@ -43,6 +43,7 @@ export const logEvent = (
   if (!enabled()) return;
   const ts = new Date().toISOString();
   const line = JSON.stringify({ ts, svc: 'viewtube', event, ...(level && { level }), ...fields });
+  process.stdout.write(`${line}\n`);
   try {
     streamFor(ts.slice(0, 10)).write(`${line}\n`);
   } catch {

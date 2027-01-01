@@ -81,7 +81,7 @@ worker.
 
 ## Events
 
-With a minter or an egress configured, the server writes one JSON line per event to
+With a minter or an egress configured, the server writes one JSON line per event to stdout and to
 `viewtube-YYYY-MM-DD.jsonl` in `VIEWTUBE_EVENT_LOG_DIRECTORY` (default: `logs` in the base
 directory), kept for `VIEWTUBE_EVENT_LOG_RETENTION_DAYS` (default 30). The containers write the same
 format, so the three files sort into one timeline and one trace picks out one playback:
