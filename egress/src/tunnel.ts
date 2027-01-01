@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type { WireguardConfig } from './config.ts';
 import type { Relay } from './exits.ts';
+import { connectMs } from './latency.ts';
 import { errorText, type Log } from './log.ts';
 
 const run = promisify(execFile);
@@ -16,6 +17,9 @@ const STALE_AFTER_SECONDS = 180;
 const FIRST_HANDSHAKE_WITHIN_MS = 45_000;
 const NAME_KEPT_MS = 60000;
 const SOCKS_NAME_KEPT_MS = 3600000;
+const ENTRY_ANSWER_WITHIN_MS = 1500;
+const SOCKS_ANSWER_WITHIN_MS = 2000;
+const LATENCY_NAME = 'mullvad.net';
 
 export type Entry = { name: string; publicKey: string; endpoint: string };
 
@@ -31,6 +35,8 @@ export const entryOf = (relay: Relay): Entry => ({
  */
 export class Tunnel {
   entry: Entry;
+  /** The server the device points at, which differs from `entry` while entries are measured. */
+  private peer: Entry;
   publicKey = '';
   up = false;
   private createdAt = 0;
@@ -43,6 +49,7 @@ export class Tunnel {
   constructor(wireguard: WireguardConfig, entry: Entry, log: Log) {
     this.wireguard = wireguard;
     this.entry = entry;
+    this.peer = entry;
     this.log = log;
     this.resolver.setServers([MULLVAD_DNS]);
   }
@@ -83,16 +90,57 @@ export class Tunnel {
       'persistent-keepalive',
       '25'
     ]);
+    this.peer = entry;
+  }
+
+  private async usePeer(entry: Entry) {
+    if (this.peer.publicKey === entry.publicKey) return;
+    await run('wg', ['set', DEVICE, 'peer', this.peer.publicKey, 'remove']);
+    await this.setPeer(entry);
   }
 
   /** Another entry server in the running tunnel. The exits keep their addresses. */
   async swapEntry(entry: Entry) {
     const old = this.entry;
-    await run('wg', ['set', DEVICE, 'peer', old.publicKey, 'remove']);
-    await this.setPeer(entry);
+    await this.usePeer(entry);
+    if (old.publicKey === entry.publicKey) return;
     this.entry = entry;
     this.createdAt = Date.now();
     this.log('tunnel.created', { entry: entry.name, replaces: old.name });
+  }
+
+  /**
+   * The round trip to an entry server in ms, or nothing if it does not answer. Mullvad's resolver
+   * is answered by the entry server itself, so a lookup measures the way to it. Leaves the tunnel
+   * on that server: call `swapEntry` with the one to keep.
+   */
+  async entryLatency(entry: Entry) {
+    await this.usePeer(entry);
+    const resolver = new Resolver({ timeout: ENTRY_ANSWER_WITHIN_MS, tries: 1 });
+    resolver.setServers([MULLVAD_DNS]);
+    let best: number | undefined;
+    // The first lookup also carries the WireGuard handshake.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const startedAt = performance.now();
+      try {
+        await resolver.resolve4(LATENCY_NAME);
+      } catch {
+        return best;
+      }
+      const ms = performance.now() - startedAt;
+      if (attempt && (best === undefined || ms < best)) best = ms;
+    }
+    return best === undefined ? undefined : Math.round(best * 10) / 10;
+  }
+
+  /** Time to connect to a SOCKS5 server through the tunnel, or nothing if it does not answer. */
+  async socksLatency(name: string, port: number) {
+    try {
+      const address = await this.socksAddress(name);
+      return await connectMs(address, port, SOCKS_ANSWER_WITHIN_MS);
+    } catch {
+      return undefined;
+    }
   }
 
   private async handshakeAgeSeconds() {

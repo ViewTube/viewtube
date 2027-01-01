@@ -11,6 +11,7 @@ import { Checks } from './checks.ts';
 import { readConfig, readWireguardConfig, type WireguardConfig } from './config.ts';
 import { CONTRACT } from './contract.ts';
 import { candidatesFrom } from './exits.ts';
+import { entryChoices, survey } from './latency.ts';
 import { createLog, errorText } from './log.ts';
 import { Pool, type Saved } from './pool.ts';
 import { Proxy } from './proxy.ts';
@@ -20,6 +21,9 @@ import { entryOf, Tunnel, type Entry } from './tunnel.ts';
 
 const DAY_MS = 86_400_000;
 const TICK_MS = 15_000;
+const ENTRY_CHOICES = 5;
+const ENTRY_CHANGE_EVERY_MS = 10 * 60_000;
+const SURVEY_AT_ONCE = 16;
 
 const config = readConfig(process.env);
 const log = createLog('egress', config.logDir, config.logRetentionDays);
@@ -70,6 +74,44 @@ const firstEntry = (): Entry => {
 
 const tunnel = new Tunnel(wireguard, firstEntry(), log);
 await tunnel.create();
+
+let pickingEntry = false;
+let entryPickedAt = 0;
+/**
+ * Measures the entry servers near the current one and moves the tunnel to the one that answers
+ * fastest. Without `keepCurrent`, the current one is left out: it is why this was called.
+ */
+const pickEntry = async (reason: 'start' | 'all-slow' | 'stale', keepCurrent: boolean) => {
+  if (pickingEntry) return;
+  pickingEntry = true;
+  const current = tunnel.entry;
+  let best: { entry: Entry; ms: number } | undefined;
+  try {
+    const choices = entryChoices(relayList.relays, relayNamed(current.name), ENTRY_CHOICES).map(
+      entryOf
+    );
+    for (const entry of keepCurrent ? [current, ...choices] : choices) {
+      const ms = await tunnel.entryLatency(entry);
+      log('entry.check', { entry: entry.name, ms, reason });
+      if (ms !== undefined && (!best || ms < best.ms)) best = { entry, ms };
+    }
+  } catch (error) {
+    log('entry.check', { error: errorText(error), reason }, 'warn');
+  }
+  await tunnel
+    .swapEntry(best?.entry ?? current)
+    .catch(error => log('tunnel.down', { entry: current.name, error: errorText(error) }, 'warn'));
+  entryPickedAt = Date.now();
+  pickingEntry = false;
+  if (reason !== 'start' && best && best.entry.name !== current.name) void surveyExits();
+};
+/** Slow exits are no reason to change the entry server again right after a change. */
+const onAllSlow = async (exit: { id: string }) => {
+  if (pickingEntry || Date.now() - entryPickedAt < ENTRY_CHANGE_EVERY_MS) return;
+  log('pool.all-slow', { exit: exit.id, entry: tunnel.entry.name }, 'warn');
+  await pickEntry('all-slow', false);
+};
+if (!config.entry) await pickEntry('start', true);
 log('egress.start', {
   version,
   contract: CONTRACT,
@@ -83,12 +125,15 @@ const pool = new Pool({
   max: config.poolMax,
   spares: config.spares,
   opensPerHour: config.opensPerHour,
+  minMbps: config.minMbps,
+  onAllSlow: exit => void onAllSlow(exit),
   onState: (exit, from, to, reason) => {
     log('exit.state', {
       exit: exit.id,
       from,
       to,
       reason,
+      mbps: exit.mbps,
       benchedUntil:
         to === 'benched' && exit.benchUntil ? new Date(exit.benchUntil).toISOString() : undefined
     });
@@ -122,28 +167,42 @@ const saveState = () => {
   }
 };
 
-const tryAnotherEntry = async () => {
-  const current = relayNamed(tunnel.entry.name);
-  const others = relayList.relays.filter(
-    relay => relay.active && relay.hostname !== tunnel.entry.name
-  );
-  const near = others.filter(relay => relay.country_code === current?.country_code);
-  const choices = near.length ? near : others;
-  const owned = choices.filter(relay => relay.owned);
-  const from = owned.length ? owned : choices;
-  const next = from[Math.floor(Math.random() * from.length)];
-  if (!next) return;
-  await tunnel
-    .swapEntry(entryOf(next))
-    .catch(error => log('tunnel.down', { entry: next.hostname, error: errorText(error) }, 'warn'));
-};
+let surveyed = false;
+let surveying = false;
+/** How near every SOCKS5 server is, so that the nearest exits are benchmarked first. */
+async function surveyExits() {
+  if (surveying) return;
+  surveying = true;
+  try {
+    const ports = new Map([...pool.exits.values()].map(exit => [exit.socksName, exit.socksPort]));
+    const latencies = await survey(
+      [...ports.keys()],
+      name => tunnel.socksLatency(name, ports.get(name) as number),
+      SURVEY_AT_ONCE
+    );
+    pool.setLatencies(latencies);
+    const answered = [...latencies.values()].filter(ms => ms !== undefined).sort((a, b) => a - b);
+    log('exits.survey', {
+      entry: tunnel.entry.name,
+      servers: latencies.size,
+      answered: answered.length,
+      fastestMs: answered[0],
+      medianMs: answered[Math.floor(answered.length / 2)]
+    });
+  } catch (error) {
+    log('exits.survey', { error: errorText(error) }, 'warn');
+  } finally {
+    surveying = false;
+    surveyed = true;
+  }
+}
 
 const benchmarkPassword = randomBytes(24).toString('base64url');
 const checks = new Checks({
   pool,
   log,
   checksPerHour: config.checksPerHour,
-  tunnelUp: () => tunnel.up,
+  tunnelUp: () => tunnel.up && surveyed && !pickingEntry,
   benchmark: exit =>
     benchmark({
       exit: exit.id,
@@ -152,10 +211,7 @@ const checks = new Checks({
       videos: config.checkVideos,
       minMbps: config.minMbps
     }),
-  onAllSlow: async exit => {
-    log('pool.all-slow', { exit: exit.id, entry: tunnel.entry.name }, 'warn');
-    await tryAnotherEntry();
-  },
+  onAllSlow,
   onChecked: saveState
 });
 
@@ -175,10 +231,10 @@ await api.listen({ port: config.httpPort, host: config.host });
 
 let ticks = 0;
 const tick = async () => {
-  if (ticks++ % 2 === 0) {
+  if (ticks++ % 2 === 0 && !pickingEntry) {
     const wasUp = tunnel.up;
     // The first time the tunnel may only have lost its state. The second time the entry server is gone.
-    if ((await tunnel.recreateIfStale()) && !wasUp) await tryAnotherEntry();
+    if ((await tunnel.recreateIfStale()) && !wasUp) await pickEntry('stale', false);
   }
   pool.rebalance(Date.now());
   await checks.next();
@@ -187,10 +243,12 @@ const runTick = () =>
   void tick().catch(error => log('egress.tick', { error: errorText(error) }, 'error'));
 setInterval(runTick, TICK_MS);
 runTick();
+void surveyExits();
 
 setInterval(async () => {
   try {
     useRelays(await fetchRelays(config.stateDir));
+    void surveyExits();
   } catch (error) {
     log('relays.refresh', { error: errorText(error) }, 'warn');
   }

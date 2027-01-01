@@ -20,8 +20,9 @@ a compose network that both are in.
 You need a Mullvad account and a host with the WireGuard kernel module, which every current Linux
 kernel has.
 
-1. On mullvad.net, open "WireGuard configuration", generate a key and choose any location. The
-   download appears after choosing one. One key is one device of your account.
+1. On mullvad.net, open "WireGuard configuration", generate a key and choose a location near the
+   host: all video passes through it. Exits can be in any country. The download appears after
+   choosing one. One key is one device of your account.
 2. Mount one of the downloaded `.conf` files at `/config/wg0.conf`, read-only. The egress takes the
    key, the address and the entry server from it.
 3. Give the container `NET_ADMIN`.
@@ -50,13 +51,13 @@ To build the image yourself, from the repository root: `docker build -f egress/D
 | Variable                  | Default                   | Meaning                                                                      |
 | ------------------------- | ------------------------- | ---------------------------------------------------------------------------- |
 | `EGRESS_WIREGUARD_CONFIG` | `/config/wg0.conf`        | The Mullvad WireGuard file                                                   |
-| `EGRESS_ENTRY`            | the server in the file    | Another entry server, by its Mullvad name, such as `ch-zrh-wg-001`           |
+| `EGRESS_ENTRY`            | the fastest near the file | The entry server to start with, by its Mullvad name, such as `ch-zrh-wg-001` |
 | `EGRESS_COUNTRIES`        | all                       | Two-letter codes of the countries exits may be in, such as `es,fi,jp`        |
 | `EGRESS_POOL_MIN`         | `4`                       | Fewest active exits                                                          |
 | `EGRESS_POOL_MAX`         | `16`                      | Most active exits                                                            |
 | `EGRESS_SPARES`           | `2`                       | Exits that passed the benchmark and are held ready                           |
 | `EGRESS_OPENS_PER_HOUR`   | `40`                      | Videos opened through one exit in an hour at which it counts as full         |
-| `EGRESS_MIN_MBPS`         | `2`                       | Slowest speed the benchmark accepts                                          |
+| `EGRESS_MIN_MBPS`         | `2`                       | Slowest speed an exit may have, in the benchmark and in use                  |
 | `EGRESS_CHECK_VIDEOS`     | `is8UDe2PhKQ,Nz9b0oJw69I` | Videos the benchmark opens. The speed of all exits comes from the first one. |
 | `EGRESS_CHECKS_PER_HOUR`  | `20`                      | Most benchmarks in an hour, apart from those that follow a report            |
 | `EGRESS_PROXY_PORT`       | `1080`                    | SOCKS5 port                                                                  |
@@ -90,43 +91,66 @@ treats the ids as opaque.
 Exits that are listed keep carrying connections whatever their state, so a video that is already
 playing on one goes on.
 
+**Which exit is tried next** follows how near it is. At the start, once a day and after a change of
+the entry server, the egress measures how long a connection to every SOCKS5 server takes, which
+costs an exit nothing with YouTube. The next benchmark goes to one of the 12 nearest exits that were
+not benched before. While all exits held are in one country, it goes to another country, because
+ViewTube tries a video that is blocked in one country in another.
+
 **The benchmark** opens a check video through the exit, streams its first 30 seconds at up to 1080p,
 and opens a check video over four more connections. The exit passes if media arrives at
 `EGRESS_MIN_MBPS` or more and at most one of the five connections is refused. It runs before an exit
 is used, after a report, and when a benched exit is needed again. There is no regular check, and only
-one benchmark runs at a time.
+one benchmark runs at a time. It is there to find out whether YouTube refuses the exit; the speed
+it measures only counts until the exit carries traffic.
+
+**The speed of an exit in use** comes from its traffic: one sample per megabyte, over the time the
+bytes took to arrive, and the median of the last nine once there are three. Silences of more than
+half a second and the time ViewTube's side was not reading do not count, so a viewer on a slow line
+or a paused video does not make an exit look slow. An active exit below `EGRESS_MIN_MBPS` is benched
+at once, without a benchmark. One below ten times `EGRESS_MIN_MBPS` gives its place to a spare that
+is more than 1.5 times as fast, at most once every 5 minutes. Above that an exit is fast enough: the
+speed in use moves a lot from minute to minute, and ViewTube already gives faster exits more videos.
 
 **The size of the pool** follows the load of the active exits. An exit's load is the higher of two
 shares: videos opened in the last hour out of `EGRESS_OPENS_PER_HOUR`, and its current speed out of
 what the benchmark measured. Above an average of 0.7 the pool grows by one exit, below 0.3 the slowest
 one becomes a spare, at most once every 5 minutes.
 
+**The entry server** is chosen by measuring. At the start the egress measures the round trip to the
+server in the file and to up to five others in its country, those in the same city and Mullvad's own
+first, and takes the fastest. With `EGRESS_ENTRY` it starts on that server without measuring.
+
 **When most exits are slow at once**, it is the tunnel or the host. No exit is benched for it, and the
-egress switches to another entry server of the same country. The exits keep their addresses.
+egress measures the other entry servers again and moves to the fastest, at most every ten minutes.
+The exits keep their addresses.
 
 **When the entry server stops answering** for three minutes, the tunnel is created again and
-`/v1/status` says `ready: false` until the server answers. The container's health check follows `ready`, after ten minutes for a new pool to find its first exit. If it does not within 45 seconds, the egress
-tries another entry server, and goes on trying until one answers.
+`/v1/status` says `ready: false` until the server answers. The container's health check follows
+`ready`, after ten minutes for a new pool to find its first exit. If it does not within 45 seconds,
+the egress moves to the fastest other entry server that answers, and goes on trying until one does.
 
 ## Logs
 
 JSON lines on stdout and in `egress-YYYY-MM-DD.jsonl` in `LOG_DIR`. Every line starts with `ts` (UTC),
 `svc` and `event`; `level` is only there for `warn` and `error`.
 
-| Event                                                        | When                                     |
-| ------------------------------------------------------------ | ---------------------------------------- |
-| `egress.start`                                               | The daemon starts                        |
-| `egress.wireguard-config`                                    | The WireGuard file is missing or invalid |
-| `tunnel.created`, `tunnel.up`, `tunnel.down`, `tunnel.stale` | The tunnel changes                       |
-| `relays.refresh`                                             | Mullvad's server list was read, daily    |
-| `exit.check`                                                 | A benchmark ended                        |
-| `exit.state`                                                 | An exit changes its state                |
-| `exit.report`                                                | ViewTube reported an exit                |
-| `conn.close`                                                 | A proxied connection closed              |
-| `pool.resize`                                                | The pool grows or shrinks                |
-| `pool.all-slow`                                              | Most exits were slow, so none is benched |
-| `pool.checks-paused`                                         | Five benchmarks in a row ended in errors |
-| `egress.stats`                                               | Every 5 minutes                          |
+| Event                                                        | When                                        |
+| ------------------------------------------------------------ | ------------------------------------------- |
+| `egress.start`                                               | The daemon starts                           |
+| `egress.wireguard-config`                                    | The WireGuard file is missing or invalid    |
+| `tunnel.created`, `tunnel.up`, `tunnel.down`, `tunnel.stale` | The tunnel changes                          |
+| `entry.check`                                                | An entry server's round trip was measured   |
+| `relays.refresh`                                             | Mullvad's server list was read, daily       |
+| `exits.survey`                                               | The SOCKS5 servers' latencies were measured |
+| `exit.check`                                                 | A benchmark ended                           |
+| `exit.state`                                                 | An exit changes its state                   |
+| `exit.report`                                                | ViewTube reported an exit                   |
+| `conn.close`                                                 | A proxied connection closed                 |
+| `pool.resize`                                                | The pool grows or shrinks                   |
+| `pool.all-slow`                                              | Most exits were slow, so none is benched    |
+| `pool.checks-paused`                                         | Five benchmarks in a row ended in errors    |
+| `egress.stats`                                               | Every 5 minutes                             |
 
 `egress.stats` has `openSockets`. It should fall back to zero when nothing plays; if it keeps growing,
 connections leak.
@@ -147,12 +171,12 @@ Node runs the `.ts` files as they are, so they may only use syntax that can be e
 
 The tests need no tunnel and no network:
 
-| File             | What it covers                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `api.test.ts`    | The HTTP API, every answer checked against `openapi.yaml`                                |
-| `proxy.test.ts`  | The SOCKS5 proxy, between stand-ins for a Mullvad SOCKS5 server and a destination        |
-| `checks.test.ts` | When benchmarks run: one at a time, the hourly limit, the pause after errors             |
-| `egress.test.ts` | The pool, benches, load, SOCKS5 messages, the WireGuard config and the benchmark verdict |
+| File             | What it covers                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `api.test.ts`    | The HTTP API, every answer checked against `openapi.yaml`                              |
+| `proxy.test.ts`  | The SOCKS5 proxy, between stand-ins for a Mullvad SOCKS5 server and a destination      |
+| `checks.test.ts` | When benchmarks run: one at a time, the hourly limit, the pause after errors           |
+| `egress.test.ts` | The pool, benches, load, speed in use, which exit and entry come next, SOCKS5 messages |
 
 They do not show that YouTube accepts an exit, or that the tunnel comes up: both need a Mullvad
 account and the container.

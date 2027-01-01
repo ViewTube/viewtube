@@ -3,8 +3,17 @@ import { test } from 'node:test';
 import { verdict } from '../src/benchmark.ts';
 import { parseWireguardConfig } from '../src/config.ts';
 import { candidatesFrom, exitId, isExitId, parseUserName } from '../src/exits.ts';
+import { connectMs, entryChoices, survey } from '../src/latency.ts';
 import { formatLine } from '../src/log.ts';
-import { benchMs, contractState, exitLoad, Meter, nextTarget } from '../src/pool.ts';
+import {
+  benchMs,
+  contractState,
+  exitLoad,
+  InUseSpeed,
+  Meter,
+  nextTarget,
+  Pool
+} from '../src/pool.ts';
 import {
   encodeAddress,
   parseAuth,
@@ -232,6 +241,150 @@ test('the pool follows the load', () => {
   pool.rebalance(2 * HOUR);
   assert.deepEqual(resized, [3, 2]);
   assert.equal(pool.inState('active').length, 2);
+});
+
+const MB = 1_000_000;
+
+test('the nearest candidates are benchmarked first, and a second country before more of the first', () => {
+  const pool = new Pool({ min: 3, max: 4, spares: 0, opensPerHour: 40, random: () => 0 });
+  const servers = ['es-mad-wg-101', 'es-mad-wg-102', 'fr-par-wg-001', 'jp-tyo-wg-001'];
+  pool.setCandidates(
+    candidatesFrom(
+      servers.map(name => relay(name)),
+      []
+    ).filter(e => e.family === 4)
+  );
+  const socks = (name: string) => relay(name).socks_name as string;
+  pool.setLatencies(
+    new Map([
+      [socks('es-mad-wg-101'), 12],
+      [socks('es-mad-wg-102'), 9],
+      [socks('fr-par-wg-001'), 30],
+      [socks('jp-tyo-wg-001'), 240]
+    ])
+  );
+  assert.equal(pass(pool, 0).id, 'es-mad-102-v4');
+  assert.equal(pass(pool, 1).id, 'fr-par-001-v4', 'all exits held were in one country');
+  assert.equal(pass(pool, 2).id, 'es-mad-101-v4');
+});
+
+test('a server that did not answer the survey is only used when none did', () => {
+  const pool = poolOf(2);
+  const [first, second] = [...pool.exits.values()];
+  pool.setLatencies(
+    new Map([
+      [first.socksName, undefined],
+      [second.socksName, 80]
+    ])
+  );
+  assert.equal(pool.nextCheck()?.exit, second);
+  pool.setLatencies(new Map([[second.socksName, undefined]]));
+  assert.equal(pool.nextCheck()?.exit, first);
+});
+
+test('speed in use is the median of the last megabyte samples, once there are three', () => {
+  const speed = new InUseSpeed();
+  assert.equal(speed.add(MB / 2, 100), false);
+  assert.equal(speed.add(MB / 2, 100), true);
+  speed.add(MB, 800);
+  assert.equal(speed.mbps(), undefined);
+  speed.add(MB, 100);
+  assert.equal(speed.mbps(), 40);
+});
+
+test('an active exit that is too slow in use is benched without a benchmark', () => {
+  const pool = poolOf(3, { minMbps: 2 });
+  const exit = pass(pool, 0, 30);
+  pass(pool, 1);
+  const spare = pass(pool, 2);
+  for (let sample = 0; sample < 3; sample++) pool.noteDelivery(exit, MB, 1000, 10);
+  assert.equal(exit.mbps, 8, 'the speed follows the traffic');
+  assert.equal(exit.state, 'active');
+  for (let sample = 0; sample < 3; sample++) pool.noteDelivery(exit, MB, 8000, 20);
+  assert.equal(exit.state, 'active', 'most samples are still fast');
+  pool.noteDelivery(exit, MB, 8000, 20);
+  assert.equal(exit.state, 'benched');
+  assert.equal(exit.benchUntil, 20 + 2 * HOUR);
+  pool.rebalance(20);
+  assert.equal(spare.state, 'active');
+});
+
+test('when most exits are slow in use, none is benched', () => {
+  const slow: string[] = [];
+  const pool = poolOf(2, { minMbps: 2, spares: 0, onAllSlow: exit => void slow.push(exit.id) });
+  const first = pass(pool, 0);
+  const second = pass(pool, 1);
+  pool.report(second, 'slow', 5);
+  pool.applyCheck(second, 'ok', 20, 6);
+  for (let sample = 0; sample < 5; sample++) pool.noteDelivery(first, MB, 8000, 10);
+  assert.equal(first.state, 'active');
+  assert.deepEqual(slow, [first.id]);
+});
+
+test('a spare that is clearly faster takes the place of an active exit that is slow', () => {
+  const MINUTE = 60000;
+  const pool = poolOf(3, { minMbps: 2 });
+  const slow = pass(pool, 0, 10);
+  const other = pass(pool, 1, 40);
+  const spare = pass(pool, 2, 14);
+  assert.equal(spare.state, 'spare', 'within the margin nothing moves');
+  spare.mbps = 16;
+  pool.rebalance(3);
+  assert.equal(spare.state, 'active');
+  assert.equal(slow.state, 'spare');
+  assert.equal(other.state, 'active');
+
+  slow.mbps = 90;
+  pool.rebalance(MINUTE);
+  assert.equal(slow.state, 'spare', 'not again within five minutes');
+  pool.rebalance(6 * MINUTE);
+  assert.equal(slow.state, 'active');
+
+  spare.mbps = 500;
+  pool.rebalance(12 * MINUTE);
+  assert.equal(spare.state, 'spare', 'an active exit at ten times the minimum is fast enough');
+});
+
+test('a survey measures each name once, and a port that is closed gives nothing', async () => {
+  const seen: string[] = [];
+  const results = await survey(
+    ['a', 'b', 'a', 'c'],
+    async name => {
+      seen.push(name);
+      return name === 'b' ? undefined : name.charCodeAt(0);
+    },
+    2
+  );
+  assert.deepEqual(seen.sort(), ['a', 'b', 'c']);
+  assert.deepEqual(
+    [...results],
+    [
+      ['a', 97],
+      ['b', undefined],
+      ['c', 99]
+    ]
+  );
+  assert.equal(await connectMs('127.0.0.1', 1, 500), undefined);
+});
+
+test('entry choices stay in the country: the same city first, then owned servers', () => {
+  const current = relay('ch-zrh-wg-001', { city_name: 'Zurich' });
+  const relays = [
+    current,
+    relay('ch-zrh-wg-002', { city_name: 'Zurich' }),
+    relay('ch-gva-wg-001', { city_name: 'Geneva', owned: true }),
+    relay('ch-gva-wg-002', { city_name: 'Geneva' }),
+    relay('ch-zrh-wg-003', { city_name: 'Zurich', active: false }),
+    relay('de-fra-wg-001', { city_name: 'Frankfurt', owned: true })
+  ];
+  assert.deepEqual(
+    entryChoices(relays, current, 2, () => 0).map(choice => choice.hostname),
+    ['ch-zrh-wg-002', 'ch-gva-wg-001']
+  );
+  assert.deepEqual(
+    entryChoices([current, relays[5]], current, 2).map(choice => choice.hostname),
+    ['de-fra-wg-001']
+  );
 });
 
 test('saved state survives a restart: benches stay, active exits come back as spares', () => {

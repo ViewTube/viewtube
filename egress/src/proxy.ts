@@ -20,6 +20,8 @@ import type { Tunnel } from './tunnel.ts';
 const HANDSHAKE_LIMIT_MS = 10000;
 const CONNECT_LIMIT_MS = 10000;
 const IDLE_LIMIT_MS = 10 * 60000;
+/** A longer silence is the exit waiting for YouTube or for the next request, not a slow exit. */
+const BURST_GAP_MS = 500;
 
 /**
  * The SOCKS5 server for ViewTube. The user name `<exit id>/<trace>` picks the exit, and every
@@ -143,9 +145,26 @@ export class Proxy {
     exitSocket.once('close', () => close('ok'));
     exitSocket.once('error', error => close('error', error));
     client.once('error', error => close('client-error', error));
+    // The time the bytes of a burst took to arrive, without the time the client was not reading:
+    // a viewer on a slow line must not make the exit look slow.
+    let lastChunkAt = 0;
+    let pausedAt = 0;
+    let pausedMs = 0;
+    exitSocket.on('pause', () => (pausedAt = performance.now()));
+    exitSocket.on('resume', () => {
+      if (pausedAt) pausedMs += performance.now() - pausedAt;
+      pausedAt = 0;
+    });
     exitSocket.on('data', chunk => {
       bytesIn += chunk.length;
-      this.pool.noteBytes(exit, chunk.length, Date.now());
+      const now = Date.now();
+      this.pool.noteBytes(exit, chunk.length, now);
+      const at = performance.now();
+      const gap = at - lastChunkAt;
+      if (lastChunkAt && gap <= BURST_GAP_MS + pausedMs)
+        this.pool.noteDelivery(exit, chunk.length, Math.max(gap - pausedMs, 0), now);
+      lastChunkAt = at;
+      pausedMs = 0;
     });
     client.on('data', chunk => {
       bytesOut += chunk.length;

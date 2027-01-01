@@ -11,6 +11,13 @@ const SPEED_WINDOW_SECONDS = 10;
 const GROW_ABOVE = 0.7;
 const SHRINK_BELOW = 0.3;
 const NO_PLAYBACK_TRACE = 'other';
+const NEAR_CHOICES = 12;
+const SWAP_MARGIN = 1.5;
+/** Times `minMbps`. Above it an exit is fast enough, and a faster spare changes nothing. */
+const SWAP_BELOW = 10;
+const SAMPLE_BYTES = 1_000_000;
+const SAMPLES_KEPT = 9;
+const SAMPLES_NEEDED = 3;
 
 /**
  * `candidate` and `spare` are not among the contract's three states. A candidate has not passed a
@@ -22,11 +29,22 @@ export type CheckReason = 'new' | 'bench-ended' | 'report';
 export type CheckOutcome = 'ok' | 'login-required' | 'no-media' | 'slow' | 'error';
 export const REPORT_KINDS = ['login-required', 'unplayable', 'failed', 'slow'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
-type StateReason = 'check' | 'report' | 'bench-ended' | 'resize' | 'all-slow' | 'restored';
+type StateReason =
+  | 'check'
+  | 'report'
+  | 'bench-ended'
+  | 'resize'
+  | 'faster'
+  | 'slow-in-use'
+  | 'all-slow'
+  | 'restored';
 
 export type Exit = ExitInfo & {
   state: ExitState;
+  /** From the benchmark at first, then from the traffic the exit carries. */
   mbps?: number;
+  /** Time to connect to its SOCKS5 server through the tunnel. */
+  latencyMs?: number;
   checkedAt?: number;
   benchLevel: number;
   benchUntil?: number;
@@ -36,6 +54,7 @@ export type Exit = ExitInfo & {
   opens: number[];
   traces: Map<string, number>;
   speed: Meter;
+  inUse: InUseSpeed;
   openConnections: number;
   newConnections: number;
   openedVideos: number;
@@ -82,11 +101,49 @@ export class Meter {
   }
 }
 
+/**
+ * How fast an exit delivers, from the traffic it carries: one sample per megabyte, over the time
+ * the bytes took to arrive. The median of the last samples counts, once there are three.
+ */
+export class InUseSpeed {
+  private bytes = 0;
+  private ms = 0;
+  private samples: number[] = [];
+
+  /** Returns whether this completed a sample. */
+  add(bytes: number, ms: number) {
+    this.bytes += bytes;
+    this.ms += ms;
+    if (this.bytes < SAMPLE_BYTES || this.ms <= 0) return false;
+    this.samples.push((this.bytes * 8) / this.ms / 1000);
+    if (this.samples.length > SAMPLES_KEPT) this.samples.shift();
+    this.bytes = 0;
+    this.ms = 0;
+    return true;
+  }
+
+  mbps() {
+    if (this.samples.length < SAMPLES_NEEDED) return undefined;
+    const sorted = [...this.samples].sort((a, b) => a - b);
+    return Math.round(sorted[Math.floor(sorted.length / 2)] * 10) / 10;
+  }
+
+  reset() {
+    this.bytes = 0;
+    this.ms = 0;
+    this.samples = [];
+  }
+}
+
 type Options = {
   min: number;
   max: number;
   spares: number;
   opensPerHour: number;
+  /** An active exit that delivers less than this is benched. Without it, none is. */
+  minMbps?: number;
+  /** Most exits in use were slow, so it is the tunnel or the machine. */
+  onAllSlow?: (exit: Exit) => void;
   onState?: (exit: Exit, from: ExitState, to: ExitState, reason: StateReason) => void;
   onResize?: (change: {
     from: number;
@@ -113,6 +170,7 @@ export class Pool {
   readonly exits = new Map<string, Exit>();
   target: number;
   private resizedAt = 0;
+  private swappedAt = -Infinity;
   private slowSeen = new Map<string, number>();
   private options: Options;
 
@@ -137,6 +195,7 @@ export class Pool {
           opens: [],
           traces: new Map(),
           speed: new Meter(),
+          inUse: new InUseSpeed(),
           openConnections: 0,
           newConnections: 0,
           openedVideos: 0,
@@ -214,6 +273,28 @@ export class Pool {
     exit.speed.add(bytes, now);
   }
 
+  /** The servers' latencies by SOCKS5 name; both exits of a server share one. */
+  setLatencies(latencies: Map<string, number | undefined>) {
+    for (const exit of this.exits.values())
+      if (latencies.has(exit.socksName)) exit.latencyMs = latencies.get(exit.socksName);
+  }
+
+  /**
+   * Bytes an exit delivered and the time they took, without the time the viewer's side was not
+   * reading. An active exit that turns out too slow is benched at once, without a benchmark.
+   */
+  noteDelivery(exit: Exit, bytes: number, ms: number, now: number) {
+    if (!exit.inUse.add(bytes, ms)) return;
+    const mbps = exit.inUse.mbps();
+    if (mbps === undefined) return;
+    exit.mbps = mbps;
+    if (exit.state !== 'active' || mbps >= (this.options.minMbps ?? 0)) return;
+    this.slowSeen.set(exit.id, now);
+    exit.inUse.reset();
+    if (this.mostAreSlow(now)) return void this.options.onAllSlow?.(exit);
+    this.bench(exit, now, 'slow-in-use');
+  }
+
   opensLastHour(exit: Exit, now: number) {
     while (exit.opens.length && exit.opens[0] < now - HOUR_MS) exit.opens.shift();
     return exit.opens.length;
@@ -254,12 +335,37 @@ export class Pool {
     const have = this.inState('active').length + this.inState('spare').length + checking;
     if (have >= this.target + this.options.spares) return undefined;
 
-    const candidates = this.inState('candidate');
-    const fresh = candidates.filter(exit => !exit.benchLevel);
-    const from = fresh.length ? fresh : candidates;
+    const from = this.nearChoices();
     if (!from.length) return undefined;
     const exit = from[Math.floor((this.options.random ?? Math.random)() * from.length)];
     return { exit, reason: exit.benchLevel ? 'bench-ended' : 'new' };
+  }
+
+  /**
+   * The nearest candidates that were not benched before. While all exits held are in one country,
+   * only those of other countries, because ViewTube tries a video that is blocked in one country
+   * in another.
+   */
+  private nearChoices() {
+    const candidates = this.inState('candidate');
+    const fresh = candidates.filter(exit => !exit.benchLevel);
+    let from = fresh.length ? fresh : candidates;
+
+    const held = new Set(
+      this.listed()
+        .filter(exit => exit.state !== 'benched')
+        .map(exit => exit.country)
+    );
+    if (held.size === 1) {
+      const abroad = from.filter(exit => !held.has(exit.country));
+      if (abroad.length) from = abroad;
+    }
+
+    const measured = from.filter(exit => exit.latencyMs !== undefined);
+    if (!measured.length) return from;
+    return measured
+      .sort((a, b) => (a.latencyMs as number) - (b.latencyMs as number))
+      .slice(0, NEAR_CHOICES);
   }
 
   /**
@@ -288,10 +394,14 @@ export class Pool {
       }
     }
 
+    this.bench(exit, now, 'check');
+    return 'benched';
+  }
+
+  private bench(exit: Exit, now: number, reason: StateReason) {
     exit.benchLevel++;
     exit.benchUntil = now + benchMs(exit.benchLevel);
-    this.move(exit, 'benched', 'check');
-    return 'benched';
+    this.move(exit, 'benched', reason);
   }
 
   private mostAreSlow(now: number) {
@@ -342,6 +452,24 @@ export class Pool {
       const slowest = active.sort((a, b) => (a.mbps ?? 0) - (b.mbps ?? 0)).slice(0, surplus);
       for (const exit of slowest) this.move(exit, 'spare', 'resize');
     }
+    this.swapInFasterSpare(now);
+  }
+
+  /**
+   * Only for an active exit that is slow enough to matter, and not more often than the pool is
+   * resized: speeds measured in use move a lot from one minute to the next.
+   */
+  private swapInFasterSpare(now: number) {
+    if (now - this.swappedAt < RESIZE_EVERY_MS) return;
+    const bySpeed = (a: Exit, b: Exit) => (a.mbps ?? 0) - (b.mbps ?? 0);
+    const slowest = this.inState('active').sort(bySpeed)[0];
+    const fastest = this.inState('spare').sort(bySpeed).at(-1);
+    if (!slowest || !fastest || this.inState('active').length < this.target) return;
+    if ((slowest.mbps ?? 0) >= SWAP_BELOW * (this.options.minMbps ?? 0)) return;
+    if ((fastest.mbps ?? 0) <= (slowest.mbps ?? 0) * SWAP_MARGIN) return;
+    this.swappedAt = now;
+    this.move(fastest, 'active', 'faster');
+    this.move(slowest, 'spare', 'faster');
   }
 
   private move(exit: Exit, to: ExitState, reason: StateReason) {

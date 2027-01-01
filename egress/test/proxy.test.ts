@@ -270,3 +270,22 @@ test('when either side closes, the other is closed too', async t => {
   await until(() => proxy.sockets.size === 0);
   assert.equal(exit.openConnections, 0);
 });
+
+test('a client that reads slowly does not make the exit look slow', async t => {
+  const { activate, connect } = await setup(t);
+  const exit = activate('es-mad-101-v4');
+  const { socket } = await connect('es-mad-101-v4/slowViewer');
+
+  // More than the kernel's buffers on the way take, so the proxy has to wait for the client.
+  const total = 40_000_000;
+  socket.write(Buffer.alloc(total));
+  let received = 0;
+  // About 160 Mbit/s.
+  while (received < total) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    received += (socket.read(500_000) ?? socket.read() ?? Buffer.alloc(0)).length;
+  }
+
+  assert.ok(exit.mbps !== undefined, 'the traffic gave a speed');
+  assert.ok(exit.mbps > 800, `${exit.mbps} Mbit/s is far above what the client read`);
+});

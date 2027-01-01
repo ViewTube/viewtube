@@ -54,9 +54,11 @@ export class Checks {
       log('exit.check', {
         exit: exit.id,
         reason,
+        latencyMs: exit.latencyMs,
         outcome: result.outcome,
         openMs: result.openMs,
         mbps: result.mbps,
+        inUseMbps: exit.inUse.mbps(),
         video: result.video,
         reachedSeconds: result.reachedSeconds,
         refused: result.refused,
