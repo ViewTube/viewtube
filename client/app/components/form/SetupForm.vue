@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { MIN_PASSWORD_LENGTH } from '@viewtube/shared';
+import { DEFAULT_LIMIT_LEVEL, MIN_PASSWORD_LENGTH } from '@viewtube/shared';
+import VisitorLimit from '~/components/admin/VisitorLimit.vue';
 import SwitchButton from '~/components/buttons/SwitchButton.vue';
 import FormInput from '~/components/form/FormInput.vue';
 import SubmitButton from '~/components/form/SubmitButton.vue';
@@ -26,6 +27,7 @@ const password = ref('');
 const repeatPassword = ref('');
 const registrationEnabled = ref(false);
 const requireLoginEverywhere = ref(false);
+const visitorLimit = ref(DEFAULT_LIMIT_LEVEL);
 
 const tokenInput = useTemplateRef('tokenInput');
 const repeatPasswordInput = useTemplateRef('repeatPasswordInput');
@@ -71,7 +73,8 @@ const finishSetup = async () => {
       password: password.value,
       existingAccount: existingAccount.value,
       registrationEnabled: registrationEnabled.value,
-      requireLoginEverywhere: requireLoginEverywhere.value
+      requireLoginEverywhere: requireLoginEverywhere.value,
+      visitorLimit: visitorLimit.value
     });
   } catch (error: any) {
     const message = error?.data?.message ?? 'The server could not be reached';
@@ -180,6 +183,7 @@ const finishSetup = async () => {
         right
         @valuechange="value => (requireLoginEverywhere = value)"
       />
+      <VisitorLimit v-model="visitorLimit" class="setup-limit" right />
       <SubmitButton label="Finish setup" />
       <button type="button" class="setup-back" @click="goToStep('account')">
         Back to admin account
@@ -240,6 +244,12 @@ const finishSetup = async () => {
   .setup-switch.right {
     width: auto;
     margin: 0 20px;
+  }
+
+  .setup-limit.right {
+    width: auto;
+    margin: 20px 20px 10px 20px;
+    gap: 10px;
   }
 
   .setup-back {

@@ -95,7 +95,7 @@ watch(videoError, () => {
     messagesStore.createMessage({
       type: 'error',
       title: 'Error loading video',
-      message: error?.message ?? 'Unknown error'
+      ...describeApiError(error, 'Unknown error')
     });
   }
 });
@@ -179,11 +179,11 @@ const loadMoreComments = () => {
       commentsContinuationLoading.value = false;
       commentsContinuationLink.value = response.continuation || null;
     })
-    .catch(_ => {
+    .catch(error => {
       messagesStore.createMessage({
         type: 'error',
         title: 'Error loading more comments',
-        message: 'Loading comments failed. There may not be any more comments.'
+        ...describeApiError(error, 'Loading comments failed. There may not be any more comments.')
       });
     });
 };
@@ -195,11 +195,11 @@ const loadPlaylist = () => {
     .then(response => {
       playlist.value = response;
     })
-    .catch(_ => {
+    .catch(error => {
       messagesStore.createMessage({
         type: 'error',
         title: 'Error loading playlist',
-        message: 'Playlist may not be available'
+        ...describeApiError(error, 'Playlist may not be available')
       });
     });
 };

@@ -3,15 +3,16 @@ import {
   Controller,
   Get,
   Header,
-  Headers,
   Query,
+  Req,
   Res,
   StreamableFile
 } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
-import { IncomingHttpHeaders } from 'node:http';
 import { BypassAuth } from 'server/auth/decorators/bypass-auth.decorator';
+import { ViewTubeRequest } from 'server/common/viewtube-request';
+import { Limit } from 'server/limits/limit.decorator';
 import { ProxyImageQueryDto } from './dto/proxy-image-query.dto';
 import { ProxyStreamQueryDto } from './dto/proxy-stream-query.dto';
 import { ProxyTextQueryDto } from './dto/proxy-text-query.dto';
@@ -29,6 +30,7 @@ const UntrustedContent = () =>
 export class ProxyController {
   constructor(private proxyService: ProxyService) {}
 
+  @Limit('images')
   @Get('image')
   @UntrustedContent()
   @ApiOkResponse({
@@ -51,21 +53,21 @@ export class ProxyController {
     return this.proxyService.proxyText(query.url);
   }
 
+  @Limit('streams')
   @Get('stream')
   @UntrustedContent()
   @ApiOkResponse({
-    description:
-      'The proxied stream, or an hls manifest rewritten to point back at this endpoint.',
+    description: 'The proxied stream, or an hls manifest rewritten to point back at this endpoint.',
     content: {
       'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
       'application/vnd.apple.mpegurl': { schema: { type: 'string' } }
     }
   })
   async proxyStream(
+    @Req() request: ViewTubeRequest,
     @Query() query: ProxyStreamQueryDto,
-    @Headers() headers: IncomingHttpHeaders,
     @Res({ passthrough: true }) reply: FastifyReply
   ): Promise<StreamableFile | string> {
-    return this.proxyService.proxyStream(query, headers, reply);
+    return this.proxyService.proxyStream(request, query, reply);
   }
 }

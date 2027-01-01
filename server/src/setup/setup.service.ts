@@ -40,8 +40,14 @@ export class SetupService {
   async completeSetup(setup: SetupRequestDto): Promise<void> {
     await this.assertSetupAllowed(setup.token);
 
-    const { username, password, existingAccount, registrationEnabled, requireLoginEverywhere } =
-      setup;
+    const {
+      username,
+      password,
+      existingAccount,
+      registrationEnabled,
+      requireLoginEverywhere,
+      visitorLimit
+    } = setup;
 
     if (existingAccount) {
       if (!(await this.authService.validateUser(username, password))) {
@@ -51,7 +57,11 @@ export class SetupService {
       await this.userService.create({ username, password });
     }
 
-    await this.adminService.saveServerSettings({ registrationEnabled, requireLoginEverywhere });
+    await this.adminService.saveServerSettings({
+      registrationEnabled,
+      requireLoginEverywhere,
+      visitorLimit
+    });
     await this.userService.grantAdmin(username);
     await this.adminService.publishInstanceState();
   }

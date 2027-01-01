@@ -7,13 +7,15 @@ import {
   StreamableFile
 } from '@nestjs/common';
 import { FastifyReply } from 'fastify';
-import { IncomingHttpHeaders } from 'node:http';
 import {
   imageHostSuffixes,
   parseProxyTarget,
   streamHostSuffixes
 } from 'server/common/proxy-allowlist';
+import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { vtFetch } from 'server/common/vtFetch';
+import { StreamLimiter } from 'server/limits/stream-limiter';
+import { visitorOf } from 'server/limits/visitor';
 import { ProxyStreamQueryDto } from './dto/proxy-stream-query.dto';
 
 type UpstreamResponse = Awaited<ReturnType<typeof vtFetch>>;
@@ -34,7 +36,10 @@ const identityEncoding = { 'accept-encoding': 'identity' };
 
 @Injectable()
 export class ProxyService {
-  constructor(private readonly logger: Logger) {}
+  constructor(
+    private readonly logger: Logger,
+    private streamLimiter: StreamLimiter
+  ) {}
 
   allowedTextUrls = ['https://www.youtube.com/api/timedtext'];
 
@@ -125,8 +130,8 @@ export class ProxyService {
   }
 
   async proxyStream(
+    request: ViewTubeRequest,
     query: ProxyStreamQueryDto,
-    requestHeaders: IncomingHttpHeaders,
     reply: FastifyReply
   ): Promise<StreamableFile | string> {
     const { originUrl } = query;
@@ -145,8 +150,8 @@ export class ProxyService {
 
     try {
       const headers = {
-        range: requestHeaders.range,
-        'user-agent': requestHeaders['user-agent'],
+        range: request.headers.range,
+        'user-agent': request.headers['user-agent'],
         origin: 'https://www.youtube.com'
       };
 
@@ -179,7 +184,7 @@ export class ProxyService {
         );
       }
 
-      return new StreamableFile(streamResponse.body);
+      return new StreamableFile(this.streamLimiter.limit(visitorOf(request), streamResponse.body));
     } catch (error) {
       this.logger.error(`Stream proxy failed for ${target.url.hostname}`, error);
       this.failUpstream('stream', target.url.hostname, 'YouTube could not be reached');

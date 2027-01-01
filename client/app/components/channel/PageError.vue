@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineProps<{
-  errorMessage: string;
+  message: string;
+  helpUrl?: string;
 }>();
 </script>
 
@@ -9,7 +10,7 @@ defineProps<{
     <div class="channel-page-error">
       <img class="channel-page-icon" src="~/assets/icon-error.svg" alt="Viewtube broken logo" />
     </div>
-    <p class="error-message">{{ errorMessage }}</p>
+    <p class="error-message">{{ message }} <HelpLink v-if="helpUrl" :url="helpUrl" /></p>
   </div>
 </template>
 

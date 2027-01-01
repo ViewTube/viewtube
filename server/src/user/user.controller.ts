@@ -17,6 +17,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { FastifyReply } from 'fastify';
 import { Private } from 'server/auth/decorators/private.decorator';
 import { ViewTubeRequest } from 'server/common/viewtube-request';
+import { Limit } from 'server/limits/limit.decorator';
 import { UserprofileDto } from 'server/user/dto/userprofile.dto';
 import { ChangePasswordRequestDto } from './dto/change-password-request.dto';
 import { DeleteUserRequestDto } from './dto/delete-user-request.dto';
@@ -66,6 +67,7 @@ export class UserController {
     return this.userService.revokeSession(request, id);
   }
 
+  @Limit('transfers')
   @Get('export')
   @Header(
     'Content-Disposition',
@@ -77,11 +79,13 @@ export class UserController {
     return new StreamableFile(dataExport);
   }
 
+  @Limit('images')
   @Get('profile/image/:username')
   async getProfileImage(@Res() reply: FastifyReply, @Param('username') username: string) {
     await this.userService.getProfileImage(username, reply);
   }
 
+  @Limit('transfers')
   @Post('profile/image')
   uploadProfileImage(@Req() request: ViewTubeRequest) {
     return this.userService.saveProfileImage(request);
@@ -103,6 +107,7 @@ export class UserController {
     throw new BadRequestException("username doesn't match");
   }
 
+  @Limit('passwordChecks')
   @Post('profile/password')
   @HttpCode(201)
   async changePassword(

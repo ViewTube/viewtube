@@ -1,5 +1,6 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { Public } from '../decorators/public.decorator';
 import { RegistrationRequestDto } from './dto/registration-request.dto';
 import { RegisterService } from './register.service';
@@ -16,7 +17,10 @@ export class RegisterController {
   })
   @Public()
   @Post('register')
-  registerUser(@Body() user: RegistrationRequestDto): Promise<any> {
-    return this.registerService.registerUser(user);
+  registerUser(
+    @Req() request: ViewTubeRequest,
+    @Body() user: RegistrationRequestDto
+  ): Promise<any> {
+    return this.registerService.registerUser(request, user);
   }
 }

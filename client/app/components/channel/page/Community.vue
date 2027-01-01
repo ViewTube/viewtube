@@ -24,9 +24,10 @@ const loadMore = async () => {
     messagesStore.createMessage({
       type: 'error',
       title: 'Failed to load more community posts',
-      message:
-        (error as any).message ??
+      ...describeApiError(
+        error,
         "More community posts don't seem to be available, or something went wrong."
+      )
     });
   }
   morePending.value = false;
@@ -56,7 +57,10 @@ const loadMore = async () => {
       </BadgeButton>
     </div>
   </div>
-  <ChannelPageError v-if="error" error-message="An error occurred when loading community posts." />
+  <ChannelPageError
+    v-if="error"
+    v-bind="describeApiError(error, 'An error occurred when loading community posts.')"
+  />
 </template>
 
 <style lang="scss" scoped>

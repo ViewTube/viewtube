@@ -40,7 +40,7 @@ const loadReplies = () => {
       messagesStore.createMessage({
         type: 'error',
         title: 'Loading comments failed',
-        message: error
+        ...describeApiError(error, 'Try again later')
       });
       loadingReplies.value = false;
     });
@@ -57,7 +57,7 @@ const loadMoreReplies = () => {
       messagesStore.createMessage({
         type: 'error',
         title: 'Loading comments failed',
-        message: error
+        ...describeApiError(error, 'Try again later')
       });
     });
 };

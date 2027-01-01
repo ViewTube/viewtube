@@ -22,6 +22,7 @@ import { logger } from './common/logger';
 import { ModuleType } from './common/module.type';
 import { checkRedisConnection } from './common/redis.connection';
 import { registerFastifyPlugin } from './common/registerFastifyPlugin';
+import { LimitsService } from './limits/limits.service';
 import metadata from './metadata';
 import { NuxtService } from './nuxt/nuxt.service';
 import { SetupService } from './setup/setup.service';
@@ -62,6 +63,8 @@ const bootstrap = async () => {
     `Registration is ${process.env.NUXT_PUBLIC_REGISTRATION_ENABLED === 'true' ? 'enabled' : 'disabled'}`
   );
   logger.log(`Login is required everywhere: ${global.requireLoginEverywhere}`);
+  const limitLevel = app.get(LimitsService).level;
+  logger.log(`Limits for visitors: ${limitLevel ? `${limitLevel}x` : 'off'}`);
 
   await checkRedisConnection();
 

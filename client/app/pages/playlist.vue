@@ -13,15 +13,7 @@ const { proxyUrl } = useImgProxy();
 const moreVideosLoading = ref(false);
 const { data: playlist, pending, error } = useGetPlaylist(route.query.list?.toString());
 
-watch(error, value => {
-  if (value) {
-    messagesStore.createMessage({
-      type: 'error',
-      title: 'Error loading playlist',
-      message: value?.message ?? 'Playlist may not be available'
-    });
-  }
-});
+useRequestErrorMessage(error, 'Error loading playlist', 'Playlist may not be available');
 
 const loadMoreVideos = async () => {
   if (!playlist.value?.continuation) return;
@@ -34,11 +26,11 @@ const loadMoreVideos = async () => {
       videos: [...playlist.value.videos, ...videos],
       continuation
     };
-  } catch {
+  } catch (error) {
     messagesStore.createMessage({
       type: 'error',
       title: 'Unable to load more videos',
-      message: 'Try again later'
+      ...describeApiError(error, 'Try again later')
     });
   }
   moreVideosLoading.value = false;

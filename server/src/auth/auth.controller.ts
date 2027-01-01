@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Limit } from 'server/limits/limit.decorator';
 import { AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
 import { LoginRequestDto } from './dto/login-request.dto';
@@ -10,6 +11,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Public()
+  @Limit('passwordChecks')
   @Post('login')
   @HttpCode(204)
   async login(

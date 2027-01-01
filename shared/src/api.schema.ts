@@ -1683,10 +1683,14 @@ export interface components {
         ServerSettingsDto: {
             registrationEnabled: boolean;
             requireLoginEverywhere: boolean;
+            /** @description Multiplies `VISITOR_LIMITS`. 0 turns them off. */
+            visitorLimit: number;
         };
         UpdateServerSettingsRequestDto: {
             registrationEnabled?: boolean;
             requireLoginEverywhere?: boolean;
+            /** @description Multiplies `VISITOR_LIMITS`. 0 turns them off. */
+            visitorLimit?: number;
         };
         LogFileDto: {
             name: string;
@@ -1718,6 +1722,7 @@ export interface components {
             existingAccount: boolean;
             registrationEnabled: boolean;
             requireLoginEverywhere: boolean;
+            visitorLimit: number;
         };
     };
     responses: never;

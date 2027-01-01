@@ -19,9 +19,10 @@ export const useChannelVideosContinuation = (initialData: Ref<ApiDto<'VTChannelF
       messagesStore.createMessage({
         type: 'error',
         title: 'Failed to load more videos',
-        message:
-          (error as any).message ??
+        ...describeApiError(
+          error,
           "More videos don't seem to be available, or something went wrong."
+        )
       });
     }
     moreVideosPending.value = false;

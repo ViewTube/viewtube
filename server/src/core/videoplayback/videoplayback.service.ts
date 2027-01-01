@@ -1,13 +1,20 @@
 import { BadGatewayException, BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyReply } from 'fastify';
 import { URL } from 'node:url';
 import { isHostAllowed } from 'server/common/proxy-allowlist';
+import { ViewTubeRequest } from 'server/common/viewtube-request';
 import { vtFetch } from 'server/common/vtFetch';
+import { StreamLimiter } from 'server/limits/stream-limiter';
+import { visitorOf } from 'server/limits/visitor';
 
 @Injectable()
 export class VideoplaybackService {
-  constructor(private readonly logger: Logger) {}
-  async proxyStream(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  constructor(
+    private readonly logger: Logger,
+    private streamLimiter: StreamLimiter
+  ) {}
+
+  async proxyStream(request: ViewTubeRequest, reply: FastifyReply): Promise<void> {
     let requestUrl = request.url;
 
     // URL constructor expects valid url
@@ -93,7 +100,9 @@ export class VideoplaybackService {
         reply.header('location', `/api/videoplayback?${searchParams.toString()}`);
       }
 
-      reply.status(fetchResponse.statusCode).send(fetchResponse.body);
+      reply
+        .status(fetchResponse.statusCode)
+        .send(this.streamLimiter.limit(visitorOf(request), fetchResponse.body));
     } catch (error) {
       this.logger.error(`Videoplayback proxy failed for ${urlHost}`, error);
       throw new BadGatewayException({

@@ -20,7 +20,8 @@ before(() => {
       ...adminUser,
       existingAccount: false,
       registrationEnabled: true,
-      requireLoginEverywhere: false
+      requireLoginEverywhere: false,
+      visitorLimit: 5
     },
     failOnStatusCode: false
   })

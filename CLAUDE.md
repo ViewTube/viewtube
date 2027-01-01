@@ -117,6 +117,8 @@ Anything that must always be a real browser request uses `vtClientFetch`
   not the ones from the package. See `server/src/auth/SESSION.md`.
 - `user/` — accounts, `settings`, `history`, `subscriptions` (a scheduled task polls subscribed
   channels), `notifications` (web-push).
+- `limits/` — what one visitor (an account, or an address for guests) may use. The numbers are in
+  `shared/src/limits.ts`, the admin picks the multiplier. See `server/src/limits/README.md`.
 - `admin/` — server settings (registration toggle, require-login-everywhere), plus blocked videos and
   log access. `AdminService.applyInstanceState()` pushes the settings into `NUXT_PUBLIC_*` env vars at
   boot and after every change; Nuxt reads them on each request, so no restart is needed. The admin role
@@ -181,6 +183,7 @@ The steps span three workspaces, so the whole path in one place:
    `SessionGuard` runs globally, so reach for `@Public()`, `@Private()` or `@BypassAuth()`
    deliberately. Take `ViewTubeRequest` (not `FastifyRequest`) when you need `request.user`, and
    `@Res({ passthrough: true })` when you only want to set headers.
+   Every route is limited: add `@Limit('<kind>')` if it is expensive, otherwise it counts as `other`.
 3. **Register** — a new module must be added to _both_ `imports` and the `prefixApi([...])` list in
    `app.module.ts`, or it will not be reachable under `/api`.
 4. **Regenerate** — `pnpm --filter=./server run gen:api`, then commit the changed
