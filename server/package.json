@@ -17,7 +17,7 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@fastify/helmet": "13.2.1",
     "@fastify/multipart": "10.1.10",
-    "@fastify/static": "10.1.12",
+    "@fastify/static": "11.0.0",
     "@fastify/swagger": "9.10.0",
     "@keyv/redis": "^6.2.0",
     "@nestjs/authentication": "1.1.0",
