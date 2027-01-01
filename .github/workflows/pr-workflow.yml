@@ -82,7 +82,7 @@ jobs:
           pnpm build:metadata
           cat ./client/buildMetadata.json
 
-      # Without the egress YouTube serves no video to a CI runner, so those tests are skipped.
+      # Tests are skipped without egress
       - name: Add the egress to the e2e stack
         run: |
           if [ -n "$MULLVAD_CONFIG" ]; then

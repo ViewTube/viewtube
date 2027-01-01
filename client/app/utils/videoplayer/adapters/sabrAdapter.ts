@@ -22,28 +22,41 @@ type ShakaErrorDetail = {
   data?: unknown[];
 };
 
+const STOPPED_HELP_URL = 'https://viewtube.wiki/features/video-playback';
+
 /** Shaka's compiled build reports bare error codes; translate them for the viewer. */
-const describeShakaError = (detail: ShakaErrorDetail | undefined, hadToken: boolean): string => {
+const describeShakaError = (
+  detail: ShakaErrorDetail | undefined,
+  hadToken: boolean
+): { message: string; helpUrl?: string } => {
   const httpStatus = findHttpStatus(detail);
 
   if (carriesMarker(detail, SABR_ATTESTATION_REQUIRED)) {
-    return hadToken
-      ? 'YouTube stopped sending this video because it no longer accepts this server’s proof that a real browser is playing it. The server’s admin has to look into it.'
-      : 'YouTube stopped sending this video after about a minute because this server cannot prove that a real browser is playing it. Its admin can set that up.';
+    return {
+      message: hadToken
+        ? 'YouTube stopped this video: it rejected this server’s playback token.'
+        : 'YouTube stopped this video: this server has no playback token for it.',
+      helpUrl: STOPPED_HELP_URL
+    };
   }
   if (isNoMedia(detail)) {
-    return 'YouTube stopped sending this video’s stream. Reloading the page usually helps.';
+    return {
+      message: 'YouTube stopped sending this video’s stream. Reloading the page usually helps.'
+    };
   }
   if (httpStatus === 403) {
-    return 'YouTube refused this playback request. Streaming through the SABR protocol is not working yet.';
+    return {
+      message:
+        'YouTube refused this playback request. Streaming through the SABR protocol is not working yet.'
+    };
   }
   if (httpStatus) {
-    return `YouTube returned HTTP ${httpStatus} while loading the video.`;
+    return { message: `YouTube returned HTTP ${httpStatus} while loading the video.` };
   }
   if (detail?.code === 1001 || detail?.code === 1002) {
-    return 'The video stream could not be loaded.';
+    return { message: 'The video stream could not be loaded.' };
   }
-  return `The video could not be played (player error ${detail?.code ?? 'unknown'}).`;
+  return { message: `The video could not be played (player error ${detail?.code ?? 'unknown'}).` };
 };
 
 const isNoMedia = (detail?: ShakaErrorDetail): boolean => carriesMarker(detail, SABR_NO_MEDIA);
@@ -142,9 +155,7 @@ export const createSabrAdapter = async (
     const url = new URL(initialSource.sabr.streamingUrl, window.location.origin);
     return `${url.origin}${url.pathname}`;
   })();
-
-  // Read through this rather than captured: a reload swaps the session, and googlevideo asks for
-  // the token and the route on every request.
+  
   let current = initialSource.sabr;
 
   const sabr = new SabrStreamingAdapter({
@@ -185,7 +196,7 @@ export const createSabrAdapter = async (
 
   let failedReloads = 0;
 
-  /** Without this the player would ask for a new session for ever and only show buffering. */
+  /** Without this the player would ask for a new session forever and only show buffering. */
   const giveUpReloading = () => {
     const message =
       'This server could not open the video again after its connection to YouTube broke. Try again in a moment.';
@@ -383,11 +394,11 @@ export const createSabrAdapter = async (
     // Toast only the first fatal error; Shaka keeps failing on other variants afterwards.
     const alreadyReported = !!ctx.state.error?.fatal;
 
-    const message = describeShakaError(detail, !!current.poToken);
+    const { message, helpUrl } = describeShakaError(detail, !!current.poToken);
     ctx.state.error = { code: `shaka-${detail?.code ?? 'unknown'}`, message, fatal };
     ctx.state.buffering = false;
     if (!alreadyReported) {
-      ctx.createMessage({ type: 'error', title: 'Video playback error', message });
+      ctx.createMessage({ type: 'error', title: 'Video playback error', message, helpUrl });
       reportPlaybackEnd({
         trace: current.trace,
         videoId: current.videoId,
@@ -427,10 +438,10 @@ export const createSabrAdapter = async (
         if (destroyed || detail?.code === shaka.util.Error.Code.LOAD_INTERRUPTED) throw error;
 
         // load() rejects instead of firing an 'error' event.
-        const message = describeShakaError(detail, !!current.poToken);
+        const { message, helpUrl } = describeShakaError(detail, !!current.poToken);
         ctx.state.error = { code: `shaka-${detail?.code ?? 'load'}`, message, fatal: true };
         ctx.state.buffering = false;
-        ctx.createMessage({ type: 'error', title: 'Video playback error', message });
+        ctx.createMessage({ type: 'error', title: 'Video playback error', message, helpUrl });
         throw error;
       }
       if (destroyed) return;
