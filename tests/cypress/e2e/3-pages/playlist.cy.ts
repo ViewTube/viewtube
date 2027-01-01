@@ -1,4 +1,5 @@
 import { baseUrl } from 'support/constants';
+import { itWithVideo } from 'support/video';
 
 // More than one page of videos, by a single channel
 const playlistId = 'PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj';
@@ -55,7 +56,7 @@ describe('Playlist page', () => {
 });
 
 describe('Playlist on the watch page', () => {
-  it('lists the videos and marks the current one', () => {
+  itWithVideo('lists the videos and marks the current one', () => {
     cy.visit(`${baseUrl}/watch?v=XNEnEBrHws8&list=${albumId}`);
 
     cy.get('.playlist-section .video', { timeout: 20000 }).should('have.length.at.least', 2);

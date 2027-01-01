@@ -1,6 +1,7 @@
 import { baseUrl } from 'support/constants';
+import { describeWithVideo } from 'support/video';
 
-describe('Homepage Tests', () => {
+describeWithVideo('Watch page', () => {
   beforeEach(() => {
     cy.visit(`${baseUrl}/watch?v=Nz9b0oJw69I`);
     cy.get('#app[hydrated=true]', { timeout: 10000 });

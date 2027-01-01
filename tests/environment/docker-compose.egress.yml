@@ -20,6 +20,7 @@ services:
       - viewtube-local
     environment:
       # The tests start once one exit is active, so the pool is kept small.
+      EGRESS_ENTRY: ${EGRESS_ENTRY:-}
       EGRESS_POOL_MIN: 2
       EGRESS_POOL_MAX: 2
       EGRESS_SPARES: 0

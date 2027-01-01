@@ -82,12 +82,23 @@ jobs:
           pnpm build:metadata
           cat ./client/buildMetadata.json
 
+      # Without the egress YouTube serves no video to a CI runner, so those tests are skipped.
       - name: Add the egress to the e2e stack
-        if: env.MULLVAD_CONFIG != ''
-        run: printf '%s\n' "$MULLVAD_CONFIG" > tests/environment/mullvad.conf
+        run: |
+          if [ -n "$MULLVAD_CONFIG" ]; then
+            printf '%s\n' "$MULLVAD_CONFIG" > tests/environment/mullvad.conf
+          else
+            echo "E2E_NO_VIDEO=true" >> "$GITHUB_ENV"
+          fi
 
       - name: Prepare docker environment and run e2e tests
         run: pnpm run e2e
+
+      - name: Collect the container logs
+        if: failure()
+        run: |
+          mkdir -p tests/cypress/videos
+          node tests/environment/compose.mjs logs --no-color > tests/cypress/videos/containers.log 2>&1
 
       - name: Upload e2e test results
         uses: actions/upload-artifact@v7
