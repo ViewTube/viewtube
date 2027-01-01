@@ -50,6 +50,7 @@ tests/screenshots
 tests/videos
 tests/downloads
 tests/environment/data
+tests/environment/mullvad.conf
 
 Dockerfile.nodejs-mongodb
 .vscode/.ropeproject/

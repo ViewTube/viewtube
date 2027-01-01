@@ -47,6 +47,11 @@ pnpm --filter=./tests exec cypress run --spec cypress/e2e/3-pages/watch.cy.ts   
 pnpm --filter=./tests run environment:teardown
 ```
 
+The stack always has the minter. It has the egress too when a Mullvad WireGuard file is at
+`tests/environment/mullvad.conf` (ignored by git; CI writes it from the `E2E_MULLVAD_CONFIG`
+secret). `environment:prepare` waits until all containers are healthy, which with the egress means
+until one exit has passed its benchmark.
+
 Specs target `http://localhost:8466` via `tests/cypress/support/constants.ts`. Because they hit
 live YouTube, failures are frequently caused by YouTube-side changes rather than by local edits —
 compare against a baseline run before treating a red spec as a regression.

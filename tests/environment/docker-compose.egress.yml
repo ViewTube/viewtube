@@ -1,0 +1,25 @@
+# Added by compose.mjs when mullvad.conf is next to this file.
+services:
+  viewtube-e2e:
+    depends_on:
+      - viewtube-egress-e2e
+    environment:
+      VIEWTUBE_EGRESS_URL: http://viewtube-egress-e2e:8080
+
+  viewtube-egress-e2e:
+    build:
+      context: ../../
+      dockerfile: egress/Dockerfile
+      cache_from:
+        - mauriceo/viewtube-egress:dev
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./mullvad.conf:/config/wg0.conf:ro
+    networks:
+      - viewtube-local
+    environment:
+      # The tests start once one exit is active, so the pool is kept small.
+      EGRESS_POOL_MIN: 2
+      EGRESS_POOL_MAX: 2
+      EGRESS_SPARES: 0

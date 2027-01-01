@@ -642,9 +642,6 @@ importers:
       '@viewtube/shared':
         specifier: workspace:*
         version: link:../shared
-      cross-env:
-        specifier: 10.1.0
-        version: 10.1.0
       cypress:
         specifier: 16.7.0
         version: 16.7.0

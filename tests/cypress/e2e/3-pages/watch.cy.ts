@@ -30,4 +30,14 @@ describe('Homepage Tests', () => {
 
     cy.get('.flip-video-element', { timeout: 10_000 }).should('have.prop', 'paused', true);
   });
+
+  // Without a token from the minter, YouTube stops the video after about a minute.
+  it('keeps playing past the first minute', () => {
+    cy.get('.flip-spinner').should('not.exist', { timeout: 120_000 });
+    cy.get('.flip-poster').should('exist').trigger('click');
+
+    cy.get('.flip-video-element', { timeout: 180_000 }).should($video => {
+      expect(($video[0] as HTMLVideoElement).currentTime).to.be.greaterThan(90);
+    });
+  });
 });
