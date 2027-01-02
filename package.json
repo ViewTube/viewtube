@@ -24,6 +24,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "nuxt:prepare": "pnpm --filter=./client run nuxt:prepare",
+    "test": "pnpm --filter=./minter --filter=./egress run typecheck && pnpm --filter=./minter --filter=./egress run test",
     "e2e": "pnpm --filter=./tests run ci:test",
     "format": "prettier --write .",
     "prepare": "node client/scripts/prepare.mjs",

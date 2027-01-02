@@ -63,6 +63,9 @@ const bootstrap = async () => {
     `Registration is ${process.env.NUXT_PUBLIC_REGISTRATION_ENABLED === 'true' ? 'enabled' : 'disabled'}`
   );
   logger.log(`Login is required everywhere: ${global.requireLoginEverywhere}`);
+  if (process.env.VIEWTUBE_EGRESS_URL && process.env.VIEWTUBE_PROXY_URL) {
+    logger.warn('VIEWTUBE_PROXY_URL is not used for YouTube while VIEWTUBE_EGRESS_URL is set');
+  }
   const limitLevel = app.get(LimitsService).level;
   logger.log(`Limits for visitors: ${limitLevel ? `${limitLevel}x` : 'off'}`);
 

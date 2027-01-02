@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info:
+  title: ViewTube minter
+  version: 1.0.0
+  description: >
+    Mints the tokens YouTube wants with the stream requests of a video. The major version is in
+    the path. Endpoints can be added within a major version; `capabilities` lists what an
+    implementation has.
+paths:
+  /v1/status:
+    get:
+      operationId: getStatus
+      responses:
+        '200':
+          description: What this minter is, and whether it can mint right now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+  /v1/tokens/{videoId}:
+    get:
+      operationId: getToken
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[\w-]{11}$'
+        - name: x-viewtube-trace
+          in: header
+          required: false
+          description: Identifies one video response across the logs of all services.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A token for this video.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          description: Malformed video id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Not ready, or this mint failed. Ask again after `Retry-After`.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Status:
+      type: object
+      required: [ready, implementation, version, capabilities]
+      properties:
+        ready:
+          type: boolean
+        implementation:
+          type: string
+          examples: [viewtube-minter]
+        version:
+          type: string
+          examples: ['1.0.0']
+        capabilities:
+          type: array
+          items:
+            type: string
+          examples: [[tokens]]
+    Token:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token:
+          type: string
+          description: Web-safe base64.
+        expiresAt:
+          type: string
+          format: date-time
+          description: The latest time the minter vouches for the token.
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string

@@ -42,7 +42,12 @@ export class VTSabrDto {
   dashManifest: string;
   /** base64 `video_playback_ustreamer_config` from the player response. */
   ustreamerConfig: string;
+  /** Bound to this video. Without one YouTube stops the stream after about a minute. */
   poToken?: string;
+  /** The exit the video was opened on; its stream has to leave from the same one. */
+  egress?: string;
+  /** Names this response in the logs of the server, the minter and the egress. */
+  trace: string;
   formats: Array<VTSabrFormatDto>;
   clientInfo: VTSabrClientInfoDto;
 }

@@ -8,7 +8,7 @@ jobs:
   pr-job:
     strategy:
       matrix:
-        command: ['build', 'lint']
+        command: ['build', 'lint', 'test']
 
     name: ${{ matrix.command }}
     timeout-minutes: 60
@@ -58,6 +58,8 @@ jobs:
   e2e:
     name: e2e tests
     runs-on: ubuntu-26.04
+    env:
+      MULLVAD_CONFIG: ${{ secrets.E2E_MULLVAD_CONFIG }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -80,8 +82,23 @@ jobs:
           pnpm build:metadata
           cat ./client/buildMetadata.json
 
+      # Tests are skipped without egress
+      - name: Add the egress to the e2e stack
+        run: |
+          if [ -n "$MULLVAD_CONFIG" ]; then
+            printf '%s\n' "$MULLVAD_CONFIG" > tests/environment/mullvad.conf
+          else
+            echo "E2E_NO_VIDEO=true" >> "$GITHUB_ENV"
+          fi
+
       - name: Prepare docker environment and run e2e tests
         run: pnpm run e2e
+
+      - name: Collect the container logs
+        if: failure()
+        run: |
+          mkdir -p tests/cypress/videos
+          node tests/environment/compose.mjs logs --no-color > tests/cypress/videos/containers.log 2>&1
 
       - name: Upload e2e test results
         uses: actions/upload-artifact@v7

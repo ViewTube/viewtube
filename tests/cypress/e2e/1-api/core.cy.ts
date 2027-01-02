@@ -1,10 +1,11 @@
 import type { ApiDto } from '@viewtube/shared';
 import { apiUrl } from 'support/constants';
+import { itWithVideo } from 'support/video';
 
 describe('Core API tests', () => {
   const sampleVideoId = 'b7zBJNmdImo';
 
-  it('GET video', () => {
+  itWithVideo('GET video', () => {
     cy.request<ApiDto<'VTVideoInfoDto'>>('GET', `${apiUrl}/videos/${sampleVideoId}`).then(
       response => {
         expect(response.status).to.eq(200);

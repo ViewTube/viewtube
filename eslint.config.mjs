@@ -28,6 +28,12 @@ export default withNuxt([
     }
   },
   {
+    files: ['minter/extension/**/*'],
+    languageOptions: {
+      globals: { chrome: 'readonly' }
+    }
+  },
+  {
     files: ['tests/**/*'],
     // @ts-ignore
     plugins: { cypress },

@@ -1,6 +1,7 @@
 import { baseUrl } from 'support/constants';
+import { describeWithVideo } from 'support/video';
 
-describe('Homepage Tests', () => {
+describeWithVideo('Watch page', () => {
   beforeEach(() => {
     cy.visit(`${baseUrl}/watch?v=Nz9b0oJw69I`);
     cy.get('#app[hydrated=true]', { timeout: 10000 });
@@ -17,7 +18,7 @@ describe('Homepage Tests', () => {
       .should('have.prop', 'paused', true)
       .should('have.prop', 'ended', false);
 
-    cy.get('.flip-spinner').should('not.exist', { timeout: 120_000 });
+    cy.get('.flip-spinner', { timeout: 120_000 }).should('not.exist');
 
     cy.get('.flip-poster').should('exist').trigger('click');
 
@@ -29,5 +30,15 @@ describe('Homepage Tests', () => {
     cy.get('.flip-player-ui').click();
 
     cy.get('.flip-video-element', { timeout: 10_000 }).should('have.prop', 'paused', true);
+  });
+
+  // Without a token from the minter, YouTube stops the video after about a minute.
+  it('keeps playing past the first minute', () => {
+    cy.get('.flip-spinner', { timeout: 120_000 }).should('not.exist');
+    cy.get('.flip-poster').should('exist').trigger('click');
+
+    cy.get('.flip-video-element', { timeout: 180_000 }).should($video => {
+      expect(($video[0] as HTMLVideoElement).currentTime).to.be.greaterThan(90);
+    });
   });
 });

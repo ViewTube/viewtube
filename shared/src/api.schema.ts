@@ -478,6 +478,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/videoplayback/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Without this no log shows how a playback ended. Nothing acts on it. */
+        post: operations["VideoplaybackController_reportPlayback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/autocomplete": {
         parameters: {
             query?: never;
@@ -1395,7 +1412,12 @@ export interface components {
             dashManifest: string;
             /** @description base64 `video_playback_ustreamer_config` from the player response. */
             ustreamerConfig: string;
+            /** @description Bound to this video. Without one YouTube stops the stream after about a minute. */
             poToken?: string;
+            /** @description The exit the video was opened on; its stream has to leave from the same one. */
+            egress?: string;
+            /** @description Names this response in the logs of the server, the minter and the egress. */
+            trace: string;
             formats: components["schemas"]["VTSabrFormatDto"][];
             clientInfo: components["schemas"]["VTSabrClientInfoDto"];
         };
@@ -1473,6 +1495,18 @@ export interface components {
             hash: string;
             segments: components["schemas"]["SponsorBlockSegmentDto"][];
             videoID: string;
+        };
+        PlaybackReportRequestDto: {
+            trace: string;
+            videoId: string;
+            /**
+             * @description `wall` when YouTube stopped serving the stream, `error` for any other fatal error.
+             * @enum {string}
+             */
+            kind: "wall" | "error";
+            /** @description Seconds into the video. */
+            position: number;
+            hadToken: boolean;
         };
         SearchFiltersDto: {
             /** @enum {string} */
@@ -2471,6 +2505,27 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VideoplaybackController_reportPlayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybackReportRequestDto"];
+            };
+        };
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

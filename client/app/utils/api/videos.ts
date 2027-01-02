@@ -14,3 +14,10 @@ export const getVideoInfo = (id: string) => {
 
   return vtClientFetch<ApiDto<'VTVideoInfoDto'>>(`${apiUrl.value}videos/${encodeURIComponent(id)}`);
 };
+
+/** Send video end beacon for server logging */
+export const reportPlaybackEnd = (report: ApiDto<'PlaybackReportRequestDto'>): void => {
+  const { apiUrl } = useApiUrl();
+  const body = new Blob([JSON.stringify(report)], { type: 'application/json' });
+  navigator.sendBeacon(`${apiUrl.value}videoplayback/report`, body);
+};

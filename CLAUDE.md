@@ -34,15 +34,23 @@ pnpm knip               # unused-export check (server + shared only; client is i
 
 ### Tests
 
-There are no unit tests — Cypress e2e only, run against a full Docker stack on port 8466.
+Only `minter/` and `egress/` have unit tests (`node --test`, no browser, tunnel or network needed).
+Everything else is covered by Cypress e2e only, run against a full Docker stack on port 8466.
 
 ```bash
+pnpm test                                   # typecheck + unit tests of minter and egress
+pnpm --filter=./egress exec node --test test/proxy.test.ts   # single file
 pnpm e2e                                    # build+start environment, then cypress run
 pnpm --filter=./tests run environment:prepare   # docker stack only
 pnpm --filter=./tests run cy:open               # interactive
 pnpm --filter=./tests exec cypress run --spec cypress/e2e/3-pages/watch.cy.ts   # single spec
 pnpm --filter=./tests run environment:teardown
 ```
+
+The stack always has the minter. It has the egress too when a Mullvad WireGuard file is at
+`tests/environment/mullvad.conf` (ignored by git; CI writes it from the `E2E_MULLVAD_CONFIG`
+secret). `environment:prepare` waits until all containers are healthy, which with the egress means
+until one exit has passed its benchmark.
 
 Specs target `http://localhost:8466` via `tests/cypress/support/constants.ts`. Because they hit
 live YouTube, failures are frequently caused by YouTube-side changes rather than by local edits —
@@ -80,6 +88,14 @@ Recovery: stop the dev server, replace `src/metadata.ts` with
 - `shared/` — tiny Vite-built lib: the generated OpenAPI schema plus a few utils. Consumed as
   `@viewtube/shared`; `ApiDto<'SomeDto'>` is the canonical way for the client to type API responses.
 - `tests/` — Cypress e2e.
+- `minter/` and `egress/` — two optional containers with images of their own, each a small Node
+  daemon with a Fastify API that runs its `.ts` files directly (no build step, so erasable syntax
+  only). The minter keeps a Chromium on YouTube's home page and hands out the token without which
+  YouTube stops a video after about a minute; the egress keeps a Mullvad tunnel and a pool of exits. The server
+  talks to them only through their `openapi.yaml`; after changing one, run
+  `pnpm --filter=./server run gen:contracts`. Read each package's README before touching it: most
+  of what looks arbitrary there (the browser's flags, its time zone, when exits are checked) is what
+  YouTube accepts, and breaking it causes no error.
 
 ### One process, two frameworks
 
@@ -107,6 +123,10 @@ Anything that must always be a real browser request uses `vtClientFetch`
   minutes, with po_token/visitor_data overridable by env.
 - `common/vtFetch.ts` + `common/proxyAgent.ts` — undici-based fetch used for all outbound YouTube
   traffic, optionally through a SOCKS/HTTP proxy.
+- `common/playback/` — the clients of the minter and the egress, the state of running playbacks
+  in Redis, and the event log. How a video is opened on an exit, streamed through it and moved when
+  the exit goes bad is in `server/src/common/playback/README.md`. `innertubeClient(exit)` gives one
+  client per exit.
 - `mapper/` — **the layer that absorbs YouTube instability.** Raw `youtubei.js` nodes are turned
   into stable `VT*Dto` shapes by `converter/<kind>/*.converter.ts`, which delegate every field to a
   small `*.extractors.ts` function, typed against a permissive `*SourceApproximation` type. When
@@ -148,8 +168,8 @@ device support. **SABR (Shaka) is the VOD path** — YouTube stopped putting seg
 `adaptive_formats`, so the server ships a `sabr` block and the client turns each segment into a
 protobuf POST through `/api/videoplayback`. `dashAdapter` (rx-player) is disabled and
 will be removed; `hlsAdapter` / `nativeAdapter` are live-only and currently unreachable,
-because YouTube serves no live manifest to any client. How SABR playback works, and why some videos
-stop after about a minute (YouTube's attestation gate, not an adapter bug), is in
+because YouTube serves no live manifest to any client. How SABR playback works, and why videos stop
+after about a minute without the minter (YouTube wants a token, it is not an adapter bug), is in
 [client/app/utils/videoplayer/README.md](client/app/utils/videoplayer/README.md).
 
 Cross-page state lives in Pinia stores in `app/store/`; several persist via

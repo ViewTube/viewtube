@@ -14,7 +14,7 @@ import {
   type RequestMetadataManager
 } from 'googlevideo/utils';
 import shaka from 'shaka-player/dist/shaka-player.compiled';
-import { isGoogleVideoURL, rewriteSabrHost } from '../proxy';
+import { isGoogleVideoURL, rewriteSabrHost, type SabrRoute } from '../proxy';
 
 /**
  * Marks a response with no media on a stream not flagged for attestation: the server pacing
@@ -23,8 +23,9 @@ import { isGoogleVideoURL, rewriteSabrHost } from '../proxy';
 export const SABR_NO_MEDIA = 'SABR response carried no media';
 
 /**
- * Marks a response with no media on a stream whose STREAM_PROTECTION_STATUS is above 1:
- * YouTube's attestation gate, which no retry gets past. See ../README.md.
+ * Marks a response with no media on a stream whose STREAM_PROTECTION_STATUS is above 1: YouTube
+ * stops serving after about a minute unless the requests carry a token it accepts, and no retry
+ * gets past that. See ../README.md.
  */
 export const SABR_ATTESTATION_REQUIRED = 'YouTube requires attestation for this video';
 
@@ -53,8 +54,12 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
    * @param proxyEndpoint - Absolute `/api/videoplayback` URL. After a SABR redirect
    *   googlevideo calls the edge host directly, which CORS blocks, so every request is
    *   routed back through this.
+   * @param route - Read for every request, because a reload can move the video to another exit.
    */
-  constructor(private readonly proxyEndpoint: string) {}
+  constructor(
+    private readonly proxyEndpoint: string,
+    private readonly route: () => SabrRoute
+  ) {}
 
   private player: shaka.Player | null = null;
   private requestMetadataManager?: RequestMetadataManager;
@@ -237,7 +242,7 @@ export class ShakaSabrPlayerAdapter implements SabrPlayerAdapter {
     const target = new URL(url, window.location.origin);
     if (!target.hostname.endsWith('.googlevideo.com')) return url;
 
-    return rewriteSabrHost(url, this.proxyEndpoint);
+    return rewriteSabrHost(url, this.proxyEndpoint, this.route());
   }
 
   private requirePlayer(): shaka.Player {

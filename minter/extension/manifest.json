@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "ViewTube token minter",
+  "version": "1.0.0",
+  "description": "Mints PO tokens on request with the minter YouTube's own page has.",
+  "minimum_chrome_version": "116",
+  "permissions": ["alarms", "tabs", "webRequest"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["page.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    { "matches": ["https://www.youtube.com/*"], "js": ["relay.js"], "run_at": "document_start" }
+  ]
+}
