@@ -145,26 +145,22 @@ export class Proxy {
     exitSocket.once('close', () => close('ok'));
     exitSocket.once('error', error => close('error', error));
     client.once('error', error => close('client-error', error));
-    // The time the bytes of a burst took to arrive, without the time the client was not reading:
-    // a viewer on a slow line must not make the exit look slow.
+    // Only bytes that arrive while the client keeps up say how fast the exit is. After a pause the
+    // kernel hands over what it had buffered at once, and a viewer on a slow line must not make
+    // the exit look slow either.
     let lastChunkAt = 0;
-    let pausedAt = 0;
-    let pausedMs = 0;
-    exitSocket.on('pause', () => (pausedAt = performance.now()));
-    exitSocket.on('resume', () => {
-      if (pausedAt) pausedMs += performance.now() - pausedAt;
-      pausedAt = 0;
-    });
+    let paused = false;
+    exitSocket.on('pause', () => (paused = true));
     exitSocket.on('data', chunk => {
       bytesIn += chunk.length;
       const now = Date.now();
       this.pool.noteBytes(exit, chunk.length, now);
       const at = performance.now();
       const gap = at - lastChunkAt;
-      if (lastChunkAt && gap <= BURST_GAP_MS + pausedMs)
-        this.pool.noteDelivery(exit, chunk.length, Math.max(gap - pausedMs, 0), now);
+      if (lastChunkAt && !paused && gap <= BURST_GAP_MS)
+        this.pool.noteDelivery(exit, chunk.length, gap, now);
       lastChunkAt = at;
-      pausedMs = 0;
+      paused = false;
     });
     client.on('data', chunk => {
       bytesOut += chunk.length;

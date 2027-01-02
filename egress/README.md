@@ -106,8 +106,8 @@ it measures only counts until the exit carries traffic.
 
 **The speed of an exit in use** comes from its traffic: one sample per megabyte, over the time the
 bytes took to arrive, and the median of the last nine once there are three. Silences of more than
-half a second and the time ViewTube's side was not reading do not count, so a viewer on a slow line
-or a paused video does not make an exit look slow. An active exit below `EGRESS_MIN_MBPS` is benched
+half a second do not count, and neither does anything that arrives while ViewTube's side is not
+keeping up, so a viewer on a slow line or a paused video does not change an exit's speed. An active exit below `EGRESS_MIN_MBPS` is benched
 at once, without a benchmark. One below ten times `EGRESS_MIN_MBPS` gives its place to a spare that
 is more than 1.5 times as fast, at most once every 5 minutes. Above that an exit is fast enough: the
 speed in use moves a lot from minute to minute, and ViewTube already gives faster exits more videos.
