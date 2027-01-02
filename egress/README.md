@@ -104,7 +104,7 @@ is used, after a report, and when a benched exit is needed again. There is no re
 one benchmark runs at a time. It is there to find out whether YouTube refuses the exit; the speed
 it measures only counts until the exit carries traffic.
 
-**The speed of an exit in use** comes from its traffic: one sample per megabyte, over the time the
+**The speed of an exit in use** comes from its traffic, up to what the benchmark measured: one sample per megabyte, over the time the
 bytes took to arrive, and the median of the last nine once there are three. Silences of more than
 half a second do not count, and neither does anything that arrives while ViewTube's side is not
 keeping up, so a viewer on a slow line or a paused video does not change an exit's speed. An active exit below `EGRESS_MIN_MBPS` is benched

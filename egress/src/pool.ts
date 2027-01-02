@@ -41,8 +41,10 @@ type StateReason =
 
 export type Exit = ExitInfo & {
   state: ExitState;
-  /** From the benchmark at first, then from the traffic the exit carries. */
+  /** From the benchmark at first, then from the traffic the exit carries, if that is lower. */
   mbps?: number;
+  /** What the benchmark measured. */
+  checkedMbps?: number;
   /** Time to connect to its SOCKS5 server through the tunnel. */
   latencyMs?: number;
   checkedAt?: number;
@@ -218,6 +220,7 @@ export class Pool {
       const exit = this.exits.get(item.id);
       if (!exit) continue;
       exit.mbps = item.mbps;
+      exit.checkedMbps = item.mbps;
       exit.checkedAt = item.checkedAt;
       exit.benchLevel = item.benchLevel;
       if (item.state === 'benched' && item.benchUntil && item.benchUntil > now) {
@@ -287,7 +290,9 @@ export class Pool {
     if (!exit.inUse.add(bytes, ms)) return;
     const mbps = exit.inUse.mbps();
     if (mbps === undefined) return;
-    exit.mbps = mbps;
+    // Traffic can show that an exit is slower than its benchmark, not that it is faster: when this
+    // process is busy, bytes pile up in the kernel and then arrive all at once.
+    exit.mbps = Math.min(mbps, exit.checkedMbps ?? mbps);
     if (exit.state !== 'active' || mbps >= (this.options.minMbps ?? 0)) return;
     this.slowSeen.set(exit.id, now);
     exit.inUse.reset();
@@ -380,6 +385,7 @@ export class Pool {
 
     if (outcome === 'ok') {
       exit.mbps = mbps;
+      exit.checkedMbps = mbps;
       exit.benchLevel = 0;
       exit.benchUntil = undefined;
       this.move(exit, cameFrom === 'active' ? 'active' : 'spare', 'check');

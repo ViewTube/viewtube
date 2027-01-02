@@ -299,8 +299,10 @@ test('an active exit that is too slow in use is benched without a benchmark', ()
   const spare = pass(pool, 2);
   for (let sample = 0; sample < 3; sample++) pool.noteDelivery(exit, MB, 1000, 10);
   assert.equal(exit.mbps, 8, 'the speed follows the traffic');
-  assert.equal(exit.state, 'active');
-  for (let sample = 0; sample < 3; sample++) pool.noteDelivery(exit, MB, 8000, 20);
+  for (let sample = 0; sample < 9; sample++) pool.noteDelivery(exit, MB, 10, 15);
+  assert.equal(exit.mbps, 30, 'but not above what the benchmark measured');
+
+  for (let sample = 0; sample < 4; sample++) pool.noteDelivery(exit, MB, 8000, 20);
   assert.equal(exit.state, 'active', 'most samples are still fast');
   pool.noteDelivery(exit, MB, 8000, 20);
   assert.equal(exit.state, 'benched');
